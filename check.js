@@ -187,3 +187,27 @@ for (let i = 0; i < 120; i++) {
 }
 assert.equal(visitor.y, 0)
 console.log('Cottage entrance, return and table clearance passed')
+
+import { portrait, orbitPath } from './orbit.js'
+const spot = new T.Vector3(-1.85, 0, 13.55)
+for (const seated of [true, false]) {
+  const pose = portrait(camera, catModel, spot, -0.48, seated, false)
+  pose(0)
+  const initialCamera = camera.position.clone()
+  for (const t of [0.4, 0.9, 3, 6, 9]) {
+    pose(t)
+    catModel.root.updateMatrixWorld(true)
+    assert.ok(camera.position.distanceTo(initialCamera) > 0.1)
+    assert.ok(catModel.root.position.equals(spot))
+    catModel.root.traverse((node) =>
+      assert.ok(node.matrixWorld.elements.every(Number.isFinite))
+    )
+  }
+}
+const wallView = orbitPath(new T.Vector3(-4.95, 0, -21.3), 0, 1.6)
+for (let t = 0; t < 20; t += 0.1)
+  assert.ok(-21.3 + 1.06 * Math.cos(wallView(t)) > -21.7)
+assert.ok(statSync('assets/squeak.mp3').size > 0)
+console.log(
+  'Seated and standing orbits, cottage wall clearance and mouse sound passed'
+)

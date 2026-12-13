@@ -1,97 +1,46 @@
 import * as T from 'three'
-import { coat, geometry } from './coat.js'
+import { kittenFace, fibres } from './kitten-face.js'
+import { coat } from './coat.js'
 import { pawModel } from './paws.js'
 
 const { PI, cos, sin } = Math
-const white = new T.Color(0xffeed9),
-  gold = new T.Color(0xdd853c),
-  red = new T.Color(0x8e3617)
+const white = new T.Color(0xdec0a0),
+  gold = new T.Color(0xcf7633),
+  red = new T.Color(0x803715)
 function tiger(t, a) {
-  const stripe = Math.max(0, cos(40 * t + sin(5 * a) * 1.13)) ** 3
+  const stripe =
+    Math.max(0, cos(39 * t + sin(4 * a + t * 8) * 1.45 + 0.28 * cos(13 * a))) **
+    3
   return gold
     .clone()
-    .lerp(red, 0.79 * stripe)
-    .lerp(white, T.MathUtils.smoothstep(-sin(a), 0.28, 0.8))
-}
-
-function makeEar() {
-  const pos = [],
-    colors = [],
-    faces = []
-  for (let i = 0; i <= 18; i++) {
-    const y = i / 18,
-      w = 0.071 * (1 - y) ** 0.73 + 0.001
-    for (let j = 0; j < 28; j++) {
-      const a = (2 * PI * j) / 28
-      const inside = sin(a) > 0.44
-      pos.push(
-        w * cos(a),
-        y * 0.165,
-        w * (inside ? 0.24 - 0.31 * sin(a) : 0.47 * sin(a)),
-      )
-      colors.push(
-        ...(inside
-          ? new T.Color(0xd87469)
-          : gold.clone().lerp(red, 0.3 * y)
-        ).toArray(),
-      )
-      const k = i * 28 + j,
-        l = i * 28 + ((j + 1) % 28)
-      if (i) faces.push(k - 28, k, l, l, l - 28, k - 28)
-    }
-  }
-  return new T.Mesh(
-    geometry(pos, colors, faces),
-    new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }),
-  )
+    .lerp(red, 0.78 * stripe)
+    .lerp(white, T.MathUtils.smoothstep(-sin(a), 0.59, 0.97))
 }
 
 export function kitten() {
   const root = new T.Group(),
     head = new T.Group()
   root.add(head)
-  head.position.set(0, 0.388, 0.196)
+  head.position.set(0, 0.34, 0.241)
+  const torso = new T.Group()
+  root.add(torso)
   coat(
-    root,
+    torso,
     [
-      [-0.315, 0.264, 0, 0],
-      [-0.273, 0.254, 0.112, 0.122],
+      [-0.368, 0.264, 0, 0],
+      [-0.294, 0.254, 0.112, 0.122],
       [-0.16, 0.244, 0.134, 0.153],
       [-0.01, 0.244, 0.123, 0.123],
-      [0.128, 0.25, 0.135, 0.138],
-      [0.2, 0.269, 0.116, 0.127],
-      [0.248, 0.302, 0, 0],
+      [0.128, 0.262, 0.121, 0.112],
+      [0.2, 0.289, 0.106, 0.102],
+      [0.287, 0.302, 0, 0],
     ],
     28,
-    24500,
+    42500,
     false,
-    tiger,
+    tiger
   )
-  coat(
-    head,
-    [
-      [-0.148, 0, 0, 0],
-      [-0.107, 0.018, 0.118, 0.115],
-      [-0.028, 0.018, 0.159, 0.15],
-      [0.034, 0.009, 0.166, 0.146],
-      [0.091, -0.003, 0.146, 0.119],
-      [0.131, -0.011, 0.095, 0.082],
-      [0.152, -0.036, 0, 0],
-    ],
-    1,
-    24500,
-    false,
-    (t, a) => {
-      const fur = tiger(t, a)
-      const stripe = Math.max(0, cos(17 * (a - PI / 2) + 2 * sin(7 * t))) ** 4
-      return fur
-        .lerp(red, stripe * Math.max(0, sin(a)) * 0.76)
-        .lerp(
-          white,
-          T.MathUtils.smoothstep(t - 0.3 * Math.abs(cos(a)), 0.74, 0.94),
-        )
-    },
-  )
+  const expression = kittenFace(head)
   const ball = new T.SphereGeometry(1, 32, 20)
   function oval(parent, c, x, y, z, w, h, d) {
     const material =
@@ -102,119 +51,64 @@ export function kitten() {
     parent.add(m)
     return m
   }
-  const paw = pawModel(),
-    whiskers = [],
-    eyes = []
+  const paw = pawModel()
+  const forelegs = [],
+    hindLegs = []
   for (const s of [-1, 1]) {
-    const ear = makeEar()
-    ear.position.set(0.108 * s, 0.091, -0.008)
-    ear.rotation.z = -s * 0.34
-    ear.rotation.y = s * 0.44
-    head.add(ear)
-    const eye = new T.Group()
-    eyes.push(eye)
-    head.add(eye)
-    eye.position.set(0.075 * s, 0.012, 0.116)
-    eye.rotation.y = 0.42 * s
-    oval(eye, 0x552913, 0, 0, 0, 0.042, 0.038, 0.023)
-    oval(
-      eye,
-      new T.MeshStandardMaterial({ color: 0x97702e, roughness: 0.22 }),
-      0,
-      0,
-      0.005,
-      0.039,
-      0.035,
-      0.022,
-    )
-    oval(eye, 0x150f09, 0, 0, 0.018, 0.021, 0.031, 0.011)
-    oval(
-      eye,
-      new T.MeshBasicMaterial({ color: 0xfffdf1 }),
-      -0.012,
-      0.016,
-      0.029,
-      0.008,
-      0.008,
-      0.003,
-    )
-    oval(
-      eye,
-      new T.MeshBasicMaterial({ color: 0xfff8d8 }),
-      0.014,
-      -0.012,
-      0.03,
-      0.003,
-      0.003,
-      0.002,
-    )
-    oval(head, 0xffebce, 0.029 * s, -0.053, 0.133, 0.043, 0.031, 0.029)
-    for (let j = 0; j < 6; j++) {
-      const line = new T.QuadraticBezierCurve3(
-        new T.Vector3(s * 0.056, -0.045 - j * 0.004, 0.163),
-        new T.Vector3(s * 0.143, -0.019 - j * 0.009, 0.187),
-        new T.Vector3(
-          s * (0.226 + j * 0.007),
-          -0.016 - j * 0.018,
-          0.132 - j * 0.009,
-        ),
-      )
-      const pts = line.getPoints(8)
-      for (let k = 0; k < 8; k++)
-        whiskers.push(...pts[k].toArray(), ...pts[k + 1].toArray())
-    }
     for (const rear of [false, true]) {
       const leg = new T.Group()
-      root.add(leg)
-      leg.position.set(s * 0.086, 0.156, rear ? -0.182 : 0.134)
+      const raised = !rear && s > 0
+      const parent = rear ? root : new T.Group()
+      parent.add(leg)
+      if (rear) leg.position.set(s * 0.076, 0.156, -0.228 + s * 0.034)
+      else {
+        root.add(parent)
+        leg.position.set(0, -0.107, 0)
+      }
       leg.rotation.x = PI / 2
       coat(
         leg,
         [
           [-0.172, 0, 0, 0],
-          [-0.112, 0, rear ? 0.078 : 0.058, rear ? 0.101 : 0.057],
-          [0, 0, 0.049, 0.048],
-          [0.092, 0, 0.038, 0.045],
+          [-0.112, 0, rear ? 0.066 : 0.052, rear ? 0.098 : 0.059],
+          [
+            -0.029,
+            rear ? 0.035 : -0.012,
+            rear ? 0.057 : 0.043,
+            rear ? 0.062 : 0.046,
+          ],
+          [0.035, rear ? -0.022 : 0, 0.037, 0.038],
+          [0.092, 0, 0.034, 0.035],
           [0.132, 0, 0.032, 0.034],
           [0.142, 0, 0, 0],
         ],
         64,
         5500,
         false,
-        (t, a) => tiger(t, a).lerp(white, T.MathUtils.smoothstep(t, 0.61, 0.8)),
+        (t, a) => tiger(t, a).lerp(white, T.MathUtils.smoothstep(t, 0.61, 0.8))
       )
       const foot = paw.clone()
-      foot.position.set(s * 0.086, 0.038, rear ? -0.158 : 0.163)
-      foot.scale.set(1.16, 1, 0.76)
-      root.add(foot)
+      foot.position.copy(leg.position)
+      foot.position.y -= 0.123
+      foot.position.z += 0.013
+      if (rear) hindLegs.push({ leg, foot, s })
+      else forelegs.push({ shoulder: parent, foot, s, raised })
+      foot.scale.set(1.04, 1, 0.95)
+      parent.add(foot)
     }
   }
-  const lines = new T.BufferGeometry()
-  lines.setAttribute('position', new T.Float32BufferAttribute(whiskers, 3))
-  head.add(
-    new T.LineSegments(
-      lines,
-      new T.LineBasicMaterial({
-        color: 0xffead0,
-        transparent: true,
-        opacity: 0.36,
-      }),
-    ),
-  )
-  oval(head, 0xf3dcc3, 0, -0.077, 0.116, 0.048, 0.025, 0.029)
-  oval(head, 0xa65754, 0, -0.034, 0.163, 0.019, 0.011, 0.01)
   const tail = new T.Group()
-  tail.position.set(0, 0.265, -0.243)
+  tail.position.set(0, 0.265, -0.292)
   root.add(tail)
   const curve = new T.CatmullRomCurve3(
     [
       [0, 0, 0],
-      [0.025, 0.062, -0.131],
-      [0.072, 0.17, -0.2],
-      [0.137, 0.308, -0.225],
-      [0.204, 0.326, -0.218],
-      [0.24, 0.281, -0.205],
-    ].map((p) => new T.Vector3(...p)),
+      [0.025, 0.062, -0.144],
+      [0.064, 0.185, -0.226],
+      [0.115, 0.322, -0.209],
+      [0.19, 0.36, -0.154],
+      [0.24, 0.327, -0.104],
+    ].map((p) => new T.Vector3(...p))
   )
   const tube = new T.TubeGeometry(curve, 64, 0.031, 16, false)
   const color = []
@@ -225,12 +119,53 @@ export function kitten() {
         .clone()
         .lerp(red, 0.82 * Math.max(0, sin(u * 39)) ** 2)
         .lerp(white, T.MathUtils.smoothstep(u, 0.86, 0.96))
-        .toArray(),
+        .toArray()
     )
   }
   tube.setAttribute('color', new T.Float32BufferAttribute(color, 3))
   tail.add(new T.Mesh(tube, new T.MeshStandardMaterial({ vertexColors: true })))
-  oval(tail, 0xffedd4, 0.24, 0.281, -0.205, 0.031, 0.031, 0.031)
+  oval(tail, 0xe3bb8a, 0.24, 0.327, -0.104, 0.031, 0.031, 0.031)
+  const brush = fibres(tail, 38)
+  for (let i = 0; i < 16500; i++) {
+    const u = brush.r(),
+      a = 2 * PI * brush.r()
+    const axis = curve.getTangentAt(u)
+    const n = new T.Vector3(1, 0, 0)
+      .cross(axis)
+      .normalize()
+      .applyAxisAngle(axis, a)
+    const tint = gold
+      .clone()
+      .lerp(red, 0.79 * Math.max(0, sin(u * 39)) ** 2)
+      .lerp(white, T.MathUtils.smoothstep(u, 0.86, 0.96))
+    brush.strand(
+      curve.getPointAt(u).addScaledVector(n, 0.031),
+      n,
+      axis,
+      0.012 + 0.019 * brush.r(),
+      0.00068,
+      tint
+    )
+  }
+  // Carry the coat over the rounded tip of the tail.
+  const end = curve.getPointAt(1)
+  const tangent = curve.getTangentAt(1)
+  for (let i = 0; i < 1800; i++) {
+    const theta = brush.r() * 2 * PI,
+      y = brush.r() * 2 - 1,
+      w = Math.sqrt(1 - y * y)
+    const n = new T.Vector3(cos(theta) * w, y, sin(theta) * w)
+    if (n.dot(tangent) < 0) n.negate()
+    brush.strand(
+      end.clone().addScaledVector(n, 0.031),
+      n,
+      tangent.clone(),
+      0.008 + 0.012 * brush.r(),
+      0.0006,
+      white
+    )
+  }
+  brush.finish()
   const shade = new T.Mesh(
     new T.PlaneGeometry(0.61, 0.93),
     new T.ShaderMaterial({
@@ -240,20 +175,73 @@ export function kitten() {
         'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
         'varying vec2 v;void main(){gl_FragColor=vec4(.02,.01,0.,.75*(1.-smoothstep(.1,.5,length(v-.5))));}',
-    }),
+    })
   )
   shade.rotation.x = -PI / 2
   shade.position.y = 0.014
   root.add(shade)
-  function animate(t) {
-    head.rotation.set(
-      0.052 * sin(2 * t),
-      0.23 * cos(t * 1.6),
-      0.084 * sin(t * 2.7),
-    )
-    tail.rotation.y = 0.38 * sin(2.4 * t)
-    for (const eye of eyes)
-      eye.scale.y = 1 - 0.96 * Math.max(0, cos(2.4 * t - 2.7)) ** 180
+  for (const { foot } of [...forelegs, ...hindLegs]) {
+    const contact = shade.clone()
+    contact.position.set(foot.position.x, 0.016, foot.position.z + 0.02)
+    contact.scale.set(0.29, 0.215, 1)
+    foot.userData.contact = contact
+    root.add(contact)
   }
+  root.traverse((obj) => {
+    if (obj.isMesh && obj.material.isMeshStandardMaterial) {
+      obj.receiveShadow = true
+      obj.castShadow = !!obj.geometry.index
+    }
+  })
+  function animate(t, sit = 0, gaze = 0, resting = false) {
+    // Draw the shoulders under the chest as the haunches settle.
+    // Counter-rotate each wrist so the pads stay flat on the ground.
+    for (const { shoulder, foot, s, raised } of forelegs) {
+      const reaching = raised && !resting
+      const x = s * T.MathUtils.lerp(raised ? 0.079 : 0.076, 0.058, sit)
+      const z = T.MathUtils.lerp(raised ? 0.14 : 0.13, 0.054, sit)
+      const angle = reaching ? -0.67 - 0.095 * sin(2 * t) : -0.105 * sit
+      shoulder.rotation.x = angle
+      foot.rotation.x = reaching ? 0.87 : -angle
+      const height = reaching ? 0.263 : 0.033 - foot.position.y * cos(angle) + foot.position.z * sin(angle)
+      shoulder.position.set(x, height, z)
+      const contact = foot.userData.contact
+      contact.visible = !reaching
+      contact.position.set(x, 0.016, z + foot.position.y * sin(angle) + foot.position.z * cos(angle) + 0.02)
+    }
+    torso.rotation.x = -0.52 * sit
+    torso.scale.z = 1 - 0.2 * sit
+    torso.position.z = 0.107 * sit
+    torso.position.y = 0.008 * sit
+    for (const { leg, foot, s } of hindLegs) {
+      leg.position.y = 0.156 - 0.041 * sit
+      leg.position.z = -0.228 + s * 0.034 + (0.065 - s * 0.034) * sit
+      leg.rotation.x = PI / 2 - 0.76 * sit
+      leg.scale.x = 1 + 0.26 * sit
+      foot.position.z = -0.215 + s * 0.034 + (0.158 - s * 0.034) * sit
+      foot.position.x = s * (0.076 + 0.019 * sit)
+      foot.userData.contact.position.set(
+        foot.position.x,
+        0.016,
+        foot.position.z + 0.02
+      )
+    }
+    head.position.z = 0.241 - 0.136 * sit
+    head.position.y = 0.34 + 0.089 * sit + 0.003 * sin(4 * t)
+    head.rotation.set(
+      0.085 + 0.058 * sin(2 * t) - 0.16 * sit,
+      gaze + 0.145 * cos(t * 1.6),
+      0.084 * sin(t * 2.7)
+    )
+    tail.position.y = 0.265 - 0.136 * sit
+    tail.rotation.set(
+      0,
+      0.38 * sin(2.4 * t) * (1 - 0.8 * sit) - 1.12 * sit,
+      -1.03 * sit,
+      'YXZ'
+    )
+    expression(t)
+  }
+  animate(0)
   return { root, animate }
 }

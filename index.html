@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?controls" />
   <script type="importmap">
     {
       "imports": {
@@ -58,9 +58,20 @@
       </div>
       <div id="hint"></div>
       <div id="touch">
-        <button id="go">↑</button><button id="jump">Skok</button>
+        <button id="go">↑</button><button id="portrait">Mína</button><button id="meow">Mňau</button><button id="jump">Skok</button>
       </div>
     </div>
+    <aside id="controls" aria-label="Ovládání hry" hidden>
+      <div><kbd>W A S D</kbd> Pohyb</div>
+      <div><kbd>Myš</kbd> Rozhlížení</div>
+      <div><kbd>Shift</kbd> Běh</div>
+      <div><kbd>Mezerník</kbd> Skok</div>
+      <div><kbd>M</kbd> Najít myšku</div>
+      <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
+      <div class="always"><kbd>Q</kbd> Mňau</div>
+      <div><kbd>P</kbd> Pauza</div>
+      <div class="toggle"><kbd>H</kbd> <span id="helpKey">Skrýt klávesy</span></div>
+    </aside>
     <main>
       <section>
         <div class="label">
@@ -87,6 +98,8 @@
           >Rozhlížení
         </div>
         <div><kbd>Shift</kbd>Běh</div>
+        <div><kbd>C</kbd>Mína</div>
+        <div><kbd>Q</kbd>Mňau</div>
         <div><kbd>Mezerník</kbd>Skok</div>
       </footer>
     </main>
@@ -109,6 +122,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js"></script>
+    <script type="module" src="game.js?controls"></script>
   </body>
 </html>

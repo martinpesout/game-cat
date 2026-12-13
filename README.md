@@ -10,7 +10,8 @@ approached and do not affect scoring. The soundtrack alternates between two trac
 
 Follow the paw to catch the mouse. Move with WASD, turn with the mouse
 (drag if pointer lock is unavailable) or arrow keys, and jump with Space.
-Press M to face the mouse. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
+Press C or tap Mína to sit and watch the camera orbit. Press C again, tap the scene or move to return. After 12 seconds of inactivity the camera circles the standing kitten. Reduced motion disables the automatic orbit.
+Press Q or tap Mňau to meow. Press M to face the mouse. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
 and tap Skok to jump. There is no timer or failure condition.
 
 ## Rendering

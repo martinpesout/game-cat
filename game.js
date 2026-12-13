@@ -1,5 +1,11 @@
-import { soundtrack } from './music.js'
-import { kitten } from './kitten.js'
+import {
+  soundtrack,
+  kittenVoice,
+  gardenSounds,
+  mouseVoice,
+} from './music.js?animals'
+import { portrait, idleDelay } from './orbit.js'
+import { kitten } from './kitten.js?seated'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
@@ -10,6 +16,7 @@ const $ = (s) => document.querySelector(s)
 const music = soundtrack($('#music'))
 const menu = $('main'),
   hud = $('#hud'),
+  controls = $('#controls'),
   play = $('#play'),
   pause = $('#pause'),
   hint = $('#hint'),
@@ -37,6 +44,9 @@ let route = fullRoute,
   last = 0,
   muted = false,
   audio,
+  voice,
+  squeak,
+  birds,
   drag,
   land = 0
 function tone(f, length = 0.23, volume = 0.05) {
@@ -71,6 +81,7 @@ function caught() {
     { duration: 1060 }
   )
   if (muted || !audio) return
+  if (index < route.length) squeak.play()
   const notes =
     index === route.length
       ? [523, 659, 784, 1047, 1319, 1568]
@@ -110,6 +121,10 @@ function reset() {
 function stop(won = false) {
   if (!running) return
   running = false
+  voice?.stop()
+  squeak.stop()
+  leavePortrait()
+  birds.pause()
   music.pause()
   keys.clear()
   drag = null
@@ -117,7 +132,7 @@ function stop(won = false) {
   document.exitPointerLock?.()
   menu.hidden = false
   $('#home').hidden = !won
-  hud.hidden = pause.hidden = true
+  controls.hidden = hud.hidden = pause.hidden = true
   $('p').innerHTML = won
     ? 'Našly jste babiččino klubíčko! Máš ' +
       index +
@@ -129,14 +144,21 @@ $('#home').onclick = () => start(true)
 play.onclick = () => start(false)
 async function start(short) {
   if (play.disabled) return
-  if (!world || finished) route = short ? cottageRoute : fullRoute
+  const fresh = !world || finished
+  if (fresh) route = short ? cottageRoute : fullRoute
   $('#home').disabled = true
   play.disabled = true
   try {
     audio ??= new AudioContext()
     audio.resume()
+    voice ??= kittenVoice(audio)
+    squeak ??= mouseVoice(audio)
+    birds ??= gardenSounds(audio)
     if (finished) music.restart()
-    if (!muted) music.play()
+    if (!muted) {
+      music.play()
+      birds.play(fresh ? 0 : position.z)
+    }
     if (!matchMedia('(pointer:coarse)').matches)
       document.body.requestPointerLock?.()?.catch(() => {})
     if (!world) {
@@ -153,10 +175,12 @@ async function start(short) {
     hud.hidden = pause.hidden = false
     running = true
     last = performance.now()
-    tone(520)
+    if (fresh) meow()
+    else tone(520)
     requestAnimationFrame(frame)
   } catch (e) {
     music.pause()
+    birds?.pause()
     console.error(e)
     document.exitPointerLock?.()
     $('#play span').textContent = 'Zkusit znovu'
@@ -169,8 +193,15 @@ async function start(short) {
 }
 $('#sound').onclick = (e) => {
   muted = !muted
-  if (muted) music.pause()
-  else if (running) music.play()
+  if (muted) {
+    voice?.stop()
+    squeak?.stop()
+    music.pause()
+    birds?.pause()
+  } else if (running) {
+    music.play()
+    birds.play(position.z)
+  }
   e.currentTarget.classList.toggle('mute', muted)
   e.currentTarget.ariaLabel = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
   audio ??= new AudioContext()
@@ -185,7 +216,54 @@ document.onpointerlockchange = () => {
   if (!document.pointerLockElement) stop()
 }
 onblur = () => stop()
+function meow() {
+  if (running && !muted) voice.play()
+}
+$('#meow').onclick = () => {
+  idle = 0
+  meow()
+}
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let idle = 0,
+  view = null
+function transition() {
+  if (!reducedMotion.matches)
+    $('canvas').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 260 })
+}
+function leavePortrait() {
+  idle = 0
+  if (!view) return
+  view = null
+  controls.classList.remove('viewing')
+  $('#cameraKey').textContent = 'Posadit Mínu'
+  transition()
+}
+function showPortrait(seated) {
+  if (!running || !floor || catchTime !== null) return
+  if (view && view.seated === seated) return leavePortrait()
+  intro = idle = 0
+  velocity.setScalar(0)
+  keys.clear()
+  drag = null
+  controls.classList.add('viewing')
+  $('#cameraKey').textContent = seated ? 'Zpět do hry' : 'Posadit Mínu'
+  view = {
+    seated,
+    elapsed: 0,
+    pose: portrait(
+      engine.camera,
+      mina,
+      position,
+      yaw,
+      seated,
+      reducedMotion.matches
+    ),
+  }
+  transition()
+}
+$('#portrait').onclick = () => showPortrait(true)
 function jump() {
+  leavePortrait()
   if (floor) {
     vy = 4.05
     floor = false
@@ -198,10 +276,29 @@ onkeydown = (e) => {
       play.click()
     return
   }
+  if (e.code === 'KeyH') {
+    if (!e.repeat) {
+      const compact = controls.classList.toggle('compact')
+      $('#helpKey').textContent = compact ? 'Klávesy' : 'Skrýt klávesy'
+      idle = 0
+    }
+    return
+  }
+  if (e.code === 'KeyC') {
+    if (!e.repeat) showPortrait(true)
+    return
+  }
+  idle = 0
+  if (e.code === 'KeyQ') {
+    if (!e.repeat) meow()
+    return
+  }
   if (intro > 0 && e.code !== 'Escape' && e.code !== 'KeyP') {
     intro = 0
     if (e.code === 'Space') return
   }
+  if (view && e.repeat) return
+  leavePortrait()
   keys.add(e.code)
   if (e.code === 'Escape' || e.code === 'KeyP') stop()
   if (e.code === 'KeyM') {
@@ -221,15 +318,17 @@ function look(x, y) {
 }
 onpointerdown = (e) => {
   if (!running || e.target.closest('button')) return
+  leavePortrait()
   intro = 0
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
 }
 onpointermove = (e) => {
   if (!running) return
   if (intro > 0) return
-  if (document.pointerLockElement)
+  if (document.pointerLockElement) {
+    if (e.movementX || e.movementY) leavePortrait()
     look(e.movementX * 0.0022, e.movementY * 0.0022)
-  else if (drag?.id === e.pointerId) {
+  } else if (drag?.id === e.pointerId) {
     look((e.clientX - drag.x) * 0.006, (e.clientY - drag.y) * 0.006)
     drag.x = e.clientX
     drag.y = e.clientY
@@ -239,6 +338,7 @@ onpointerup = onpointercancel = (e) => {
   if (drag?.id === e.pointerId) drag = null
 }
 $('#go').onpointerdown = (e) => {
+  leavePortrait()
   e.target.setPointerCapture(e.pointerId)
   keys.add('KeyW')
 }
@@ -294,12 +394,64 @@ function opening(dt) {
   engine.render(true)
   intro = Math.max(0, intro - dt)
 }
+function moveMouse(dt) {
+  const { mouse } = world
+  const remaining = Math.hypot(
+    aim.x - mouse.position.x,
+    aim.z - mouse.position.z
+  )
+  const facing = remaining > 0.025 ? aim : position
+  const heading = Math.atan2(
+    facing.x - mouse.position.x,
+    facing.z - mouse.position.z
+  )
+  const turn = heading - mouse.rotation.y
+  mouse.rotation.y +=
+    Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 19))
+  const distance =
+    catchTime !== null
+      ? 0
+      : Math.min(remaining, dt * Math.min(3.1, 0.48 + remaining * 5))
+  if (remaining > 0) {
+    mouse.position.x += ((aim.x - mouse.position.x) * distance) / remaining
+    mouse.position.z += ((aim.z - mouse.position.z) * distance) / remaining
+  }
+  const beam = Math.min(
+    ...[7, -1, -9].map((z) => Math.abs(mouse.position.z - z))
+  )
+  const leap = Math.max(0, 1 - (beam / 0.69) ** 2)
+  mouse.position.y = 0.009 + 0.42 * leap
+  return { distance, leap }
+}
 function frame(now) {
   if (!running) return
   const dt = Math.max(0, Math.min(0.09, (now - last) / 1000))
   last = now
-  hud.hidden = intro > 0
-  paws.rig.visible = intro <= 0
+  if (
+    !view &&
+    !intro &&
+    floor &&
+    !keys.size &&
+    !drag &&
+    !reducedMotion.matches
+  ) {
+    idle += dt
+    if (idle >= idleDelay) showPortrait(false)
+  }
+  controls.hidden = intro > 0
+  hud.hidden = intro > 0 || !!view
+  paws.rig.visible = !hud.hidden
+  if (view) {
+    view.elapsed += dt
+    if (view.seated && view.elapsed >= 0.84 && view.elapsed - dt < 0.84) meow()
+    view.pose(view.elapsed)
+    time += dt
+    const { distance, leap } = moveMouse(dt)
+    world.update(time, dt, distance, leap, position, 0)
+    engine.render(true)
+    requestAnimationFrame(frame)
+    return
+  }
   if (intro > 0) {
     opening(dt)
     requestAnimationFrame(frame)
@@ -310,12 +462,7 @@ function frame(now) {
   const ox = position.x,
     oz = position.z
   for (let i = 0; i < 5; i++) move(dt / 5)
-  if (Math.floor(time / 8) !== Math.floor((time - dt) / 8)) {
-    tone(1540, 0.16, 0.012)
-    setTimeout(() => {
-      if (running) tone(1890, 0.21, 0.009)
-    }, 180)
-  }
+  birds.move(position.z)
   const { camera } = engine,
     { mouse } = world
   const speed =
@@ -354,31 +501,7 @@ function frame(now) {
       return
     }
   }
-  const remaining = Math.hypot(
-    aim.x - mouse.position.x,
-    aim.z - mouse.position.z
-  )
-  const facing = remaining > 0.025 ? aim : position
-  const heading = Math.atan2(
-    facing.x - mouse.position.x,
-    facing.z - mouse.position.z
-  )
-  const turn = heading - mouse.rotation.y
-  mouse.rotation.y +=
-    Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 19))
-  const distance =
-    catchTime !== null
-      ? 0
-      : Math.min(remaining, dt * Math.min(3.1, 0.48 + remaining * 5))
-  if (remaining > 0) {
-    mouse.position.x += ((aim.x - mouse.position.x) * distance) / remaining
-    mouse.position.z += ((aim.z - mouse.position.z) * distance) / remaining
-  }
-  const beam = Math.min(
-    ...[7, -1, -9].map((z) => Math.abs(mouse.position.z - z))
-  )
-  const leap = Math.max(0, 1 - (beam / 0.69) ** 2)
-  mouse.position.y = 0.009 + 0.42 * leap
+  const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, speed)
   engine.render(distance > 0 || catchTime !== null)
   const pt = mouse.position.clone()
