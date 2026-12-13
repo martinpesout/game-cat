@@ -4,8 +4,8 @@ import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
 import { garden } from './garden.js'
-import { advance } from './physics.js'
-import { route } from './world.js'
+import { advance } from './physics.js?cottage'
+import { route as fullRoute, cottageRoute } from './world.js'
 const $ = (s) => document.querySelector(s)
 const music = soundtrack($('#music'))
 const menu = $('main'),
@@ -18,7 +18,8 @@ const keys = new Set(),
   velocity = new T.Vector3(),
   position = new T.Vector3(),
   aim = new T.Vector3()
-let paws,
+let route = fullRoute,
+  paws,
   mina,
   intro = 0,
   catchTime = null,
@@ -53,6 +54,7 @@ function tone(f, length = 0.23, volume = 0.05) {
 }
 function goal() {
   const [x, z] = route[index]
+  $('#task').textContent = z < -14 ? 'Najdi klubíčko' : 'Chyť myšku'
   aim.set(x, 0.02, z)
   $('#points').textContent = index + ' / ' + route.length + ' bodů'
 }
@@ -66,7 +68,7 @@ function caught() {
       { opacity: 1, transform: 'translateY(-5px)', offset: 0.68 },
       { opacity: 0, transform: 'translateY(-22px)' },
     ],
-    { duration: 1060 },
+    { duration: 1060 }
   )
   if (muted || !audio) return
   const notes =
@@ -88,16 +90,19 @@ function caught() {
 }
 function reset() {
   velocity.setScalar(0)
-  position.set(-1.85, 0, 13.55)
+  const short = route === cottageRoute
+  if (short) position.set(-4.95, 0, -11.54)
+  else position.set(-1.85, 0, 13.55)
   index = time = step = vy = 0
   floor = true
-  yaw = -0.48
+  yaw = short ? 0 : -0.48
   pitch = -0.095
   goal()
   world.mouse.position.copy(aim)
   catchTime = null
   world.resetBrood()
-  intro = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
+  intro =
+    short || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
   mina.root.position.copy(position)
   mina.root.rotation.y = yaw + Math.PI
   finished = false
@@ -111,15 +116,21 @@ function stop(won = false) {
   finished = won
   document.exitPointerLock?.()
   menu.hidden = false
+  $('#home').hidden = !won
   hud.hidden = pause.hidden = true
   $('p').innerHTML = won
-    ? 'Chytila jsi myšku! Získala jsi ' +
+    ? 'Našly jste babiččino klubíčko! Máš ' +
       index +
-      ' bodů.<br>Dáte si ještě jednu honičku?'
+      ' bodů.<br>Teď se můžete ohřát u kamen.'
     : 'Mína si na chvíli odpočine.<br>Myška na tebe počká.'
   $('#play span').textContent = won ? 'Hrát znovu' : 'Pokračovat'
 }
-play.onclick = async () => {
+$('#home').onclick = () => start(true)
+play.onclick = () => start(false)
+async function start(short) {
+  if (play.disabled) return
+  if (!world || finished) route = short ? cottageRoute : fullRoute
+  $('#home').disabled = true
   play.disabled = true
   try {
     audio ??= new AudioContext()
@@ -152,6 +163,7 @@ play.onclick = async () => {
     $('p').textContent =
       'Zahradu se nepodařilo načíst. Zkus prohlížeč s WebGL 2.'
   } finally {
+    $('#home').disabled = false
     play.disabled = false
   }
 }
@@ -242,9 +254,9 @@ function move(dt) {
     .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
   velocity.lerp(
     wish.multiplyScalar(
-      keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.12 : 1.17,
+      keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.12 : 1.17
     ),
-    1 - Math.exp(-dt * 13),
+    1 - Math.exp(-dt * 13)
   )
   const result = advance(position, velocity, vy, dt)
   vy = result.vy
@@ -268,7 +280,7 @@ function opening(dt) {
   camera.position.set(
     position.x + Math.sin(angle) * radius,
     0.39 + 0.39 * Math.sin(arc * Math.PI * 0.7) * (1 - blend),
-    position.z + Math.cos(angle) * radius,
+    position.z + Math.cos(angle) * radius
   )
   const target = position.clone()
   target.y = 0.29 + 0.1 * blend
@@ -316,7 +328,7 @@ function frame(now) {
     pitch + vy * 0.009,
     yaw,
     0.009 * Math.cos(step * 0.5) * speed,
-    'YXZ',
+    'YXZ'
   )
   camera.updateMatrixWorld()
   paws.update(dt, speed, !floor, pitch)
@@ -344,12 +356,12 @@ function frame(now) {
   }
   const remaining = Math.hypot(
     aim.x - mouse.position.x,
-    aim.z - mouse.position.z,
+    aim.z - mouse.position.z
   )
   const facing = remaining > 0.025 ? aim : position
   const heading = Math.atan2(
     facing.x - mouse.position.x,
-    facing.z - mouse.position.z,
+    facing.z - mouse.position.z
   )
   const turn = heading - mouse.rotation.y
   mouse.rotation.y +=
@@ -363,7 +375,7 @@ function frame(now) {
     mouse.position.z += ((aim.z - mouse.position.z) * distance) / remaining
   }
   const beam = Math.min(
-    ...[7, -1, -9].map((z) => Math.abs(mouse.position.z - z)),
+    ...[7, -1, -9].map((z) => Math.abs(mouse.position.z - z))
   )
   const leap = Math.max(0, 1 - (beam / 0.69) ** 2)
   mouse.position.y = 0.009 + 0.42 * leap
@@ -386,13 +398,13 @@ function frame(now) {
     ? x < 12
       ? '← Tudy'
       : x > 88
-        ? 'Tudy →'
-        : pt.y > 0
-          ? '↑'
-          : '↓'
+      ? 'Tudy →'
+      : pt.y > 0
+      ? '↑'
+      : '↓'
     : Math.ceil(mouse.position.distanceTo(position)) + ' m'
   const barrier = [7, -1, -9].find(
-    (z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1,
+    (z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1
   )
   hint.hidden =
     !barrier && time > 10 && (!edge || matchMedia('(pointer:coarse)').matches)
@@ -400,9 +412,27 @@ function frame(now) {
     ? 'Přeskoč trám!  ·  ' +
       (matchMedia('(pointer:coarse)').matches ? 'Skok' : 'Mezerník')
     : matchMedia('(pointer:coarse)').matches
-      ? 'Tažením se rozhlížej. Podrž ↑ a běž za myškou.'
-      : edge
-        ? 'Stiskni M a otoč se za myškou.'
-        : 'Rozhlížej se myší a klávesou W běž za myškou.'
+    ? 'Tažením se rozhlížej. Podrž ↑ a běž za myškou.'
+    : edge
+    ? 'Stiskni M a otoč se za myškou.'
+    : 'Rozhlížej se myší a klávesou W běž za myškou.'
+  if (!barrier && aim.z < -14) {
+    const chapter = index - (route.length - cottageRoute.length)
+    const clues = [
+      'Babička ztratila klubíčko. Myška zná cestu!',
+      'Vklouzni za myškou do světnice.',
+      'Podívej se pod okno mezi muškáty.',
+      'Myška cupitá po běhounu ke stolu.',
+      'Zkus se protáhnout pod stolem.',
+      'Co se to šustlo u kredence?',
+      'Už vidíš červenou nit?',
+      'Tamhle u kamen! Doběhni za myškou.',
+    ]
+    hint.hidden = false
+    hint.textContent =
+      position.z > -15 && chapter > 0
+        ? 'Projdi brankou k otevřeným dveřím.'
+        : clues[chapter] ?? ''
+  }
   requestAnimationFrame(frame)
 }

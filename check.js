@@ -12,8 +12,9 @@ for (let [x, z] of route) {
       (o) =>
         o.solid &&
         o.h > 0.35 &&
+        o.y - o.h / 2 < 0.34 &&
         Math.abs(a + ((x - a) * i) / 100 - o.x) < o.w / 2 + 0.125 &&
-        Math.abs(b + ((z - b) * i) / 100 - o.z) < o.d / 2 + 0.125,
+        Math.abs(b + ((z - b) * i) / 100 - o.z) < o.d / 2 + 0.125
     )
     if (hit) {
       console.log(last, [x, z], hit.mat, hit.x, hit.z)
@@ -60,7 +61,7 @@ for (let i = 0; i < 120; i++) {
   mouse.animate(i / 60, 1 / 60, i < 85 ? 3.1 / 60 : 0, jump)
   mouse.root.updateMatrixWorld(true)
   mouse.root.traverse((node) =>
-    assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite))
   )
 }
 mouse.root.traverse((node) => {
@@ -77,7 +78,7 @@ for (let i = 0; i <= 420; i++) {
   chick.update(i / 30)
   chick.root.updateMatrixWorld(true)
   chick.root.traverse((node) =>
-    assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite))
   )
   assert.ok(chick.root.position.x > 0.8 && chick.root.position.x < 1.9)
   assert.ok(chick.root.position.z > 11.2 && chick.root.position.z < 11.7)
@@ -132,7 +133,7 @@ const catModel = kitten()
 catModel.animate(1)
 catModel.root.updateMatrixWorld(true)
 catModel.root.traverse((node) =>
-  assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+  assert.ok(node.matrixWorld.elements.every(Number.isFinite))
 )
 const camera = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
 const paws = attachPaws(camera)
@@ -171,3 +172,18 @@ assert.equal(player.paused, true)
 songs.restart()
 assert.equal(player.src, 'assets/chase.mp3')
 console.log('Music rotation and restart passed')
+
+const visitor = new T.Vector3(-4.95, 0, -11.54)
+for (const direction of [-1, 1]) {
+  for (let i = 0; i < 720; i++)
+    advance(visitor, { x: 0, z: direction * 1.17 }, 0, 1 / 120)
+  assert.ok(direction < 0 ? visitor.z < -18 : visitor.z > -12)
+}
+visitor.set(-2.55, 0, -20.24)
+let jumpVelocity = 4.05
+for (let i = 0; i < 120; i++) {
+  jumpVelocity = advance(visitor, { x: 0, z: 0 }, jumpVelocity, 1 / 120).vy
+  assert.ok(visitor.y + 0.46 < 0.746)
+}
+assert.equal(visitor.y, 0)
+console.log('Cottage entrance, return and table clearance passed')

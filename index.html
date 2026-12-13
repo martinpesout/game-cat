@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="cs">
   <meta charset="UTF-8" />
   <meta
@@ -50,7 +50,8 @@
     </svg>
     <div id="hud" hidden>
       <div id="quest" aria-live="polite">
-        Chyť myšku · <strong id="points"></strong><span id="reward">+1</span>
+        <span id="task">Chyť myšku</span> · <strong id="points"></strong
+        ><span id="reward">+1</span>
       </div>
       <div id="target">
         <svg><use href="#paw" /></svg><span></span>
@@ -66,7 +67,7 @@
           <svg><use href="#paw" /></svg>Podzim na Moravě
         </div>
         <h1>Mína<i>na zahradě</i></h1>
-        <p>Prozkoumej zahradu kočičíma očima<br />a chyť malou myšku.</p>
+        <p>Vydej se za myškou přes zahradu<br />až do babiččiny chaloupky.</p>
         <button id="play">
           <svg viewBox="0 0 20 20">
             <path
@@ -75,6 +76,7 @@
             /></svg
           ><span>Začít hrát</span>
         </button>
+        <button id="home">Začít u chaloupky</button>
       </section>
       <footer>
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Pohyb</div>

@@ -1,3 +1,4 @@
+import { furnish } from './cottage.js'
 import { villageMaterials, buildVillage } from './village.js'
 import { butterflies } from './butterflies.js'
 import { plantGarden } from './plants.js'
@@ -38,7 +39,7 @@ export async function garden(scene) {
         'house2.jpg',
         'house3.jpg',
         'oak.jpg',
-      ].map((file) => loadTexture(file)),
+      ].map((file) => loadTexture(file))
     ),
     fetch('assets/gi.bin').then((res) => res.arrayBuffer()),
   ])
@@ -52,7 +53,7 @@ export async function garden(scene) {
       new Uint8Array(bytes, start, w * h * 3),
       w,
       h,
-      T.RGBFormat,
+      T.RGBFormat
     )
     tex.magFilter = tex.minFilter = T.LinearFilter
     tex.needsUpdate = true
@@ -90,7 +91,7 @@ export async function garden(scene) {
  wp=instanceMatrix*wp;
  #endif
  worldP=(modelMatrix*wp).xyz;
- #include <project_vertex>`,
+ #include <project_vertex>`
         )
       s.fragmentShader =
         `varying vec3 worldP;
@@ -110,7 +111,7 @@ export async function garden(scene) {
  float stain=sin(worldP.x*7.+sin(worldP.z*4.))*cos(worldP.z*8.+worldP.y*3.);
  float damp=(1.-smoothstep(.0,.45,worldP.y))*(.56+.24*stain);
  roughnessFactor-=damp*${cut ? '0.1' : '0.43'};
- diffuseColor.rgb*=1.-damp*.24;`,
+ diffuseColor.rgb*=1.-damp*.24;`
           )
           .replace(
             '#include <lights_fragment_end>',
@@ -121,8 +122,12 @@ export async function garden(scene) {
  vec2 grid=clamp(pos,vec2(.042,.026),vec2(.958,.974));
  float height=clamp((worldP.y-.35)/1.6,0.,1.999);
  float band=floor(height)*6.;
- vec3 bounce=${floor ? 'texture2D(irr,clamp(pos,.002,.998)).rgb' : 'mix(layer(grid,wn,band),layer(grid,wn,band+6.),fract(height))'};
- reflectedLight.indirectDiffuse+=bounce*diffuseColor.rgb*1.24;`,
+ vec3 bounce=${
+   floor
+     ? 'texture2D(irr,clamp(pos,.002,.998)).rgb'
+     : 'mix(layer(grid,wn,band),layer(grid,wn,band+6.),fract(height))'
+ };
+ reflectedLight.indirectDiffuse+=bounce*diffuseColor.rgb*1.24;`
           )
     }
     if (scale !== 1) m.map.repeat.setScalar(scale)
@@ -162,8 +167,8 @@ export async function garden(scene) {
         (['tree', 'leaf'].includes(k)
           ? plane
           : ['apple', 'pumpkin'].includes(k)
-            ? ball
-            : cube)
+          ? ball
+          : cube)
       const mesh = new T.InstancedMesh(geo, mats[k], items.length)
       items.forEach(([matrix, color], i) => {
         mesh.setMatrixAt(i, matrix)
@@ -176,11 +181,12 @@ export async function garden(scene) {
     groups.clear()
   }
   for (let { mat, x, y, z, w, h, d, tilt } of boxes) {
-    if (['hedge', 'trunk', 'rail', 'picket', 'roofProxy'].includes(mat))
+    if (['hedge', 'trunk', 'rail', 'picket', 'hearth', 'roofProxy'].includes(mat))
       continue
     add(mat, x, y, z, w, h, d, 0, tilt, 0, 0.78 + r() * 0.22)
   }
   buildVillage(add)
+  const fire = furnish(scene, add, mats, village.shapes, textures)
   const plants = plantGarden(scene, surface)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()
@@ -190,6 +196,7 @@ export async function garden(scene) {
   const brood = createBrood([chick, other])
   // Only the distant village skyline uses whole-tree silhouettes.
   function tree(x, z, h) {
+    if (z < -14 && z > -26 && x > -12 && x < 4) return
     for (let j = 0; j < 3; j++)
       add('tree', x, h * 0.49, z, h, h, 1, (j * pi) / 3 + r() * 0.17)
   }
@@ -202,7 +209,7 @@ export async function garden(scene) {
     tree(
       Math.sin(a) * (11 + r() * 18),
       Math.cos(a) * (18 + r() * 12),
-      5 + r() * 8,
+      5 + r() * 8
     )
   }
   for (let [x, z] of [
@@ -228,7 +235,7 @@ export async function garden(scene) {
           0,
           0,
           0,
-          0.72 + 0.26 * r(),
+          0.72 + 0.26 * r()
         )
       add('trunk', X, q * 1.6, z, 0.042, 0.105, 0.044, 0, 0.32, 0.16)
     }
@@ -251,7 +258,7 @@ export async function garden(scene) {
         a,
         -pi / 2 + r() * 0.21,
         0,
-        0.26 + r() * 0.73,
+        0.26 + r() * 0.73
       )
     }
   }
@@ -271,7 +278,7 @@ export async function garden(scene) {
         a,
         -pi / 2 + 0.11 * t,
         0,
-        0.36 + t * 0.64,
+        0.36 + t * 0.64
       )
     }
     flush()
@@ -279,7 +286,7 @@ export async function garden(scene) {
   }
   const lawn = new T.Mesh(
     new T.PlaneGeometry(80, 80),
-    surface(0xe2d48a, 0, 40, false, true),
+    surface(0xe2d48a, 0, 40, false, true)
   )
   lawn.rotation.x = -pi / 2
   lawn.receiveShadow = true
@@ -308,7 +315,7 @@ export async function garden(scene) {
   pool.material.opacity = 0.4
   pool.material.fragmentShader = pool.material.fragmentShader.replace(
     'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-    'vec4( blendOverlay( base.rgb, color ), 0.39 )',
+    'vec4( blendOverlay( base.rgb, color ), 0.39 )'
   )
   scene.add(pool)
   const leaves = new T.InstancedMesh(plane, mats.leaf, 165)
@@ -330,7 +337,7 @@ export async function garden(scene) {
       vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec2 v;uniform float strength;void main(){
     gl_FragColor=vec4(.023,.011,.003,strength*(1.-smoothstep(.06,.5,length(v-.5))));}`,
-    }),
+    })
   )
   shade.rotation.order = 'YXZ'
   shade.rotation.x = -pi / 2
@@ -345,7 +352,7 @@ export async function garden(scene) {
       transparent: true,
       opacity: 0.08,
       depthWrite: false,
-    }),
+    })
   )
   shower.frustumCulled = false
   scene.add(shower)
@@ -360,6 +367,7 @@ export async function garden(scene) {
     butterfly: flock.first,
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
+      fire(t)
       animate(t, dt, distance, jump)
       if (player) brood.update(t, dt, player, speed)
       else {
@@ -370,7 +378,7 @@ export async function garden(scene) {
       plants.update(t)
       shade.rotation.y = mouse.rotation.y
       shade.material.uniforms.strength = 0.65 - 0.53 * jump
-      shade.position.set(mouse.position.x, 0.014, mouse.position.z)
+      shade.position.set(mouse.position.x, 0.018, mouse.position.z)
       shower.material.opacity = 0.13 * Math.max(0, Math.sin(t * 0.12 - 2))
       shower.visible = shower.material.opacity > 0.001
       if (shower.visible) {
@@ -378,7 +386,7 @@ export async function garden(scene) {
           const y = 5 - ((h + t * 4) % 5)
           drops.set(
             [x + y * 0.12, y, z, x + y * 0.12 + 0.011, y + 0.095, z],
-            6 * i,
+            6 * i
           )
         })
         rain.attributes.position.needsUpdate = true
@@ -387,7 +395,7 @@ export async function garden(scene) {
         obj.position.set(
           x + Math.sin(t * s + y),
           7 - ((y + t * 0.54 * s) % 7),
-          z + Math.cos(t + x),
+          z + Math.cos(t + x)
         )
         obj.rotation.set(t * s, x + t * 0.73, y + t)
         obj.scale.setScalar(0.095 * s)

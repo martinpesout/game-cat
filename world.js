@@ -18,9 +18,9 @@ for (let s of [-1, 1]) {
       -14.9 + i * 0.2,
       0.055,
       1.02 + rand() * 0.15,
-      0.154,
+      0.154
     )
-    if (i < 90)
+    if (i < 90 && !(s < 0 && Math.abs(-8.9 + i * 0.2 + 4.95) < 0.82))
       box(
         'picket',
         -8.9 + i * 0.2,
@@ -28,12 +28,16 @@ for (let s of [-1, 1]) {
         s * 15,
         0.154,
         1.02 + rand() * 0.15,
-        0.055,
+        0.055
       )
   }
   for (let y of [0.27, 0.83]) {
     box('rail', s * 8.92, y, 0, 0.1, 0.11, 30)
-    box('rail', 0, y, s * 14.92, 18, 0.11, 0.1)
+    if (s > 0) box('rail', 0, y, 14.92, 18, 0.11, 0.1)
+    else {
+      box('rail', -7.4, y, -14.92, 3.2, 0.11, 0.1)
+      box('rail', 2.45, y, -14.92, 13.1, 0.11, 0.1)
+    }
   }
 }
 for (let [z, x] of [
@@ -84,8 +88,43 @@ export const cottages = [
   [13.6, -10, 3.15, 2.47],
 ]
 for (const [x, z, height, rise] of cottages) {
-  box('lime', x, height / 2, z, 8, height, 6, false)
-  box('blue', x, 0.36, z, 8.05, 0.72, 6.05, false)
+  if (x === -4) {
+    // Leave the doorway and the deep window recess open.
+    for (const [cx, w] of [
+      [-6.8, 2.4],
+      [-2.15, 4.3],
+    ]) {
+      box('lime', cx, height / 2, -16.16, w, height, 0.32)
+      box('blue', cx, 0.33, -15.99, w, 0.66, 0.03, false)
+      box('lime', cx, height / 2, -21.84, w, height, 0.32)
+    }
+    for (const cx of [-7.84, -0.16])
+      box('lime', cx, height / 2, -19, 0.32, height, 5.4)
+    for (const z of [-16.16, -21.84])
+      box(
+        'lime',
+        -4.95,
+        (height + 2.42) / 2,
+        z,
+        1.3,
+        height - 2.42,
+        0.32,
+        false
+      )
+    box('lime', -4.95, 0.4, -21.84, 1.3, 0.8, 0.32)
+    box('wood', -4, 3.02, -19, 7.4, 0.15, 5.4, false)
+    box('door', -5.56, 1.2, -16.99, 0.08, 2.4, 1.32)
+    box('hearth', -6.84, 1, -20.83, 1.48, 2, 1.44)
+    box('cabinet', -0.67, 0.98, -19.2, 0.66, 1.96, 1.8)
+    box('seat', -2.55, 0.215, -21.32, 2.35, 0.43, 0.48)
+    for (const dx of [-0.88, 0.88])
+      for (const dz of [-0.36, 0.36])
+        box('leg', -2.55 + dx, 0.39, -20.24 + dz, 0.105, 0.78, 0.105)
+    box('table', -2.55, 0.79, -20.24, 2.12, 0.09, 0.96)
+  } else {
+    box('lime', x, height / 2, z, 8, height, 6, false)
+    box('blue', x, 0.36, z, 8.05, 0.72, 6.05, false)
+  }
   box(
     'lime',
     x + 2,
@@ -94,7 +133,7 @@ for (const [x, z, height, rise] of cottages) {
     0.58,
     rise + 1.18,
     0.58,
-    false,
+    false
   )
   for (let row = 0; row < 8; row++) {
     box(
@@ -105,11 +144,11 @@ for (const [x, z, height, rise] of cottages) {
       8,
       rise / 8,
       6 * (1 - (row + 0.5) / 8),
-      false,
+      false
     )
   }
 }
-export const route = [
+export const gardenRoute = [
   [0, 10],
   [4, 12],
   [1, 8],
@@ -146,3 +185,15 @@ export const route = [
   [1, -10.2],
   [0, -13.6],
 ]
+
+export const cottageRoute = [
+  [-4.95, -14.1],
+  [-4.95, -17.6],
+  [-4.95, -21.08],
+  [-3.96, -19.12],
+  [-2.55, -20.26],
+  [-1.85, -18.04],
+  [-4.4, -18.4],
+  [-6.6, -19.54],
+]
+export const route = [...gardenRoute, ...cottageRoute]

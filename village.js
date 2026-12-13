@@ -28,7 +28,7 @@ export function villageMaterials(surface) {
  #include <uv_vertex>
  float board=(float(gl_InstanceID%8)+.055+.89*uv.x)/8.;
  vMapUv.x=board;
- vBumpMapUv.x=board;`,
+ vBumpMapUv.x=board;`
     )
   }
   const plaster = surface(0xfffaf0, 12)
@@ -65,11 +65,11 @@ export function villageMaterials(surface) {
     shapes: {
       picket: shapedBox(
         (x, y, z) => [x, y > 0 ? y - 0.093 * Math.abs(x) : y, z],
-        2,
+        2
       ),
       post: shapedBox(
         (x, y, z) => [x, y > 0 ? y - 0.11 * Math.abs(x) : y, z],
-        2,
+        2
       ),
       gable: shapedBox((x, y, z) => [x, y, z * (y > 0 ? 0.0001 : 1)]),
       nail: new T.SphereGeometry(1, 7, 5),
@@ -96,7 +96,7 @@ export function buildVillage(add) {
         yaw,
         (r() - 0.5) * 0.025,
         lean,
-        0.69 + 0.38 * r(),
+        0.69 + 0.38 * r()
       )
       for (const level of [0.27, 0.83])
         add(
@@ -106,7 +106,7 @@ export function buildVillage(add) {
           z + cos(yaw) * 0.134,
           0.011,
           0.011,
-          0.011,
+          0.011
         )
     } else if (mat === 'rail') {
       const side = d > w
@@ -121,7 +121,7 @@ export function buildVillage(add) {
         0.092,
         side ? PI / 2 : 0,
         0,
-        PI / 2,
+        PI / 2
       )
     }
   }
@@ -129,7 +129,8 @@ export function buildVillage(add) {
     for (let i = -14; i <= 14; i += 2)
       add('post', s * 8.865, 0.635, i, 0.166, 1.31, 0.174, PI / 2)
     for (let i = -8; i <= 8; i += 2)
-      add('post', i, 0.635, s * 14.865, 0.166, 1.31, 0.174)
+      if (s > 0 || i !== -4)
+        add('post', i, 0.635, s * 14.865, 0.166, 1.31, 0.174)
   }
   // Cross bracing and iron straps mark a closed garden gate.
   for (const s of [-1, 1]) {
@@ -155,7 +156,7 @@ export function buildVillage(add) {
         0,
         s * angle,
         0,
-        roofTone,
+        roofTone
       )
       add('iron', x, H - rise * 0.105, z + s * 3.34, 8.63, 0.118, 0.145)
       add('rail', x, H - 0.11, z + s * 3.03, 8.54, 0.21, 0.21)
@@ -169,7 +170,7 @@ export function buildVillage(add) {
           0.147,
           0.45,
           0,
-          s * angle,
+          s * angle
         )
       add(
         'clay',
@@ -180,7 +181,7 @@ export function buildVillage(add) {
         0.18,
         3.4 / cos(angle),
         0,
-        angle,
+        angle
       )
       add(
         'clay',
@@ -191,7 +192,7 @@ export function buildVillage(add) {
         0.18,
         3.4 / cos(angle),
         0,
-        -angle,
+        -angle
       )
     }
     for (let j = 0; j < 24; j++)
@@ -206,7 +207,7 @@ export function buildVillage(add) {
         0,
         0,
         0,
-        0.83 + r() * 0.23,
+        0.83 + r() * 0.23
       )
     add('clay', x + 2, H + rise + 0.61, z + 0.64, 0.75, 0.19, 0.75)
     add('iron', x + 2, H + rise + 0.73, z + 0.64, 0.48, 0.085, 0.48)
@@ -226,7 +227,7 @@ export function buildVillage(add) {
         yaw,
         0,
         0,
-        v,
+        v
       )
     }
     face('lime', 0, H - 0.035, 0.045, 2 * half + 0.15, 0.14, 0.22)
@@ -239,6 +240,13 @@ export function buildVillage(add) {
     }
     for (const u of end ? [-1.85, 0, 1.85] : [-2.85, -0.95, 0.95, 2.85]) {
       if (u === (end ? 0 : -0.95)) {
+        if (i === 0) {
+          for (const side of [-1, 1])
+            face(trim, u + side * 0.7, 1.21, 0.04, 0.16, 2.42, 0.14)
+          face(trim, u, 2.5, 0.04, 1.56, 0.16, 0.14)
+          face('art', u, H - 0.48, 0.02, 1.62, 0.59, 0.05)
+          continue
+        }
         face(trim, u, 1.31, 0.04, 1.46, 2.62, 0.14)
         face('door', u, 1.21, 0.12, 1.16, 2.42, 0.07)
         face('lime', u, 2.64, 0.15, 1.65, 0.11, 0.4)
@@ -264,7 +272,7 @@ export function buildVillage(add) {
             0.11,
             0.086,
             0.093,
-            0.65 + 0.5 * r(),
+            0.65 + 0.5 * r()
           )
           face(
             'geranium',
@@ -274,7 +282,7 @@ export function buildVillage(add) {
             0.066,
             0.062,
             0.061,
-            0.55 + 0.6 * r(),
+            0.55 + 0.6 * r()
           )
         }
       }

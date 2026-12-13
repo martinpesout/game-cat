@@ -5,7 +5,7 @@ http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
 The game serves local assets and Three.js r185. No external runtime services.
 
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
-Each catch earns one point, up to 35. The two chicks run or flutter away when
+Each catch earns one point, up to 43 (35 in the garden and 8 in the cottage). Start at the cottage with "Začít u chaloupky" to play just the last 8 stops. The two chicks run or flutter away when
 approached and do not affect scoring. The soundtrack alternates between two tracks.
 
 Follow the paw to catch the mouse. Move with WASD, turn with the mouse

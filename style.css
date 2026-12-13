@@ -5,9 +5,7 @@ body {
   margin: 0;
   background: #191708;
   color: #fff7e6;
-  font:
-    16px Arial,
-    sans-serif;
+  font: 16px Arial, sans-serif;
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -24,8 +22,7 @@ canvas,
   height: 100%;
 }
 main {
-  background:
-    linear-gradient(0deg, #100d06cb, transparent 23%),
+  background: linear-gradient(0deg, #100d06cb, transparent 23%),
     linear-gradient(90deg, #0d0e08ad, transparent 65%),
     url(assets/cover.jpg) center/cover;
   display: flex;
@@ -60,9 +57,7 @@ nav {
   background: linear-gradient(90deg, #ffca71, transparent);
 }
 h1 {
-  font:
-    normal min(11vw, 18vh) / 0.96 Georgia,
-    serif;
+  font: normal min(11vw, 18vh) / 0.96 Georgia, serif;
   letter-spacing: -0.055em;
   margin: 3.2vh 0;
 }
@@ -224,8 +219,12 @@ footer svg {
 @media (max-aspect-ratio: 1/1) {
   main {
     background-position: 66% center;
-    background-image:
-      linear-gradient(0deg, #100d06ed 10%, #100d0655 60%, transparent),
+    background-image: linear-gradient(
+        0deg,
+        #100d06ed 10%,
+        #100d0655 60%,
+        transparent
+      ),
       url(assets/cover.jpg);
     align-items: end;
     padding-bottom: 9vh;
@@ -265,4 +264,22 @@ footer svg {
   font-size: 26px;
   font-weight: bold;
   top: 8px;
+}
+#home {
+  font: bold 15px Arial;
+  width: auto;
+  padding: 0 1.4em;
+  margin-top: 12px;
+}
+@media (max-height: 480px) {
+  #home,
+  #play {
+    display: inline-flex;
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  h1 {
+    font-size: 13vh;
+    margin: 2vh 0;
+  }
 }
