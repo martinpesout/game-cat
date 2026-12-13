@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="cs">
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, user-scalable=no"
+  />
+  <title>Mína na zahradě</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <body>
+    <audio id="music" src="assets/chase.mp3" preload="metadata"></audio>
+    <svg style="position: absolute; width: 0; height: 0">
+      <defs>
+        <symbol id="paw" viewBox="0 0 32 32" fill="currentColor">
+          <ellipse
+            cx="11"
+            cy="7"
+            rx="3.3"
+            ry="5"
+            transform="rotate(-12 11 7)"
+          />
+          <ellipse cx="21" cy="7" rx="3.3" ry="5" transform="rotate(12 21 7)" />
+          <ellipse
+            cx="4.5"
+            cy="14"
+            rx="3"
+            ry="4.6"
+            transform="rotate(-26 4.5 14)"
+          />
+          <ellipse
+            cx="27.5"
+            cy="14"
+            rx="3"
+            ry="4.6"
+            transform="rotate(26 27 14)"
+          />
+          <path
+            d="M6 24Q7 20 12 15Q16 11 20 15Q28 23 26 27C23 32 19 28 16 28S4 33 6 24"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="hud" hidden>
+      <div id="quest" aria-live="polite">
+        Chyť myšku · <strong id="points"></strong><span id="reward">+1</span>
+      </div>
+      <div id="target">
+        <svg><use href="#paw" /></svg><span></span>
+      </div>
+      <div id="hint"></div>
+      <div id="touch">
+        <button id="go">↑</button><button id="jump">Skok</button>
+      </div>
+    </div>
+    <main>
+      <section>
+        <div class="label">
+          <svg><use href="#paw" /></svg>Podzim na Moravě
+        </div>
+        <h1>Mína<i>na zahradě</i></h1>
+        <p>Prozkoumej zahradu kočičíma očima<br />a chyť malou myšku.</p>
+        <button id="play">
+          <svg viewBox="0 0 20 20">
+            <path
+              fill="currentColor"
+              d="M4 3 Q4 1 6 2 L18 9 Q20 10 18 11 L6 18 Q4 19 4 17Z"
+            /></svg
+          ><span>Začít hrát</span>
+        </button>
+      </section>
+      <footer>
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Pohyb</div>
+        <div>
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="7" />
+            <path d="M12 6v4" /></svg
+          >Rozhlížení
+        </div>
+        <div><kbd>Shift</kbd>Běh</div>
+        <div><kbd>Mezerník</kbd>Skok</div>
+      </footer>
+    </main>
+    <nav>
+      <button id="sound" aria-label="Vypnout zvuk">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3Z" />
+          <path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+          <path class="off" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <button id="full" aria-label="Celá obrazovka">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+        </svg>
+      </button>
+      <button id="pause" aria-label="Pauza" hidden>
+        <svg viewBox="0 0 24 24">
+          <path stroke-width="4" d="M8 5v14m8 0v14" />
+        </svg>
+      </button>
+    </nav>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

@@ -1,0 +1,173 @@
+import { boxes, route } from './world.js'
+import { strict as assert } from 'node:assert'
+import { statSync } from 'node:fs'
+assert.equal(statSync('assets/gi.bin').size, 3 * (144 * 240 + 12 * 20 * 18))
+let last = [-1.85, 13.55],
+  sum = 0
+for (let [x, z] of route) {
+  const [a, b] = last
+  sum += Math.hypot(x - a, z - b)
+  for (let i = 0; i < 101; i++) {
+    const hit = boxes.find(
+      (o) =>
+        o.solid &&
+        o.h > 0.35 &&
+        Math.abs(a + ((x - a) * i) / 100 - o.x) < o.w / 2 + 0.125 &&
+        Math.abs(b + ((z - b) * i) / 100 - o.z) < o.d / 2 + 0.125,
+    )
+    if (hit) {
+      console.log(last, [x, z], hit.mat, hit.x, hit.z)
+      process.exitCode = 1
+      break
+    }
+  }
+  last = [x, z]
+}
+console.log(route.length, 'stops,', Math.round(sum), 'm')
+
+// Drive the same collisions and gravity as the player, jumping on approach.
+import * as T from 'three'
+import { advance } from './physics.js'
+const p = new T.Vector3(-1.85, 0, 13.55)
+let vy = 0,
+  jumps = 0
+for (const [x, z] of route) {
+  const v = new T.Vector3(x - p.x, 0, z - p.z).normalize().multiplyScalar(1.17)
+  let elapsed = 0,
+    grounded = true
+  while (Math.hypot(x - p.x, z - p.z) > 0.01) {
+    if (
+      grounded &&
+      [7, -1, -9].some((h) => Math.abs(p.z - h) < 0.52 && (p.z - h) * v.z < 0)
+    ) {
+      vy = 4.05
+      jumps++
+    }
+    const result = advance(p, v, vy, 1 / 120)
+    grounded = result.floor
+    vy = result.vy
+    assert.ok(++elapsed < 1500, 'Blocked on way to ' + [x, z])
+  }
+}
+assert.equal(jumps, 9)
+console.log('Reached the finish with', jumps, 'jumps')
+
+// Exercise the articulated model through a stride, leap and stop.
+import { createMouse } from './mouse.js'
+const mouse = createMouse()
+for (let i = 0; i < 120; i++) {
+  const jump = i >= 40 && i < 80 ? Math.sin(((i - 40) * Math.PI) / 40) : 0
+  mouse.animate(i / 60, 1 / 60, i < 85 ? 3.1 / 60 : 0, jump)
+  mouse.root.updateMatrixWorld(true)
+  mouse.root.traverse((node) =>
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+  )
+}
+mouse.root.traverse((node) => {
+  if (node.geometry)
+    assert.ok(node.geometry.attributes.position.array.every(Number.isFinite))
+})
+console.log('Mouse animation passed')
+
+import { createChick } from './chick.js'
+import { plantGarden } from './plants.js'
+const chick = createChick()
+const start = chick.root.position.clone()
+for (let i = 0; i <= 420; i++) {
+  chick.update(i / 30)
+  chick.root.updateMatrixWorld(true)
+  chick.root.traverse((node) =>
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+  )
+  assert.ok(chick.root.position.x > 0.8 && chick.root.position.x < 1.9)
+  assert.ok(chick.root.position.z > 11.2 && chick.root.position.z < 11.7)
+}
+assert.ok(start.distanceTo(chick.root.position) < 1e-6)
+const gardenScene = new T.Scene()
+const plants = plantGarden(gardenScene, () => new T.MeshStandardMaterial())
+plants.meadow([[1, 2, 0.14, 0.8, 0.42]])
+plants.update(1)
+gardenScene.traverse((mesh) => {
+  if (!mesh.isInstancedMesh) return
+  assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+  assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+})
+console.log('Chick foraging loop and plant batches passed')
+
+import { butterflies } from './butterflies.js'
+const clearing = new T.Scene()
+const flock = butterflies(clearing, new T.Texture())
+assert.equal(clearing.children.length, 9)
+for (let step = 0; step < 600; step++) {
+  flock.update(step / 30)
+  for (const insect of clearing.children) {
+    assert.ok(insect.position.y > 0.3)
+    for (const hedge of [7, -1, -9])
+      assert.ok(Math.abs(insect.position.z - hedge) > 0.8)
+  }
+}
+console.log('Butterfly flight paths passed')
+
+import { createBrood } from './chick.js'
+const birds = [chick, createChick()]
+const brood = createBrood(birds)
+for (const bird of birds) {
+  brood.reset()
+  const start = bird.root.position.clone()
+  const cat = start.clone().add(new T.Vector3(0, 0, 1.3))
+  let high = 0
+  for (let i = 0; i < 90; i++) {
+    brood.update(i / 60, 1 / 60, cat, 1.17)
+    high = Math.max(high, bird.root.position.y)
+  }
+  assert.ok(high > 0.48)
+  assert.ok(bird.root.position.y < 0.02)
+  assert.ok(bird.root.position.distanceTo(cat) > 2)
+}
+console.log('Both chicks flutter away and land')
+
+import { attachPaws } from './paws.js'
+import { kitten } from './kitten.js'
+const catModel = kitten()
+catModel.animate(1)
+catModel.root.updateMatrixWorld(true)
+catModel.root.traverse((node) =>
+  assert.ok(node.matrixWorld.elements.every(Number.isFinite)),
+)
+const camera = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
+const paws = attachPaws(camera)
+paws.update(0, 0, false, 0)
+const initial = paws.rig.children.map((p) => p.position.clone())
+paws.catchMouse(new T.Vector3(0.05, -0.36, -0.75))
+paws.update(0.14, 0, false, 0)
+assert.ok(paws.rig.children[0].position.y > initial[0].y + 0.02)
+assert.ok(paws.rig.children[1].position.equals(initial[1]))
+paws.update(0.4, 0, false, 0)
+assert.ok(paws.rig.children[0].position.equals(initial[0]))
+console.log('Kitten and paw swipe passed')
+
+import { soundtrack } from './music.js'
+const player = {
+  src: 'assets/chase.mp3',
+  paused: true,
+  async play() {
+    this.paused = false
+  },
+  pause() {
+    this.paused = true
+  },
+}
+const songs = soundtrack(player)
+songs.play()
+for (const file of ['assets/chase-2.mp3', 'assets/chase.mp3']) {
+  player.onended()
+  assert.equal(player.src, file)
+  assert.ok(statSync(file).size > 3000000)
+  assert.equal(player.paused, false)
+}
+songs.pause()
+player.onended()
+assert.equal(player.paused, true)
+songs.restart()
+assert.equal(player.src, 'assets/chase.mp3')
+console.log('Music rotation and restart passed')

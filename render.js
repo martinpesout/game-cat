@@ -1,0 +1,211 @@
+import * as T from 'three'
+const vertexShader = `
+varying vec2 v;
+void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
+const fragmentShader = `
+varying vec2 v;
+uniform sampler2D frame,depthMap,history;
+uniform float retention,exposure;
+uniform vec2 pixel;
+uniform mat3 orientation;
+uniform vec2 spread;
+uniform vec3 sun;
+float distanceAt(vec2 uv){
+ float d=texture2D(depthMap,uv).r;
+ return .035/(1.-d*(1.-.035/80.));}
+void main(){
+ vec2 q=v*2.-1.,uv=.5+.5*q*(.974+.013*dot(q,q));
+ vec3 ray=orientation*vec3((uv*2.-1.)*spread,-1.);
+ float z=distanceAt(uv);
+ vec3 c=texture2D(frame,uv).rgb;
+ float ao=0.;
+ vec3 bloom=vec3(0.);
+ for(int i=0;i<12;i++){
+ float a=float(i)*2.39996;
+ vec2 dir=vec2(cos(a),sin(a));
+ float dif=z-distanceAt(uv+dir*pixel*clamp(34./z,2.,18.)*(.25+.06*float(i)));
+ ao+=smoothstep(.007,.08,dif)*(1.-smoothstep(.12,.48,dif));
+ bloom+=max(texture2D(frame,uv+dir*pixel*(2.+float(i)*1.6)).rgb-1.,0.);
+ }
+ c=c*(1.-ao*.032)+bloom*.023;
+ float mu=max(0.,dot(normalize(ray),sun));
+ float travel=min(z,42.),stepSize=travel/14.;
+ float fog=0.;
+ vec3 light=transpose(orientation)*sun;
+ for(int i=0;i<14;i++){
+ float t=stepSize*(float(i)+.5);
+ vec3 p=vec3((uv*2.-1.)*spread,-1.)*t+light*3.;
+ vec2 st=.5-.5*p.xy/(p.z*spread);
+ float lit=step(-p.z,distanceAt(clamp(st,0.,1.)));
+ fog+=stepSize*.012*exp(-max(0.,ray.y*t)*.26)*(.32+.68*lit);
+ }
+ c=mix(c,vec3(1.,.79,.54)*(1.+1.75*pow(mu,18.)),1.-exp(-fog));
+ c+=vec3(1.,.58,.22)*pow(mu,48.)*.14;
+ c*=exposure*(1.-.13*dot(q,q));
+ // Reject stale samples at moving silhouettes, even when the camera is still.
+ vec3 previous=texture2D(history,v).rgb;
+ float change=length(previous-c)/(.14+length(c));
+ c=mix(c,previous,retention*(1.-smoothstep(.06,.38,change)));
+ gl_FragColor=vec4(c,1.);
+}`
+export function renderer() {
+  const gpu = new T.WebGLRenderer({ powerPreference: 'high-performance' })
+  document.body.prepend(gpu.domElement)
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(67, 1, 0.035, 80)
+  const sun = new T.DirectionalLight(0xffd49a, 4.4)
+  sun.position.set(12, 9.5, -25)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, {
+    left: -17,
+    right: 17,
+    top: 11,
+    bottom: -11,
+    near: 0.1,
+    far: 60,
+  })
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = 0.018
+  sun.shadow.bias = -0.00015
+  sun.shadow.radius = 3
+  gpu.shadowMap.enabled = true
+  gpu.shadowMap.type = T.PCFShadowMap
+  scene.add(sun, new T.HemisphereLight(0xffeee0, 0xcc9066, 1.04))
+  const direction = sun.position.clone().normalize()
+  scene.background = new T.Color(0xffe6bc)
+  const sky = new T.Mesh(
+    new T.SphereGeometry(58, 32, 20),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      uniforms: { sun: { value: direction } },
+      vertexShader:
+        'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec3 p;uniform vec3 sun;void main(){
+ vec3 d=normalize(p);float a=max(dot(d,sun),0.);
+ gl_FragColor=vec4(mix(vec3(1.7,1.32,.81),vec3(.39,.62,.94),smoothstep(.03,.78,d.y))+vec3(1.,.69,.24)*(3.*pow(a,24.)+18.*pow(a,1700.)),1.);}`,
+    }),
+  )
+  scene.add(sky)
+  const target = () => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
+  let base = target(),
+    front = target(),
+    back = target()
+  base.depthTexture = new T.DepthTexture(1, 1)
+  const u = {
+    frame: { value: base.texture },
+    depthMap: { value: base.depthTexture },
+    history: { value: null },
+    pixel: { value: new T.Vector2() },
+    spread: { value: new T.Vector2() },
+    orientation: { value: new T.Matrix3() },
+    sun: { value: direction },
+    retention: { value: 0 },
+    exposure: { value: 0.91 },
+  }
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)),
+    ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  const post = new T.ShaderMaterial({
+    uniforms: u,
+    vertexShader,
+    fragmentShader,
+  })
+  const display = new T.ShaderMaterial({
+    uniforms: { source: { value: null } },
+    vertexShader,
+    fragmentShader: `
+ uniform sampler2D source;varying vec2 v;
+ void main(){vec3 x=texture2D(source,v).rgb;
+ x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);
+ gl_FragColor=vec4(pow(clamp(x,0.,1.),vec3(.45,.46,.48)),1.);}`,
+  })
+  function resize() {
+    let scale = Math.min(
+      devicePixelRatio,
+      Math.sqrt(1580000 / (innerWidth * innerHeight)),
+    )
+    let w = Math.floor(innerWidth * scale),
+      h = Math.floor(innerHeight * scale)
+    gpu.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    for (let t of [base, front, back]) t.setSize(w, h)
+    u.pixel.value.set(1 / w, 1 / h)
+    u.spread.value
+      .set(camera.aspect, 1)
+      .multiplyScalar(Math.tan((camera.fov * Math.PI) / 360))
+  }
+  resize()
+  addEventListener('resize', resize)
+  let present, hdrTarget, hdrPass
+  if (new URLSearchParams(location.search).has('hdr')) {
+    import('./hdr.js')
+      .then((m) => m.extendedOutput(gpu))
+      .then((output) => {
+        if (!output) return
+        hdrTarget = target()
+        hdrPass = new T.ShaderMaterial({
+          uniforms: display.uniforms,
+          vertexShader,
+          fragmentShader: `
+ uniform sampler2D source;varying vec2 v;
+ void main(){vec3 x=texture2D(source,vec2(v.x,1.-v.y)).rgb;
+ gl_FragColor=vec4(3.*x/(3.+x),1.);}`,
+        })
+        present = output
+      })
+      .catch(console.warn)
+  }
+  let tick = 0,
+    desired = 0.91,
+    prior = new T.Matrix4(),
+    reading = false
+  const meter = new T.WebGLRenderTarget(1, 1)
+  const average = new T.ShaderMaterial({
+    vertexShader,
+    uniforms: { source: { value: base.texture } },
+    fragmentShader: `
+ uniform sampler2D source;
+ void main(){vec3 a=vec3(0.);for(int i=0;i<8;i++)for(int j=0;j<8;j++)a+=min(texture2D(source,(vec2(i,j)+.5)/8.).rgb,vec3(2.));gl_FragColor=vec4(a/128.,1.);}`,
+  })
+  function draw(material, out) {
+    quad.material = material
+    gpu.setRenderTarget(out)
+    gpu.render(quad, ortho)
+  }
+  return {
+    scene,
+    camera,
+    canvas: gpu.domElement,
+    render(mouseRunning = false) {
+      gpu.setRenderTarget(base)
+      gpu.render(scene, camera)
+      gpu.shadowMap.autoUpdate = false
+      if (tick++ % 18 === 0 && !reading) {
+        draw(average, meter)
+        reading = true
+        gpu
+          .readRenderTargetPixelsAsync(meter, 0, 0, 1, 1, new Uint8Array(4))
+          .then((p) => {
+            desired = T.MathUtils.clamp(64 / (p[1] + 27), 0.8, 1.54)
+            reading = false
+          })
+      }
+      u.exposure.value += (desired - u.exposure.value) * 0.04
+      u.orientation.value.setFromMatrix4(camera.matrixWorld)
+      u.retention.value =
+        tick < 2 || mouseRunning ? 0 : prior.equals(camera.matrixWorld) ? 0.68 : 0.08
+      prior.copy(camera.matrixWorld)
+      u.history.value = back.texture
+      draw(post, front)
+      display.uniforms.source.value = front.texture
+      draw(display, null)
+      if (present) {
+        hdrTarget.setSize(front.width, front.height)
+        draw(hdrPass, hdrTarget)
+        present(hdrTarget)
+        gpu.setRenderTarget(null)
+      }
+      ;[front, back] = [back, front]
+    },
+  }
+}

@@ -1,0 +1,283 @@
+import * as T from 'three'
+import { boxes, cottages, random } from './world.js'
+
+const { PI, sin, cos } = Math
+function shapedBox(shape, segments = 1) {
+  const g = new T.BoxGeometry(1, 1, 1, segments, 1, 1)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    p.setXYZ(i, ...shape(x, y, z))
+  }
+  g.computeVertexNormals()
+  return g
+}
+export function villageMaterials(surface) {
+  const oak = surface(0xdfc9af, 16)
+  oak.bumpMap = oak.map
+  oak.bumpScale = 0.027
+  const base = oak.onBeforeCompile
+  oak.customProgramCacheKey = () => 'individual-oak-slats'
+  oak.onBeforeCompile = (shader) => {
+    base(shader)
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <uv_vertex>',
+      `
+ #include <uv_vertex>
+ float board=(float(gl_InstanceID%8)+.055+.89*uv.x)/8.;
+ vMapUv.x=board;
+ vBumpMapUv.x=board;`,
+    )
+  }
+  const plaster = surface(0xfffaf0, 12)
+  plaster.bumpMap = plaster.map
+  plaster.bumpScale = 0.034
+  const art = surface(0xfff9ef, 13)
+  const window = surface(0xb9c7d6, 14)
+  window.roughness = 0.31
+  const plank = surface(0xc2aa8f, 16)
+  const door = surface(0xffffff, 15)
+  const slate = surface(0x39464b)
+  const cobalt = surface(0x24528b, 12)
+  const sage = surface(0x477061, 12)
+  const ochre = surface(0xb87e43, 12)
+  return {
+    mats: {
+      picket: oak,
+      post: oak,
+      rail: plank,
+      door,
+      glass: window,
+      lime: plaster,
+      gable: plaster,
+      art,
+      blue: cobalt,
+      sage,
+      ochre,
+      iron: slate,
+      nail: slate,
+      geranium: surface(0xa61e19),
+      foliage: surface(0x375124),
+      clay: surface(0x98442a),
+    },
+    shapes: {
+      picket: shapedBox(
+        (x, y, z) => [x, y > 0 ? y - 0.093 * Math.abs(x) : y, z],
+        2,
+      ),
+      post: shapedBox(
+        (x, y, z) => [x, y > 0 ? y - 0.11 * Math.abs(x) : y, z],
+        2,
+      ),
+      gable: shapedBox((x, y, z) => [x, y, z * (y > 0 ? 0.0001 : 1)]),
+      nail: new T.SphereGeometry(1, 7, 5),
+      geranium: new T.SphereGeometry(1, 8, 6),
+      foliage: new T.SphereGeometry(1, 7, 5),
+    },
+  }
+}
+export function buildVillage(add) {
+  const r = random(3214)
+  for (const { mat, x, z, h, w, d, y } of boxes) {
+    if (mat === 'picket') {
+      const yaw = Math.abs(x) === 9 ? (-Math.sign(x) * PI) / 2 : z > 0 ? PI : 0
+      const length = h * (0.98 + r() * 0.04),
+        lean = (r() - 0.5) * 0.043
+      add(
+        'picket',
+        x,
+        length / 2 + 0.018,
+        z,
+        0.147 + r() * 0.017,
+        length,
+        0.055,
+        yaw,
+        (r() - 0.5) * 0.025,
+        lean,
+        0.69 + 0.38 * r(),
+      )
+      for (const level of [0.27, 0.83])
+        add(
+          'nail',
+          x + sin(yaw) * 0.134,
+          level,
+          z + cos(yaw) * 0.134,
+          0.011,
+          0.011,
+          0.011,
+        )
+    } else if (mat === 'rail') {
+      const side = d > w
+      // Run the grain along the rails.
+      add(
+        'rail',
+        x,
+        y,
+        z,
+        0.097,
+        Math.max(w, d),
+        0.092,
+        side ? PI / 2 : 0,
+        0,
+        PI / 2,
+      )
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = -14; i <= 14; i += 2)
+      add('post', s * 8.865, 0.635, i, 0.166, 1.31, 0.174, PI / 2)
+    for (let i = -8; i <= 8; i += 2)
+      add('post', i, 0.635, s * 14.865, 0.166, 1.31, 0.174)
+  }
+  // Cross bracing and iron straps mark a closed garden gate.
+  for (const s of [-1, 1]) {
+    add('rail', s * 0.49, 0.55, -14.824, 0.095, 1.11, 0.062, 0, 0, s * 1.03)
+    for (const y of [0.27, 0.83])
+      add('iron', s * 0.82, y, -14.835, 0.4, 0.054, 0.03)
+  }
+  cottages.forEach(([x, z, H, rise], i) => {
+    const tint = 0.91 + r() * 0.09
+    const trim = ['blue', 'ochre', 'blue', 'sage'][i % 4]
+    const angle = Math.atan2(rise, 3)
+    add('gable', x, H + rise / 2 - 0.006, z, 8, rise, 6, 0, 0, 0, tint)
+    const roofTone = 0.69 + 0.3 * r()
+    for (const s of [-1, 1]) {
+      add(
+        'tile',
+        x,
+        H + rise * 0.45,
+        z + s * 1.65,
+        8.62,
+        0.135,
+        3.42 / cos(angle),
+        0,
+        s * angle,
+        0,
+        roofTone,
+      )
+      add('iron', x, H - rise * 0.105, z + s * 3.34, 8.63, 0.118, 0.145)
+      add('rail', x, H - 0.11, z + s * 3.03, 8.54, 0.21, 0.21)
+      for (let j = 0; j < 14; j++)
+        add(
+          'wood',
+          x - 3.94 + j * 0.606,
+          H - 0.205,
+          z + s * 3.12,
+          0.105,
+          0.147,
+          0.45,
+          0,
+          s * angle,
+        )
+      add(
+        'clay',
+        x + s * 4.29,
+        H + rise * 0.45,
+        z + 1.65,
+        0.105,
+        0.18,
+        3.4 / cos(angle),
+        0,
+        angle,
+      )
+      add(
+        'clay',
+        x + s * 4.29,
+        H + rise * 0.45,
+        z - 1.65,
+        0.105,
+        0.18,
+        3.4 / cos(angle),
+        0,
+        -angle,
+      )
+    }
+    for (let j = 0; j < 24; j++)
+      add(
+        'clay',
+        x - 4.1 + j * 0.356,
+        H + rise + 0.053,
+        z,
+        0.353,
+        0.145,
+        0.235,
+        0,
+        0,
+        0,
+        0.83 + r() * 0.23,
+      )
+    add('clay', x + 2, H + rise + 0.61, z + 0.64, 0.75, 0.19, 0.75)
+    add('iron', x + 2, H + rise + 0.73, z + 0.64, 0.48, 0.085, 0.48)
+    const end = Math.abs(x) > 10
+    const yaw = end ? (-Math.sign(x) * PI) / 2 : z > 0 ? PI : 0
+    const depth = end ? 4 : 3,
+      half = end ? 3 : 4
+    function face(k, u, y, offset, w, h, d, v = 1) {
+      add(
+        k,
+        x + u * cos(yaw) + (depth + offset) * sin(yaw),
+        y,
+        z - u * sin(yaw) + (depth + offset) * cos(yaw),
+        w,
+        h,
+        d,
+        yaw,
+        0,
+        0,
+        v,
+      )
+    }
+    face('lime', 0, H - 0.035, 0.045, 2 * half + 0.15, 0.14, 0.22)
+    if (end) {
+      face('art', 0, H + 0.77, 0.016, 2.5, 1.41, 0.03)
+      for (const s of [-1, 1]) {
+        face(trim, s * 0.26, H + 1.62, 0.026, 0.29, 0.43, 0.045)
+        face('iron', s * 0.26, H + 1.62, 0.056, 0.175, 0.306, 0.026)
+      }
+    }
+    for (const u of end ? [-1.85, 0, 1.85] : [-2.85, -0.95, 0.95, 2.85]) {
+      if (u === (end ? 0 : -0.95)) {
+        face(trim, u, 1.31, 0.04, 1.46, 2.62, 0.14)
+        face('door', u, 1.21, 0.12, 1.16, 2.42, 0.07)
+        face('lime', u, 2.64, 0.15, 1.65, 0.11, 0.4)
+        if (!end) face('art', u, H - 0.48, 0.02, 1.62, 0.59, 0.05)
+        continue
+      }
+      face(trim, u, 1.825, 0.045, 1.41, 1.79, 0.15)
+      face('lime', u, 1.825, 0.13, 1.16, 1.58, 0.075)
+      face('glass', u, 1.825, 0.172, 1.03, 1.45, 0.024)
+      face('lime', u, 1.825, 0.199, 0.058, 1.48, 0.06)
+      face('lime', u, 1.825, 0.199, 1.08, 0.056, 0.06)
+      face('lime', u, 2.76, 0.08, 1.51, 0.115, 0.32)
+      face('lime', u, 0.955, 0.13, 1.51, 0.135, 0.44)
+      if (r() < 0.85) {
+        face('clay', u, 1.13, 0.29, 1.03, 0.22, 0.21)
+        for (let j = 0; j < 13; j++) {
+          const dx = u + (r() - 0.5) * 1.01
+          face(
+            'foliage',
+            dx,
+            1.25 + r() * 0.08,
+            0.37,
+            0.11,
+            0.086,
+            0.093,
+            0.65 + 0.5 * r(),
+          )
+          face(
+            'geranium',
+            dx,
+            1.36 + r() * 0.15,
+            0.35,
+            0.066,
+            0.062,
+            0.061,
+            0.55 + 0.6 * r(),
+          )
+        }
+      }
+    }
+  })
+}

@@ -1,0 +1,408 @@
+import { soundtrack } from './music.js'
+import { kitten } from './kitten.js'
+import { attachPaws, CONTACT_TIME } from './paws.js'
+import * as T from 'three'
+import { renderer } from './render.js'
+import { garden } from './garden.js'
+import { advance } from './physics.js'
+import { route } from './world.js'
+const $ = (s) => document.querySelector(s)
+const music = soundtrack($('#music'))
+const menu = $('main'),
+  hud = $('#hud'),
+  play = $('#play'),
+  pause = $('#pause'),
+  hint = $('#hint'),
+  target = $('#target')
+const keys = new Set(),
+  velocity = new T.Vector3(),
+  position = new T.Vector3(),
+  aim = new T.Vector3()
+let paws,
+  mina,
+  intro = 0,
+  catchTime = null,
+  engine,
+  world,
+  running = false,
+  finished = false,
+  index = 0,
+  yaw = 0,
+  pitch = 0,
+  vy = 0,
+  floor = true,
+  time = 0,
+  step = 0,
+  last = 0,
+  muted = false,
+  audio,
+  drag,
+  land = 0
+function tone(f, length = 0.23, volume = 0.05) {
+  if (muted || !audio) return
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    now = audio.currentTime
+  o.frequency.setValueAtTime(f, now)
+  o.frequency.exponentialRampToValueAtTime(f * 1.35, now + length)
+  g.gain.setValueAtTime(volume, now)
+  g.gain.exponentialRampToValueAtTime(0.0001, now + length)
+  o.connect(g).connect(audio.destination)
+  o.start()
+  o.stop(now + length)
+}
+function goal() {
+  const [x, z] = route[index]
+  aim.set(x, 0.02, z)
+  $('#points').textContent = index + ' / ' + route.length + ' bodů'
+}
+function caught() {
+  index++
+  $('#points').textContent = index + ' / ' + route.length + ' bodů'
+  $('#reward').animate(
+    [
+      { opacity: 0, transform: 'translateY(12px) scale(.8)' },
+      { opacity: 1, transform: 'translateY(0) scale(1.2)', offset: 0.18 },
+      { opacity: 1, transform: 'translateY(-5px)', offset: 0.68 },
+      { opacity: 0, transform: 'translateY(-22px)' },
+    ],
+    { duration: 1060 },
+  )
+  if (muted || !audio) return
+  const notes =
+    index === route.length
+      ? [523, 659, 784, 1047, 1319, 1568]
+      : [784, 1047, 1319]
+  notes.forEach((f, i) => {
+    const start = audio.currentTime + i * 0.088
+    const osc = audio.createOscillator(),
+      gain = audio.createGain()
+    osc.frequency.value = f
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(0.097, start + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.47)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(start)
+    osc.stop(start + 0.48)
+  })
+}
+function reset() {
+  velocity.setScalar(0)
+  position.set(-1.85, 0, 13.55)
+  index = time = step = vy = 0
+  floor = true
+  yaw = -0.48
+  pitch = -0.095
+  goal()
+  world.mouse.position.copy(aim)
+  catchTime = null
+  world.resetBrood()
+  intro = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
+  mina.root.position.copy(position)
+  mina.root.rotation.y = yaw + Math.PI
+  finished = false
+}
+function stop(won = false) {
+  if (!running) return
+  running = false
+  music.pause()
+  keys.clear()
+  drag = null
+  finished = won
+  document.exitPointerLock?.()
+  menu.hidden = false
+  hud.hidden = pause.hidden = true
+  $('p').innerHTML = won
+    ? 'Chytila jsi myšku! Získala jsi ' +
+      index +
+      ' bodů.<br>Dáte si ještě jednu honičku?'
+    : 'Mína si na chvíli odpočine.<br>Myška na tebe počká.'
+  $('#play span').textContent = won ? 'Hrát znovu' : 'Pokračovat'
+}
+play.onclick = async () => {
+  play.disabled = true
+  try {
+    audio ??= new AudioContext()
+    audio.resume()
+    if (finished) music.restart()
+    if (!muted) music.play()
+    if (!matchMedia('(pointer:coarse)').matches)
+      document.body.requestPointerLock?.()?.catch(() => {})
+    if (!world) {
+      $('#play span').textContent = 'Chystám zahradu…'
+      engine ??= renderer()
+      world = await garden(engine.scene)
+      engine.scene.add(engine.camera)
+      paws = attachPaws(engine.camera)
+      mina = kitten()
+      engine.scene.add(mina.root)
+      reset()
+    } else if (finished) reset()
+    menu.hidden = true
+    hud.hidden = pause.hidden = false
+    running = true
+    last = performance.now()
+    tone(520)
+    requestAnimationFrame(frame)
+  } catch (e) {
+    music.pause()
+    console.error(e)
+    document.exitPointerLock?.()
+    $('#play span').textContent = 'Zkusit znovu'
+    $('p').textContent =
+      'Zahradu se nepodařilo načíst. Zkus prohlížeč s WebGL 2.'
+  } finally {
+    play.disabled = false
+  }
+}
+$('#sound').onclick = (e) => {
+  muted = !muted
+  if (muted) music.pause()
+  else if (running) music.play()
+  e.currentTarget.classList.toggle('mute', muted)
+  e.currentTarget.ariaLabel = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
+  audio ??= new AudioContext()
+  tone(660)
+}
+$('#full').onclick = () =>
+  document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen?.()
+pause.onclick = () => stop()
+document.onpointerlockchange = () => {
+  if (!document.pointerLockElement) stop()
+}
+onblur = () => stop()
+function jump() {
+  if (floor) {
+    vy = 4.05
+    floor = false
+    tone(310)
+  }
+}
+onkeydown = (e) => {
+  if (!running) {
+    if (e.code === 'Enter' && document.activeElement === document.body)
+      play.click()
+    return
+  }
+  if (intro > 0 && e.code !== 'Escape' && e.code !== 'KeyP') {
+    intro = 0
+    if (e.code === 'Space') return
+  }
+  keys.add(e.code)
+  if (e.code === 'Escape' || e.code === 'KeyP') stop()
+  if (e.code === 'KeyM') {
+    const d = world.mouse.position.clone().sub(position)
+    yaw = Math.atan2(-d.x, -d.z)
+    pitch = -0.11
+  }
+  if (e.code === 'Space') {
+    e.preventDefault()
+    if (!e.repeat) jump()
+  }
+}
+onkeyup = (e) => keys.delete(e.code)
+function look(x, y) {
+  yaw -= x
+  pitch = T.MathUtils.clamp(pitch - y, -1.23, 1.19)
+}
+onpointerdown = (e) => {
+  if (!running || e.target.closest('button')) return
+  intro = 0
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
+}
+onpointermove = (e) => {
+  if (!running) return
+  if (intro > 0) return
+  if (document.pointerLockElement)
+    look(e.movementX * 0.0022, e.movementY * 0.0022)
+  else if (drag?.id === e.pointerId) {
+    look((e.clientX - drag.x) * 0.006, (e.clientY - drag.y) * 0.006)
+    drag.x = e.clientX
+    drag.y = e.clientY
+  }
+}
+onpointerup = onpointercancel = (e) => {
+  if (drag?.id === e.pointerId) drag = null
+}
+$('#go').onpointerdown = (e) => {
+  e.target.setPointerCapture(e.pointerId)
+  keys.add('KeyW')
+}
+$('#go').onlostpointercapture = () => keys.delete('KeyW')
+$('#jump').onpointerdown = jump
+const key = (k) => Number(keys.has(k))
+function move(dt) {
+  look((key('ArrowRight') - key('ArrowLeft')) * dt * 1.85, 0)
+  const f = key('KeyW') + key('ArrowUp') - key('KeyS') - key('ArrowDown'),
+    s = key('KeyD') - key('KeyA')
+  const wish = new T.Vector3(s, 0, -f)
+    .normalize()
+    .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+  velocity.lerp(
+    wish.multiplyScalar(
+      keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.12 : 1.17,
+    ),
+    1 - Math.exp(-dt * 13),
+  )
+  const result = advance(position, velocity, vy, dt)
+  vy = result.vy
+  floor = result.floor
+  if (result.landed) {
+    land = 0.045
+    tone(96, 0.13)
+  }
+  land *= Math.exp(-dt * 12)
+}
+function opening(dt) {
+  const t = 4.2 - intro
+  const { camera } = engine
+  const arc = T.MathUtils.smoothstep(t, 0, 3.55)
+  const blend = T.MathUtils.smoothstep(t, 2.4, 4.2)
+  const angle = yaw + Math.PI - 0.45 - (Math.PI - 0.45) * arc
+  const radius =
+    (0.94 + 0.14 * arc) *
+    Math.min(1.23, Math.max(1, 0.92 / camera.aspect)) *
+    (1 - blend)
+  camera.position.set(
+    position.x + Math.sin(angle) * radius,
+    0.39 + 0.39 * Math.sin(arc * Math.PI * 0.7) * (1 - blend),
+    position.z + Math.cos(angle) * radius,
+  )
+  const target = position.clone()
+  target.y = 0.29 + 0.1 * blend
+  target.x -= Math.sin(yaw) * blend * 3
+  target.z -= Math.cos(yaw) * blend * 3
+  target.y -= 0.285 * blend
+  camera.lookAt(target)
+  mina.root.visible = blend < 0.64
+  mina.animate(t)
+  world.update(t, dt, 0, 0, position, 0)
+  engine.render(true)
+  intro = Math.max(0, intro - dt)
+}
+function frame(now) {
+  if (!running) return
+  const dt = Math.max(0, Math.min(0.09, (now - last) / 1000))
+  last = now
+  hud.hidden = intro > 0
+  paws.rig.visible = intro <= 0
+  if (intro > 0) {
+    opening(dt)
+    requestAnimationFrame(frame)
+    return
+  }
+  mina.root.visible = false
+  time += dt
+  const ox = position.x,
+    oz = position.z
+  for (let i = 0; i < 5; i++) move(dt / 5)
+  if (Math.floor(time / 8) !== Math.floor((time - dt) / 8)) {
+    tone(1540, 0.16, 0.012)
+    setTimeout(() => {
+      if (running) tone(1890, 0.21, 0.009)
+    }, 180)
+  }
+  const { camera } = engine,
+    { mouse } = world
+  const speed =
+    Math.hypot(ox - position.x, oz - position.z) / Math.max(0.001, dt)
+  step += speed * dt * 7
+  camera.position.copy(position)
+  camera.position.y +=
+    0.39 + (floor ? Math.sin(step) * speed * 0.011 : 0) - land
+  camera.rotation.set(
+    pitch + vy * 0.009,
+    yaw,
+    0.009 * Math.cos(step * 0.5) * speed,
+    'YXZ',
+  )
+  camera.updateMatrixWorld()
+  paws.update(dt, speed, !floor, pitch)
+  const dist = Math.hypot(aim.x - position.x, aim.z - position.z)
+  if (
+    catchTime === null &&
+    dist < 0.78 &&
+    mouse.position.distanceTo(aim) < 0.15
+  ) {
+    paws.catchMouse(mouse.position)
+    catchTime = time
+  }
+  if (catchTime !== null && time - catchTime >= CONTACT_TIME) {
+    if (index < route.length) {
+      caught()
+      if (index < route.length) {
+        goal()
+        catchTime = null
+      }
+    }
+    if (index === route.length && time - catchTime > 0.73) {
+      stop(true)
+      return
+    }
+  }
+  const remaining = Math.hypot(
+    aim.x - mouse.position.x,
+    aim.z - mouse.position.z,
+  )
+  const facing = remaining > 0.025 ? aim : position
+  const heading = Math.atan2(
+    facing.x - mouse.position.x,
+    facing.z - mouse.position.z,
+  )
+  const turn = heading - mouse.rotation.y
+  mouse.rotation.y +=
+    Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 19))
+  const distance =
+    catchTime !== null
+      ? 0
+      : Math.min(remaining, dt * Math.min(3.1, 0.48 + remaining * 5))
+  if (remaining > 0) {
+    mouse.position.x += ((aim.x - mouse.position.x) * distance) / remaining
+    mouse.position.z += ((aim.z - mouse.position.z) * distance) / remaining
+  }
+  const beam = Math.min(
+    ...[7, -1, -9].map((z) => Math.abs(mouse.position.z - z)),
+  )
+  const leap = Math.max(0, 1 - (beam / 0.69) ** 2)
+  mouse.position.y = 0.009 + 0.42 * leap
+  world.update(time, dt, distance, leap, position, speed)
+  engine.render(distance > 0 || catchTime !== null)
+  const pt = mouse.position.clone()
+  pt.y += 0.56
+  const behind = pt.clone().applyMatrix4(camera.matrixWorldInverse).z > 0
+  pt.project(camera)
+  const edge = behind || Math.abs(pt.x) > 0.88 || Math.abs(pt.y) > 0.78
+  let x = behind
+    ? pt.x > 0
+      ? 6
+      : 94
+    : T.MathUtils.clamp(50 + pt.x * 50, 6, 94)
+  target.style.left = x + '%'
+  target.style.top =
+    (behind ? 52 : T.MathUtils.clamp(50 - pt.y * 50, 15, 82)) + '%'
+  $('#target span').textContent = edge
+    ? x < 12
+      ? '← Tudy'
+      : x > 88
+        ? 'Tudy →'
+        : pt.y > 0
+          ? '↑'
+          : '↓'
+    : Math.ceil(mouse.position.distanceTo(position)) + ' m'
+  const barrier = [7, -1, -9].find(
+    (z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1,
+  )
+  hint.hidden =
+    !barrier && time > 10 && (!edge || matchMedia('(pointer:coarse)').matches)
+  hint.textContent = barrier
+    ? 'Přeskoč trám!  ·  ' +
+      (matchMedia('(pointer:coarse)').matches ? 'Skok' : 'Mezerník')
+    : matchMedia('(pointer:coarse)').matches
+      ? 'Tažením se rozhlížej. Podrž ↑ a běž za myškou.'
+      : edge
+        ? 'Stiskni M a otoč se za myškou.'
+        : 'Rozhlížej se myší a klávesou W běž za myškou.'
+  requestAnimationFrame(frame)
+}

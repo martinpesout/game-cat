@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "three": "0.185.0"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 5173 --bind 127.0.0.1",
+    "bake": "clang++ -O3 -std=c++17 bake.cpp -o /tmp/mina-bake && node export.js | /tmp/mina-bake",
+    "test": "node check.js"
+  }
+}

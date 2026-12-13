@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="cs">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zvířátka zblízka · Mína na zahradě</title>
+  <style>
+    body {
+      margin: 0;
+      background: #21190d;
+      color: white;
+      font:
+        16px Arial,
+        sans-serif;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    nav {
+      position: fixed;
+      bottom: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 32px;
+      background: #1f170ec9;
+      backdrop-filter: blur(8px);
+    }
+    button,
+    a {
+      color: inherit;
+      background: none;
+      border: none;
+      text-decoration: none;
+      padding: 12px 20px;
+      font: inherit;
+      border-radius: 26px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button[aria-pressed='true'] {
+      color: #281c04;
+      background: #ffca71;
+    }
+    @media (max-width: 500px) {
+      button,
+      a {
+        padding: 10px 4px;
+        font-size: 12px;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <nav>
+    <button id="cat">Mína</button>
+    <button id="butterfly">Motýl</button>
+    <button id="bird">Kuřátko</button>
+    <button id="rest">Myška</button><button id="run">Běh</button
+    ><a href="./">Do hry →</a>
+  </nav>
+  <script type="module">
+    import { kitten } from './kitten.js'
+    import { renderer } from './render.js'
+    import { garden } from './garden.js'
+    const e = renderer(),
+      w = await garden(e.scene)
+    w.mouse.position.set(0, 0.01, 10)
+    const mina = kitten()
+    mina.root.position.set(-1.85, 0, 13.55)
+    mina.root.rotation.y = Math.PI - 0.48
+    e.scene.add(mina.root)
+    const modes = ['cat', 'butterfly', 'bird', 'rest', 'run']
+    let last = 0,
+      mode = 'rest',
+      clock = 0
+    function select(id) {
+      mode = id
+      for (const key of modes)
+        document.getElementById(key).setAttribute('aria-pressed', mode === key)
+    }
+    for (const id of modes)
+      document.getElementById(id).onclick = () => select(id)
+    select(
+      {
+        '#cat': 'cat',
+        '#chick': 'bird',
+        '#butterfly': 'butterfly',
+        '#run': 'run',
+      }[location.hash] || 'rest',
+    )
+    function frame(now) {
+      const dt = Math.min(0.06, (now - last) / 1000)
+      last = now
+      const zoom = Math.max(1, 0.97 / e.camera.aspect)
+      e.camera.position.set(0.56 * zoom, 0.27, 10 + 0.43 * zoom)
+      e.camera.lookAt(0, 0.15, 10)
+      const running = mode === 'run',
+        bird = mode === 'bird'
+      clock += dt * (mode === 'butterfly' ? 0.32 : 1)
+      w.update(clock, dt, running ? dt * 2.7 : 0, 0)
+      mina.root.visible = mode === 'cat'
+      if (mina.root.visible) {
+        mina.animate(clock)
+        const a = mina.root.rotation.y + 0.77 * Math.sin(clock * 0.58)
+        e.camera.position.set(
+          -1.85 + 0.93 * zoom * Math.sin(a),
+          0.38,
+          13.55 + 0.93 * zoom * Math.cos(a),
+        )
+        e.camera.lookAt(-1.85, 0.29, 13.55)
+      }
+      if (bird) {
+        const { x, z } = w.chick.position
+        e.camera.position.set(x - 0.52 * zoom, 0.283, z + 0.49 * zoom)
+        e.camera.lookAt(x, 0.188, z)
+      }
+      if (mode === 'butterfly') {
+        const { x, y, z } = w.butterfly.position
+        e.camera.position.set(
+          x + 0.046 * zoom,
+          y + 0.152 * zoom,
+          z + 0.084 * zoom,
+        )
+        e.camera.lookAt(x, y, z)
+      }
+      e.render(mode !== 'rest')
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  </script>
+</html>

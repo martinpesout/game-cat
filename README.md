@@ -1,0 +1,34 @@
+# Mína na zahradě
+
+Run `npm ci` and `npm start` with Node.js and Python 3 installed. Open
+http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
+The game serves local assets and Three.js r185. No external runtime services.
+
+Click or press a movement key to skip the opening camera move. Hold Shift to run.
+Each catch earns one point, up to 35. The two chicks run or flutter away when
+approached and do not affect scoring. The soundtrack alternates between two tracks.
+
+Follow the paw to catch the mouse. Move with WASD, turn with the mouse
+(drag if pointer lock is unavailable) or arrow keys, and jump with Space.
+Press M to face the mouse. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
+and tap Skok to jump. There is no timer or failure condition.
+
+## Rendering
+
+- world.js generates the shared garden layout. The worker scatters leaves and grass.
+- npm run bake uses Clang C++17 and Node to rebuild assets/gi.bin. The included
+  bake is ready to use. It stores a 144 × 240 RGB ground irradiance map, then
+  18 layers of 12 × 20 RGB probes (three heights, ±X, ±Y, ±Z). Each sample
+  location uses 768 cosine-weighted paths with up to five diffuse bounces.
+  The BVH uses axis-aligned proxies for buildings and hedges. Foliage cards,
+  small props and the moving mouse are outside the bake.
+- WebGL combines the bake with direct light, a PCF shadow map, one planar
+  puddle reflection and screen-space depth effects. Fog uses screen-space
+  light visibility. History blends frames without motion reprojection.
+- Append ?hdr to try experimental WebGPU presentation on HDR displays.
+  Half-float readback can reduce performance. Standard output is SDR.
+- The cover and two source atlases are original generated images. The m and f
+  files are cropped tiles. The garden has modeled grass blades, bark-covered
+  limbs and folded, textured leaf clusters. Distant trees use crossed silhouettes.
+- Open /preview-mouse.html#cat to inspect Mína and the other animals. The mammals and chicks
+  share the procedural coat geometry. Their movement runs on the game clock.
