@@ -158,7 +158,8 @@ const player = {
     this.paused = true
   },
 }
-const songs = soundtrack(player)
+const loftPlayer = { ...player, src: 'assets/misty-village-paths.mp3' }
+const songs = soundtrack(player, loftPlayer)
 songs.play()
 for (const file of ['assets/chase-2.mp3', 'assets/chase.mp3']) {
   player.onended()
@@ -166,6 +167,17 @@ for (const file of ['assets/chase-2.mp3', 'assets/chase.mp3']) {
   assert.ok(statSync(file).size > 3000000)
   assert.equal(player.paused, false)
 }
+assert.ok(statSync(loftPlayer.src).size > 3000000)
+songs.blend(0.5)
+assert.ok(!player.paused && !loftPlayer.paused)
+songs.blend(1)
+assert.ok(player.paused && !loftPlayer.paused)
+songs.pause()
+assert.ok(player.paused && loftPlayer.paused)
+songs.play()
+assert.ok(player.paused && !loftPlayer.paused)
+songs.blend(0)
+assert.ok(!player.paused && loftPlayer.paused)
 songs.pause()
 player.onended()
 assert.equal(player.paused, true)
@@ -232,3 +244,65 @@ for (const wash of [1.7, 2.35, 3.2]) {
   })
 }
 console.log('Meowing, licking and face washing passed')
+
+import {
+  atLadder,
+  cottageLoft,
+  gardenLoft,
+  climbPose,
+  baleHeight,
+} from './loft.js'
+const { deck, base, landing } = cottageLoft
+const explorer = new T.Vector3(-4.95, 0, -18.96)
+function walkFor(seconds, x, z, vertical = 0) {
+  for (let i = 0; i < seconds * 120; i++)
+    vertical = advance(explorer, { x, z }, vertical, 1 / 120).vy
+}
+walkFor(1.2, -1.17, 0)
+assert.ok(atLadder(explorer))
+for (let i = 0; i <= 100; i++) {
+  climbPose(explorer, i / 100, base, landing, cottageLoft)
+  assert.ok(
+    !boxes.some(
+      (b) =>
+        b.mat === 'wood' &&
+        Math.abs(explorer.x - b.x) < b.w / 2 &&
+        Math.abs(explorer.y + 0.39 - b.y) < b.h / 2 &&
+        Math.abs(explorer.z - b.z) < b.d / 2
+    )
+  )
+}
+assert.ok(explorer.distanceTo(landing) < 1e-6 && atLadder(explorer))
+walkFor(1, -1, 0)
+assert.ok(explorer.x > -6.5 && explorer.y === deck)
+explorer.copy(landing)
+walkFor(1, 0, -1.44)
+assert.ok(!atLadder(explorer))
+walkFor(3, 1.3, 0)
+assert.ok(explorer.x > -2.2 && explorer.y === deck)
+explorer.set(-5.3, deck, -19.44)
+walkFor(1, 0, -0.8, 4.05)
+assert.ok(Math.abs(explorer.y - deck - baleHeight) < 1e-6)
+climbPose(explorer, 0, base, landing, cottageLoft)
+walkFor(0.1, 0, 0)
+assert.ok(atLadder(explorer) && explorer.y === 0)
+console.log(
+  'Ladder access, open hatch, attic passage, straw jump and return passed'
+)
+explorer.set(-5.96, 0, -4)
+walkFor(0.8, -1, 0)
+assert.equal(atLadder(explorer), gardenLoft)
+for (let i = 0; i <= 100; i++) {
+  climbPose(explorer, i / 100, gardenLoft.base, gardenLoft.landing, gardenLoft)
+  if (explorer.x < -8.88) assert.ok(explorer.y > 1.2)
+}
+assert.equal(atLadder(explorer), gardenLoft)
+walkFor(2, -1, 0)
+assert.ok(explorer.x < -12.4 && explorer.y === gardenLoft.deck)
+walkFor(2, 1, 0)
+assert.equal(atLadder(explorer), gardenLoft)
+climbPose(explorer, 0, gardenLoft.base, gardenLoft.landing, gardenLoft)
+walkFor(0.5, 1, 0)
+assert.ok(explorer.x > -6.3 && explorer.y === 0)
+assert.ok(statSync('assets/creak.mp3').size > 70000)
+console.log('Garden ladder, fence clearance, neighbour loft and return passed')

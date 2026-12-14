@@ -1,12 +1,13 @@
+import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?pigment'
-import { villageMaterials, buildVillage } from './village.js?pigment'
+import { villageMaterials, buildVillage } from './village.js?hay'
 import { butterflies } from './butterflies.js'
-import { plantGarden } from './plants.js'
+import { plantGarden } from './plants.js?orchard'
 import { createChick, createBrood } from './chick.js'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { boxes, trees, path, random } from './world.js'
+import { boxes, trees, path, random } from './world.js?loft'
 const r = random(1066),
   pi = Math.PI
 export async function garden(scene) {
@@ -175,7 +176,7 @@ export async function garden(scene) {
         mesh.setColorAt(i, color)
       })
       mesh.receiveShadow = true
-      mesh.castShadow = k !== 'leaf' && k !== 'art'
+      mesh.castShadow = k !== 'leaf' && k !== 'art' && k !== 'baleShade'
       scene.add(mesh)
     }
     groups.clear()
@@ -187,6 +188,7 @@ export async function garden(scene) {
   }
   buildVillage(add)
   const fire = furnish(scene, add, mats, village.shapes, textures)
+  const dust = attic(scene, add, mats, village.shapes)
   const plants = plantGarden(scene, surface)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()
@@ -197,6 +199,9 @@ export async function garden(scene) {
   // Only the distant village skyline uses whole-tree silhouettes.
   function tree(x, z, h) {
     if (z < -14 && z > -26 && x > -12 && x < 4) return
+    // Keep skyline cards behind the neighbour's roof and the open hay door.
+    if (x < -5 && Math.abs(z + 4) < 3 + h / 2 && x + h / 2 > -18)
+      x = -18 - h / 2 - Math.abs(x + 13.6) * 0.5
     for (let j = 0; j < 3; j++)
       add('tree', x, h * 0.49, z, h, h, 1, (j * pi) / 3 + r() * 0.17)
   }
@@ -368,6 +373,7 @@ export async function garden(scene) {
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
       fire(t)
+      dust(t)
       animate(t, dt, distance, jump)
       if (player) brood.update(t, dt, player, speed)
       else {

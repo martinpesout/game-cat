@@ -1,14 +1,20 @@
-export function soundtrack(player) {
+export function soundtrack(player, loft) {
   const sources = [player.src, 'assets/chase-2.mp3']
   let track = 0,
     active = false
+  let mix = 0
   player.volume = 0.24
-  function play() {
-    active = true
-    player.play().catch((error) => {
+  loft.volume = 0
+  function start(track) {
+    track.play().catch((error) => {
       if (error.name !== 'AbortError')
         console.warn('Hudba se nespustila', error)
     })
+  }
+  function play() {
+    active = true
+    if (mix < 1) start(player)
+    if (mix > 0) start(loft)
   }
   player.onended = () => {
     track = (track + 1) % sources.length
@@ -17,11 +23,23 @@ export function soundtrack(player) {
   }
   return {
     play,
+    blend(value) {
+      if (value === mix) return
+      if (active && mix === 0) start(loft)
+      if (active && mix === 1) start(player)
+      mix = value
+      player.volume = 0.24 * (1 - mix)
+      loft.volume = 0.29 * mix
+      if (mix === 1) player.pause()
+      if (mix === 0) loft.pause()
+    },
     pause() {
       active = false
       player.pause()
+      loft.pause()
     },
     restart() {
+      loft.currentTime = 0
       track = 0
       player.src = sources[track]
     },
@@ -34,16 +52,37 @@ export function kittenVoice(context) {
     { offset: 0.025, duration: 0.53, gain: 3.6 },
     { offset: 1.31, duration: 0.67, gain: 6.1 },
   ]
-  return animalCalls(context, 'assets/meow.mp3', calls)
+  return sampleSequence(context, 'assets/meow.mp3', calls)
 }
 
 export function mouseVoice(context) {
-  return animalCalls(context, 'assets/squeak.mp3', [
+  return sampleSequence(context, 'assets/squeak.mp3', [
     { offset: 0, duration: 0.72, gain: 1.15 },
   ])
 }
 
-function animalCalls(context, url, calls) {
+// Separate the two creaks in the recording and balance the louder second one.
+export function floorboards(context) {
+  const creak = sampleSequence(context, 'assets/creak.mp3', [
+    { offset: 0.235, duration: 1.055, gain: 0.88 },
+    { offset: 1.315, duration: 1.1, gain: 0.43 },
+  ])
+  let remaining = 0.55
+  return {
+    walk(distance) {
+      remaining -= distance
+      if (remaining > 0) return
+      remaining = 2.5 + Math.random() * 1.35
+      creak.play()
+    },
+    stop() {
+      remaining = 0.55
+      creak.stop()
+    },
+  }
+}
+
+function sampleSequence(context, url, calls) {
   const clip = fetch(url)
     .then((response) => response.arrayBuffer())
     .then((data) => context.decodeAudioData(data))
@@ -104,7 +143,7 @@ export function gardenSounds(context) {
     last = inside
     const now = context.currentTime
     filter.frequency.setTargetAtTime(16500 - 13700 * inside, now, 0.15)
-    volume.gain.setTargetAtTime(1.75 - 1.15 * inside, now, 0.18)
+    volume.gain.setTargetAtTime(1.5 - 0.9 * inside, now, 0.18)
   }
   return {
     move,

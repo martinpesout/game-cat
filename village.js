@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { boxes, cottages, random } from './world.js'
+import { gardenLoft } from './loft.js?hay'
 
 const { PI, sin, cos } = Math
 function shapedBox(shape, segments = 1) {
@@ -82,6 +83,7 @@ export function villageMaterials(surface, motif) {
       glass: window,
       lime: plaster,
       gable: plaster,
+      cheek: plaster,
       art,
       blue: cobalt,
       sage,
@@ -102,6 +104,7 @@ export function villageMaterials(surface, motif) {
         (x, y, z) => [x, y > 0 ? y - 0.11 * Math.abs(x) : y, z],
         2
       ),
+      cheek: shapedBox((x, y, z) => [x, y > 0 && z > 0 ? -0.4999 : y, z]),
       gable: shapedBox((x, y, z) => [x, y, z * (y > 0 ? 0.0001 : 1)]),
       nail: new T.SphereGeometry(1, 7, 5),
       geranium: new T.SphereGeometry(1, 8, 6),
@@ -173,7 +176,9 @@ export function buildVillage(add) {
     const tint = 0.91 + r() * 0.09
     const trim = ['blue', 'ochre', 'blue', 'sage'][i % 4]
     const angle = Math.atan2(rise, 3)
-    add('gable', x, H + rise / 2 - 0.006, z, 8, rise, 6, 0, 0, 0, tint)
+    const hayDoor = x === gardenLoft.x && z === gardenLoft.z
+    if (i !== 0 && !hayDoor)
+      add('gable', x, H + rise / 2 - 0.006, z, 8, rise, 6, 0, 0, 0, tint)
     const roofTone = 0.69 + 0.3 * r()
     for (const s of [-1, 1]) {
       add(
@@ -262,7 +267,75 @@ export function buildVillage(add) {
       )
     }
     face('lime', 0, H - 0.035, 0.045, 2 * half + 0.15, 0.14, 0.22)
-    if (end) {
+    if (hayDoor) {
+      // Two triangular cheeks and the central gable above an open hay door.
+      const sill = gardenLoft.deck,
+        halfWidth = 0.63
+      const top = H + rise * (1 - halfWidth / 3)
+      const lintel = sill + 1.06
+      for (const s of [-1, 1]) {
+        add(
+          'cheek',
+          x + 3.93,
+          (H + top) / 2,
+          z + (s * (3 + halfWidth)) / 2,
+          0.14,
+          top - H,
+          3 - halfWidth,
+          s < 0 ? PI : 0
+        )
+        face('timber', s * halfWidth, sill + 0.54, 0.008, 0.094, 1.18, 0.24)
+        // Open shutters with iron strap hinges and diagonal braces.
+        for (let j = 0; j < 5; j++)
+          face(
+            'sage',
+            s * (0.746 + j * 0.112),
+            sill + 0.53,
+            0.078,
+            0.109,
+            1.016,
+            0.053,
+            0.73 + 0.22 * r()
+          )
+        for (const y of [0.18, 0.87]) {
+          face('iron', s * 0.91, sill + y, 0.116, 0.52, 0.045, 0.024)
+          for (const d of [0.7, 1.09])
+            face('nail', s * d, sill + y, 0.135, 0.014, 0.014, 0.012)
+        }
+        add(
+          'timber',
+          x + 4.114,
+          sill + 0.53,
+          z + s * 0.965,
+          0.034,
+          0.79,
+          0.055,
+          0,
+          s * 0.58
+        )
+      }
+      face(
+        'lime',
+        0,
+        (lintel + top) / 2,
+        -0.07,
+        halfWidth * 2,
+        top - lintel,
+        0.14
+      )
+      add(
+        'gable',
+        x + 3.93,
+        (top + H + rise) / 2,
+        z,
+        0.14,
+        H + rise - top,
+        halfWidth * 2
+      )
+      face('timber', 0, lintel, 0.02, 1.47, 0.098, 0.26)
+      face('timber', 0, sill - 0.035, 0.095, 1.57, 0.087, 0.32)
+      face('art', 0, lintel + 0.265, 0.004, 1.15, 0.42, 1)
+    } else if (end) {
       face('art', 0, H + 0.77, 0.002, 2.5, 1.41, 1)
       for (const s of [-1, 1]) {
         face(trim, s * 0.26, H + 1.62, 0.026, 0.29, 0.43, 0.045)

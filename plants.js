@@ -206,7 +206,13 @@ export function plantGarden(scene, surface) {
     )
   }
   function offset(p, a, width, height) {
-    return p.clone().add(vec(sin(a) * width, height, cos(a) * width))
+    const end = p.clone().add(vec(sin(a) * width, height, cos(a) * width))
+    // Train the orchard boughs away from the open hay door and ladder.
+    if (end.y > 1.4 && end.x < -6.4 && Math.abs(end.z + 4) < 1.7)
+      end.z = -4 + (p.z < -4 ? -1 : 1) * (1.7 + 0.25 * Math.abs(end.z + 4))
+    if (end.x < -8.7 && Math.abs(end.z + 4) < 3.8)
+      end.x = -8.7 + 0.15 * (end.x + 8.7)
+    return end
   }
   for (const [x, z, h] of trees) {
     const base = vec(x, 0, z),

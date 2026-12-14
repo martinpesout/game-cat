@@ -8,6 +8,10 @@ Click or press a movement key to skip the opening camera move. Hold Shift to run
 Each catch earns one point, up to 43 (35 in the garden and 8 in the cottage). Start at the cottage with "Začít u chaloupky" to play just the last 8 stops. The two chicks run or flutter away when
 approached and do not affect scoring. The soundtrack alternates between two tracks.
 
+Both attics are optional detours. Find the outdoor ladder against the green-shuttered gable on the left between the second and third hedges. In the cottage, turn left beyond the door and approach the ladder by the stove.
+Press Space (or tap Nahoru) to climb. Jump onto straw bales and follow the paw or press M to find the hatch.
+Press Space (or tap Dolů) beside it to descend. The garden soundtrack fades into Misty Village Paths as the climb starts and resumes downstairs. The boards occasionally creak underfoot in both attics.
+
 Follow the paw to catch the mouse. Move with WASD, turn with the mouse
 (drag if pointer lock is unavailable) or arrow keys, and jump with Space.
 Press C or tap Mína to sit and watch the camera orbit. Press C again, tap the scene or move to return. After 12 seconds of inactivity the camera circles the standing kitten. Reduced motion disables the automatic orbit.

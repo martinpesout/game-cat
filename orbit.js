@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from 'three'
 import { boxes } from './world.js'
 
+import { loftAt, ladderBlocks } from './loft.js?hay'
 const { PI, sin, cos, abs } = Math
 const turns = 96
 const step = (2 * PI) / turns
@@ -10,7 +11,7 @@ export const idleDelay = 12
 // hedges travel back and forth along the clear arc instead of crossing them.
 export function orbitPath(position, yaw, aspect) {
   const radius = MathUtils.clamp(1.05 / aspect, 1.06, 1.72)
-  const nearby = boxes.filter(
+  const nearby = (loftAt(position)?.walls ?? boxes.concat(ladderBlocks)).filter(
     (b) =>
       b.solid &&
       b.y + b.h / 2 > position.y + 0.26 &&

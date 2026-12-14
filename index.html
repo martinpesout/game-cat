@@ -16,6 +16,7 @@
     }
   </script>
   <body>
+    <audio id="loftMusic" src="assets/misty-village-paths.mp3" preload="metadata" loop></audio>
     <audio id="music" src="assets/chase.mp3" preload="metadata"></audio>
     <svg style="position: absolute; width: 0; height: 0">
       <defs>
@@ -65,8 +66,8 @@
       <div><kbd>W A S D</kbd> Pohyb</div>
       <div><kbd>Myš</kbd> Rozhlížení</div>
       <div><kbd>Shift</kbd> Běh</div>
-      <div><kbd>Mezerník</kbd> Skok</div>
-      <div><kbd>M</kbd> Najít myšku</div>
+      <div><kbd>Mezerník</kbd> <span id="jumpKey">Skok</span></div>
+      <div><kbd>M</kbd> <span id="findKey">Najít myšku</span></div>
       <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
       <div class="always"><kbd>E</kbd> Umýt tvář</div>
       <div class="always"><kbd>Q</kbd> Mňau</div>
@@ -123,6 +124,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?rump"></script>
+    <script type="module" src="game.js?orchard"></script>
   </body>
 </html>

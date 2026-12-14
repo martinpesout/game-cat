@@ -112,7 +112,11 @@ for (const [x, z, height, rise] of cottages) {
         false
       )
     box('lime', -4.95, 0.4, -21.84, 1.3, 0.8, 0.32)
-    box('wood', -4, 3.02, -19, 7.4, 0.15, 5.4, false)
+    // Ceiling split around the ladder opening between two existing joists.
+    box('wood', -3.4, 3.02, -19, 6.2, 0.15, 5.4, false)
+    box('wood', -7.6, 3.02, -19, 0.2, 0.15, 5.4, false)
+    box('wood', -7, 3.02, -19.8, 1, 0.15, 3.8, false)
+    box('wood', -7, 3.02, -16.4, 1, 0.15, 0.2, false)
     box('door', -5.56, 1.2, -16.99, 0.08, 2.4, 1.32)
     box('hearth', -6.84, 1, -20.83, 1.48, 2, 1.44)
     box('cabinet', -0.67, 0.98, -19.2, 0.66, 1.96, 1.8)

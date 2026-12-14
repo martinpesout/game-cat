@@ -1,19 +1,21 @@
+import { gardenLoft, atLadder, climbPose } from './loft.js?hay'
 import {
   soundtrack,
   kittenVoice,
   gardenSounds,
+  floorboards,
   mouseVoice,
-} from './music.js?wash'
-import { portrait, idleDelay } from './orbit.js?wash'
+} from './music.js?boards'
+import { portrait, idleDelay } from './orbit.js?hay'
 import { kitten } from './kitten.js?rump'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
-import { garden } from './garden.js?pigment'
-import { advance } from './physics.js?cottage'
+import { garden } from './garden.js?orchard'
+import { advance } from './physics.js?hay'
 import { route as fullRoute, cottageRoute } from './world.js'
 const $ = (s) => document.querySelector(s)
-const music = soundtrack($('#music'))
+const music = soundtrack($('#music'), $('#loftMusic'))
 const menu = $('main'),
   hud = $('#hud'),
   controls = $('#controls'),
@@ -25,6 +27,8 @@ const keys = new Set(),
   velocity = new T.Vector3(),
   position = new T.Vector3(),
   aim = new T.Vector3()
+let climb = null,
+  upstairs = null
 let route = fullRoute,
   paws,
   mina,
@@ -46,6 +50,7 @@ let route = fullRoute,
   audio,
   voice,
   squeak,
+  boards,
   birds,
   drag,
   land = 0
@@ -100,6 +105,9 @@ function caught() {
   })
 }
 function reset() {
+  climb = null
+  upstairs = null
+  music.blend(0)
   velocity.setScalar(0)
   const short = route === cottageRoute
   if (short) position.set(-4.95, 0, -11.54)
@@ -124,6 +132,7 @@ function stop(won = false) {
   callStart = -1
   voice?.stop()
   squeak.stop()
+  boards.stop()
   leavePortrait()
   birds.pause()
   music.pause()
@@ -154,11 +163,12 @@ async function start(short) {
     audio.resume()
     voice ??= kittenVoice(audio)
     squeak ??= mouseVoice(audio)
+    boards ??= floorboards(audio)
     birds ??= gardenSounds(audio)
     if (finished) music.restart()
     if (!muted) {
       music.play()
-      birds.play(fresh ? 0 : position.z)
+      birds.play(fresh ? 0 : upstairs ? -19 : position.z)
     }
     if (!matchMedia('(pointer:coarse)').matches)
       document.body.requestPointerLock?.()?.catch(() => {})
@@ -197,11 +207,12 @@ $('#sound').onclick = (e) => {
   if (muted) {
     voice?.stop()
     squeak?.stop()
+    boards?.stop()
     music.pause()
     birds?.pause()
   } else if (running) {
     music.play()
-    birds.play(position.z)
+    birds.play(upstairs ? -19 : position.z)
   }
   e.currentTarget.classList.toggle('mute', muted)
   e.currentTarget.ariaLabel = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
@@ -294,6 +305,15 @@ $('#groom').onclick = groom
 $('#portrait').onclick = () => showPortrait(true)
 function jump() {
   leavePortrait()
+  const room = atLadder(position)
+  if (floor && !climb && catchTime === null && room) {
+    if (upstairs) boards.stop()
+    climb = { room, elapsed: 0, start: position.clone(), yaw, pitch }
+    velocity.setScalar(0)
+    keys.clear()
+    floor = false
+    return
+  }
   if (floor) {
     vy = 4.05
     floor = false
@@ -306,6 +326,7 @@ onkeydown = (e) => {
       play.click()
     return
   }
+  if (climb && !['Escape', 'KeyP'].includes(e.code)) return
   if (e.code === 'KeyH') {
     if (!e.repeat) {
       const compact = controls.classList.toggle('compact')
@@ -336,7 +357,9 @@ onkeydown = (e) => {
   keys.add(e.code)
   if (e.code === 'Escape' || e.code === 'KeyP') stop()
   if (e.code === 'KeyM') {
-    const d = world.mouse.position.clone().sub(position)
+    const d = (upstairs ? upstairs.landing : world.mouse.position)
+      .clone()
+      .sub(position)
     yaw = Math.atan2(-d.x, -d.z)
     pitch = -0.11
   }
@@ -358,7 +381,7 @@ onpointerdown = (e) => {
 }
 onpointermove = (e) => {
   if (!running) return
-  if (intro > 0) return
+  if (intro > 0 || climb) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
     look(e.movementX * 0.0022, e.movementY * 0.0022)
@@ -379,6 +402,52 @@ $('#go').onpointerdown = (e) => {
 $('#go').onlostpointercapture = () => keys.delete('KeyW')
 $('#jump').onpointerdown = jump
 const key = (k) => Number(keys.has(k))
+function climbStep(dt) {
+  const { smoothstep, lerp } = T.MathUtils
+  climb.elapsed += dt
+  const u = Math.min(1, climb.elapsed / (reducedMotion.matches ? 0.32 : 3.25))
+  const t = upstairs ? 1 - u : u
+  const { base, landing, outside } = climb.room
+  climbPose(
+    position,
+    t,
+    upstairs ? base : climb.start,
+    upstairs ? climb.start : landing,
+    climb.room
+  )
+  music.blend(smoothstep(t, 0, 0.36))
+  const face = (angle, target) =>
+    angle + Math.atan2(Math.sin(target - angle), Math.cos(target - angle))
+  const rungYaw = face(climb.yaw, outside ? Math.PI / 2 : Math.PI)
+  const turn = smoothstep(u, 0, 0.2)
+  const exit = smoothstep(u, 0.76, 1)
+  yaw = lerp(
+    lerp(climb.yaw, rungYaw, turn),
+    face(
+      rungYaw,
+      outside ? (upstairs ? -1.3 : 1.51) : upstairs ? -1.27 : -1.06
+    ),
+    exit
+  )
+  pitch = lerp(
+    lerp(climb.pitch, upstairs ? -1.1 : outside ? 0.93 : 1.16, turn),
+    upstairs ? -0.08 : 0.075,
+    exit
+  )
+  if (u === 1) {
+    upstairs = upstairs ? null : climb.room
+    climb = null
+    floor = true
+    $('#task').textContent = upstairs
+      ? upstairs.outside
+        ? 'Sousedova půda'
+        : 'Prozkoumej půdu'
+      : aim.z < -14
+      ? 'Najdi klubíčko'
+      : 'Chyť myšku'
+    $('#findKey').textContent = upstairs ? 'Najít žebřík' : 'Najít myšku'
+  }
+}
 function move(dt) {
   look((key('ArrowRight') - key('ArrowLeft')) * dt * 1.85, 0)
   const f = key('KeyW') + key('ArrowUp') - key('KeyS') - key('ArrowDown'),
@@ -501,12 +570,19 @@ function frame(now) {
   time += dt
   const ox = position.x,
     oz = position.z
-  for (let i = 0; i < 5; i++) move(dt / 5)
-  birds.move(position.z)
+  if (climb) climbStep(dt)
+  else {
+    const onBoards = upstairs && floor && position.y === upstairs.deck
+    for (let i = 0; i < 5; i++) move(dt / 5)
+    if (!muted && onBoards && floor && position.y === upstairs.deck)
+      boards.walk(Math.hypot(ox - position.x, oz - position.z))
+  }
+  birds.move(upstairs ? -19 : position.z)
   const { camera } = engine,
     { mouse } = world
-  const speed =
-    Math.hypot(ox - position.x, oz - position.z) / Math.max(0.001, dt)
+  const speed = climb
+    ? 1
+    : Math.hypot(ox - position.x, oz - position.z) / Math.max(0.001, dt)
   step += speed * dt * 7
   camera.position.copy(position)
   camera.position.y +=
@@ -518,10 +594,12 @@ function frame(now) {
     'YXZ'
   )
   camera.updateMatrixWorld()
-  paws.update(dt, speed, !floor, pitch)
+  paws.update(dt, speed, !floor && !climb, pitch)
   const dist = Math.hypot(aim.x - position.x, aim.z - position.z)
   if (
     catchTime === null &&
+    !upstairs &&
+    !climb &&
     dist < 0.78 &&
     mouse.position.distanceTo(aim) < 0.15
   ) {
@@ -544,7 +622,8 @@ function frame(now) {
   const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, speed)
   engine.render(distance > 0 || catchTime !== null)
-  const pt = mouse.position.clone()
+  const destination = upstairs ? upstairs.landing : mouse.position
+  const pt = destination.clone()
   pt.y += 0.56
   const behind = pt.clone().applyMatrix4(camera.matrixWorldInverse).z > 0
   pt.project(camera)
@@ -565,7 +644,7 @@ function frame(now) {
       : pt.y > 0
       ? '↑'
       : '↓'
-    : Math.ceil(mouse.position.distanceTo(position)) + ' m'
+    : Math.ceil(destination.distanceTo(position)) + ' m'
   const barrier = [7, -1, -9].find(
     (z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1
   )
@@ -596,6 +675,46 @@ function frame(now) {
       position.z > -15 && chapter > 0
         ? 'Projdi brankou k otevřeným dveřím.'
         : clues[chapter] ?? ''
+  }
+  const nearby = floor && catchTime === null && atLadder(position)
+  target.hidden = !!climb || nearby
+  $('#jumpKey').textContent = nearby
+    ? upstairs
+      ? 'Sestoupit'
+      : 'Vylézt'
+    : 'Skok'
+  $('#jump').textContent = nearby ? (upstairs ? 'Dolů' : 'Nahoru') : 'Skok'
+  const byEntrance =
+    position.z < -17 &&
+    position.x < -4.3 &&
+    position.z > -19.4 &&
+    index === route.length - cottageRoute.length + 2
+  const byGardenLadder = !upstairs && position.distanceTo(gardenLoft.foot) < 4.3
+  if (climb || nearby || upstairs || byEntrance || byGardenLadder) {
+    hint.hidden = false
+    const action = matchMedia('(pointer:coarse)').matches
+      ? upstairs
+        ? 'Dolů'
+        : 'Nahoru'
+      : 'Mezerník'
+    if (climb)
+      hint.textContent = upstairs
+        ? upstairs.outside
+          ? 'Zpátky na zahradu…'
+          : 'Zpátky do světnice…'
+        : 'Co se skrývá na půdě?'
+    else if (nearby)
+      hint.textContent =
+        (upstairs ? 'Slez po žebříku' : 'Vylez na půdu') + ' · ' + action
+    else if (upstairs)
+      hint.textContent =
+        'Prozkoumej balíky slámy. Tlapka tě dovede zpátky k žebříku.'
+    else if (byGardenLadder)
+      hint.textContent =
+        'U plotu je žebřík na sousedovu půdu. Zkus k němu přijít!'
+    else
+      hint.textContent =
+        'Vlevo u kamen je žebřík na půdu. Myška počká pod oknem.'
   }
   requestAnimationFrame(frame)
 }
