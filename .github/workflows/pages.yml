@@ -1,0 +1,53 @@
+name: Publish Mína to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Assemble static game
+        run: |
+          mkdir -p site/vendor/three
+          cp -R assets style.css *.js site/
+          rm site/check.js site/export.js
+          sed 's|./node_modules/three/|./vendor/three/|g' index.html > site/index.html
+          cd node_modules/three
+          cp --parents LICENSE build/three.{module,core}.js \
+            examples/jsm/objects/Reflector.js \
+            examples/jsm/geometries/RoundedBoxGeometry.js \
+            examples/jsm/utils/BufferGeometryUtils.js ../../site/vendor/three/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

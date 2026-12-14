@@ -1,5 +1,7 @@
 # Mína na zahradě
 
+[Play Mína on GitHub Pages](https://martinpesout.github.io/game-cat/). Pushes to `main` run the tests and publish the static game via `.github/workflows/pages.yml`.
+
 Run `npm ci` and `npm start` with Node.js and Python 3 installed. Open
 http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
 The game serves local assets and Three.js r185. No external runtime services.
