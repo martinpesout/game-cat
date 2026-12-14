@@ -213,7 +213,7 @@ footer svg {
     display: none;
   }
   #hint {
-    bottom: 19%;
+    bottom: calc(7vh + min(12vw, 74px));
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -330,3 +330,11 @@ footer svg {
   #controls { gap: 2px; padding: 7px 10px; font-size: 12px; }
   #controls kbd { padding: 1px 4px; }
 }
+
+#touch button {
+  width: min(12vw, 74px);
+  height: min(12vw, 74px);
+  font-size: clamp(11px, 3vw, 17px);
+  padding: 0;
+}
+#stealth[aria-pressed="true"] { background: #87532b; color: white; }

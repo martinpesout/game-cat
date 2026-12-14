@@ -1,5 +1,6 @@
+import { pit, pitDistance } from './pit.js?stone'
 import * as T from 'three'
-import { boxes } from './world.js'
+import { boxes } from './world.js?story'
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const obstacles = boxes
   .filter((b) => b.solid && !['rail', 'picket'].includes(b.mat))
@@ -31,6 +32,8 @@ export function advance(position, velocity, vy, dt) {
           bound
         )
     if (upstairs && position.y > headroom(upstairs, position.z))
+      position[a] = old
+    if (pitDistance(position.x, position.z) < pit.radius + 0.18)
       position[a] = old
     // The short passage joins the fence to the open kitchen door.
     if (

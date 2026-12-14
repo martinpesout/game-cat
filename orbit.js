@@ -1,8 +1,17 @@
+import { pit } from './pit.js?stone'
 import { MathUtils, Vector3 } from 'three'
-import { boxes } from './world.js'
+import { boxes } from './world.js?story'
 
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const { PI, sin, cos, abs } = Math
+const gardenBlocks = boxes.concat(ladderBlocks, {
+  ...pit,
+  y: 0.45,
+  w: 2 * pit.radius,
+  h: 0.9,
+  d: 2 * pit.radius,
+  solid: true,
+})
 const turns = 96
 const step = (2 * PI) / turns
 export const idleDelay = 12
@@ -11,7 +20,7 @@ export const idleDelay = 12
 // hedges travel back and forth along the clear arc instead of crossing them.
 export function orbitPath(position, yaw, aspect) {
   const radius = MathUtils.clamp(1.05 / aspect, 1.06, 1.72)
-  const nearby = (loftAt(position)?.walls ?? boxes.concat(ladderBlocks)).filter(
+  const nearby = (loftAt(position)?.walls ?? gardenBlocks).filter(
     (b) =>
       b.solid &&
       b.y + b.h / 2 > position.y + 0.26 &&

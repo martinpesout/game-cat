@@ -5,8 +5,12 @@ http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
 The game serves local assets and Three.js r185. No external runtime services.
 
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
-Each catch earns one point, up to 43 (35 in the garden and 8 in the cottage). Start at the cottage with "Začít u chaloupky" to play just the last 8 stops. The two chicks run or flutter away when
-approached and do not affect scoring. The soundtrack alternates between two tracks.
+Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
+X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. M turns toward the current objective.
+After the first catch, follow the peeping, meow with Q near the lost chick and walk with it to the coop.
+The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
+"Začít u chaloupky" starts the four-point cottage chapter. Two other chicks still freely explore the garden.
+The soundtrack alternates between two tracks.
 
 Both attics are optional detours. Find the outdoor ladder against the green-shuttered gable on the left between the second and third hedges. In the cottage, turn left beyond the door and approach the ladder by the stove.
 Press Space (or tap Nahoru) to climb. Jump onto straw bales and follow the paw or press M to find the hatch.
@@ -15,7 +19,7 @@ Press Space (or tap Dolů) beside it to descend. The garden soundtrack fades int
 Follow the paw to catch the mouse. Move with WASD, turn with the mouse
 (drag if pointer lock is unavailable) or arrow keys, and jump with Space.
 Press C or tap Mína to sit and watch the camera orbit. Press C again, tap the scene or move to return. After 12 seconds of inactivity the camera circles the standing kitten. Reduced motion disables the automatic orbit.
-Press E or tap Umýt to watch Mína lick a paw and wash her face. Press Q or tap Mňau to meow. Press M to face the mouse. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
+Press E or tap Umýt to watch Mína lick a paw and wash her face. Press Q or tap Mňau to meow. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
 and tap Skok to jump. There is no timer or failure condition.
 
 ## Rendering

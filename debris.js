@@ -1,3 +1,4 @@
+import { pitDistance } from './pit.js?stone'
 import { random, path } from './world.js'
 const r = random(320)
 const leaves = [],
@@ -22,4 +23,5 @@ for (let i = 0; i < 13000; i++) {
     : tall * Math.min(1, 0.51 + verge * 2.2)
   grass.push([x, z, size, r() * 6.28, r()])
 }
-postMessage({ leaves, grass })
+const clear = ([x, z]) => pitDistance(x, z) > 0.68
+postMessage({ leaves: leaves.filter(clear), grass: grass.filter(clear) })

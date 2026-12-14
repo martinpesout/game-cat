@@ -1,3 +1,4 @@
+import { fireVolume, pit, pitDistance } from './pit.js?stone'
 export function soundtrack(player, loft) {
   const sources = [player.src, 'assets/chase-2.mp3']
   let track = 0,
@@ -136,8 +137,36 @@ export function gardenSounds(context) {
     .connect(filter)
     .connect(volume)
     .connect(context.destination)
-  let last
-  function move(z) {
+  const crackle = new Audio('assets/fire.mp3')
+  crackle.loop = true
+  const fire = context.createGain()
+  const pan = context.createStereoPanner()
+  fire.gain.value = 0
+  context
+    .createMediaElementSource(crackle)
+    .connect(fire)
+    .connect(pan)
+    .connect(context.destination)
+  let last,
+    previousLevel = 0,
+    previousPan = 0
+  function move(z, position, yaw) {
+    const distance = position ? pitDistance(position.x, position.z) : Infinity
+    const level = fireVolume(distance)
+    if (level !== previousLevel) {
+      fire.gain.setTargetAtTime(level, context.currentTime, 0.09)
+      previousLevel = level
+    }
+    if (level > 0) {
+      const right =
+        (pit.x - position.x) * Math.cos(yaw) -
+        (pit.z - position.z) * Math.sin(yaw)
+      const balance = (0.72 * right) / Math.max(0.5, distance)
+      if (Math.abs(balance - previousPan) > 0.001) {
+        pan.pan.setTargetAtTime(balance, context.currentTime, 0.06)
+        previousPan = balance
+      }
+    }
     const inside = Math.min(1, Math.max(0, (-z - 15.6) / 2.4))
     if (last === inside) return
     last = inside
@@ -147,8 +176,12 @@ export function gardenSounds(context) {
   }
   return {
     move,
-    play(z) {
-      move(z)
+    play(z, position, yaw) {
+      move(z, position, yaw)
+      crackle.play().catch((error) => {
+        if (error.name !== 'AbortError')
+          console.warn('Oheň se nepodařilo přehrát', error)
+      })
       birds.play().catch((error) => {
         if (error.name !== 'AbortError')
           console.warn('Ptáky se nepodařilo přehrát', error)
@@ -156,6 +189,7 @@ export function gardenSounds(context) {
     },
     pause() {
       birds.pause()
+      crackle.pause()
     },
   }
 }

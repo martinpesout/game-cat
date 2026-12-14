@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?controls" />
+  <link rel="stylesheet" href="style.css?story" />
   <script type="importmap">
     {
       "imports": {
@@ -59,7 +59,7 @@
       </div>
       <div id="hint"></div>
       <div id="touch">
-        <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="jump">Skok</button>
+        <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
       </div>
     </div>
     <aside id="controls" aria-label="Ovládání hry" hidden>
@@ -67,6 +67,8 @@
       <div><kbd>Myš</kbd> Rozhlížení</div>
       <div><kbd>Shift</kbd> Běh</div>
       <div><kbd>Mezerník</kbd> <span id="jumpKey">Skok</span></div>
+      <div><kbd>F</kbd> / klik · Hrábnout</div>
+      <div><kbd>X</kbd> <span id="sneakKey">Plížit se</span></div>
       <div><kbd>M</kbd> <span id="findKey">Najít myšku</span></div>
       <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
       <div class="always"><kbd>E</kbd> Umýt tvář</div>
@@ -80,7 +82,7 @@
           <svg><use href="#paw" /></svg>Podzim na Moravě
         </div>
         <h1>Mína<i>na zahradě</i></h1>
-        <p>Vydej se za myškou přes zahradu<br />až do babiččiny chaloupky.</p>
+        <p>Pomoz kuřátku domů a vydej se za myškou<br />pro babiččino klubíčko.</p>
         <button id="play">
           <svg viewBox="0 0 20 20">
             <path
@@ -124,6 +126,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?orchard"></script>
+    <script type="module" src="game.js?story"></script>
   </body>
 </html>

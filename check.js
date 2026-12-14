@@ -50,7 +50,7 @@ for (const [x, z] of route) {
     assert.ok(++elapsed < 1500, 'Blocked on way to ' + [x, z])
   }
 }
-assert.equal(jumps, 9)
+assert.equal(jumps, 3)
 console.log('Reached the finish with', jumps, 'jumps')
 
 // Exercise the articulated model through a stride, leap and stop.
@@ -306,3 +306,114 @@ walkFor(0.5, 1, 0)
 assert.ok(explorer.x > -6.3 && explorer.y === 0)
 assert.ok(statSync('assets/creak.mp3').size > 70000)
 console.log('Garden ladder, fence clearance, neighbour loft and return passed')
+
+import { pit, pitDistance, fireVolume } from './pit.js?stone'
+import { firePit } from './fire.js?ember'
+const fireside = new T.Scene()
+const burn = firePit(fireside, Array(18).fill(new T.Texture()))
+burn(0)
+const light = fireside.getObjectByProperty('isPointLight', true)
+const startLight = light.intensity
+burn(0.35)
+assert.notEqual(light.intensity, startLight)
+assert.ok(statSync('assets/fire.mp3').size > 0)
+assert.equal(fireVolume(4.8), 0)
+assert.ok(fireVolume(1) > fireVolume(3) && fireVolume(3) > 0)
+for (const jump of [0, 4.05]) {
+  explorer.set(pit.x, 0, pit.z + 1.4)
+  walkFor(1, 0, -2.12, jump)
+  assert.ok(pitDistance(explorer.x, explorer.z) >= pit.radius + 0.18)
+  assert.ok(explorer.z < pit.z + 0.65)
+}
+console.log(
+  'Fire animation, approach distance, collision and sound falloff passed'
+)
+
+import { rescue, mouseMind } from './adventure.js'
+import { playthings } from './playthings.js'
+import { cottageRoute } from './world.js'
+{
+  const scene = new T.Scene()
+  const toys = playthings(scene, {}, {})
+  const quest = rescue(scene, () => {})
+  const mind = mouseMind()
+  const cat = new T.Vector3()
+  const dt = 1 / 60
+  const tick = (speed = 0) => quest.update(1, dt, cat, speed, () => {})
+  quest.start()
+  quest.call(cat)
+  assert.ok(!quest.called)
+  cat.copy(quest.p)
+  tick(2)
+  assert.ok(quest.scared)
+  for (let i = 0; i < 60; i++) tick()
+  quest.call(cat)
+  assert.ok(quest.called)
+  cat.set(0, 0, 0)
+  const waiting = quest.p.clone()
+  tick()
+  assert.ok(waiting.equals(quest.p))
+  let rescued = 0
+  for (let i = 0; i < 620; i++) {
+    cat.copy(quest.p)
+    if (tick(1)) rescued++
+  }
+  assert.equal(rescued, 1)
+  assert.ok(!quest.active && quest.home.distanceTo(quest.p) < 0.08)
+  quest.reset()
+  assert.ok(quest.p.equals(waiting) && !quest.called)
+  const catches = (stops) =>
+    stops.filter(([, , kind]) => ['leaves', 'shy', 'mouse'].includes(kind))
+      .length
+  assert.equal(catches(route), 11)
+  assert.equal(catches(cottageRoute), 3)
+  for (const stop of route.filter((s) => s[2] === 'leaves')) {
+    mind.reset(stop, toys.piles)
+    cat.copy(mind.anchor)
+    cat.z += 0.85
+    for (let i = 0; i < 80; i++) mind.react(mind.anchor, cat, 0, dt)
+    assert.ok(mind.hidden && mind.peek && !mind.ready)
+    const heap = toys.nearest(cat, 0)
+    assert.ok(heap.leaves)
+    toys.strike(heap, cat, 0)
+    toys.update(0.5)
+    assert.ok(!mind.hidden && mind.ready)
+  }
+  for (const stop of route.filter((s) => s[2] === 'shy')) {
+    mind.reset(stop, toys.piles)
+    cat.copy(mind.anchor)
+    cat.z += 1.3
+    mind.react(mind.anchor, cat, 0.52, dt)
+    assert.ok(mind.ready && !mind.detour)
+    mind.react(mind.anchor, cat, 2, dt)
+    assert.ok(mind.startled && !mind.ready)
+    const escaped = mind.target.clone()
+    cat.copy(escaped)
+    cat.z += 1.6
+    for (let i = 0; i < 100; i++) mind.react(escaped, cat, 0, dt)
+    assert.ok(mind.ready && !mind.startled)
+  }
+  const fruit = scene.children.find(
+    (child) => child.isInstancedMesh && child.geometry.type === 'SphereGeometry'
+  )
+  const applePosition = new T.Matrix4()
+  fruit.getMatrixAt(0, applePosition)
+  cat.setFromMatrixPosition(applePosition)
+  const apple = toys.nearest(cat, 0)
+  assert.ok(apple && !apple.leaves && !apple.yarn)
+  toys.strike(apple, cat, 0)
+  toys.update(0.1)
+  assert.ok(apple.p.distanceTo(apple.origin) > 0.01)
+  const wool = toys.wool
+  cat.copy(wool.p)
+  cat.x += 0.6
+  assert.equal(toys.nearest(cat, Math.PI / 2), wool)
+  toys.strike(wool, cat, Math.PI / 2)
+  toys.update(0.38)
+  assert.ok(wool.v.x > 0 && wool.p.x >= -7.52)
+  toys.update(2)
+  assert.equal(wool.v.length(), 0)
+  toys.reset()
+  assert.ok(wool.p.equals(wool.origin) && toys.piles.every((p) => !p.opened))
+  console.log('Rescue, hiding, stealth, escape, wool bounce and restart passed')
+}

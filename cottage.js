@@ -300,30 +300,6 @@ export function furnish(scene, add, mats, shapes, textures) {
     add('art', x, 1.78, -16.322, 1.64, 0.78, 1, Math.PI)
     add('timber', x, 1.34, -16.4, 1.85, 0.074, 0.24)
   }
-  // The missing ball of wool, with a loose thread on the boards.
-  add('yarn', -6.99, 0.16, -19.57, 0.156, 0.155, 0.156)
-  for (let i = 0; i < 31; i++)
-    add(
-      'thread',
-      -6.99,
-      0.16,
-      -19.57,
-      0.344,
-      0.344,
-      0.105,
-      i * 0.18,
-      Math.sin(i * 0.26)
-    )
-  for (let i = 0; i < 52; i++)
-    add(
-      'yarn',
-      -6.95 + i * 0.02,
-      0.018,
-      -19.47 + Math.sin(i * 0.17) * 0.09,
-      0.017,
-      0.007,
-      0.012
-    )
   const fire = new T.PointLight(0xff862e, 2.3, 3.8)
   fire.position.set(-6.84, 0.56, -19.72)
   const bulb = new T.PointLight(0xffc683, 8, 6)

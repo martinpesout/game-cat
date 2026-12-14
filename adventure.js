@@ -1,0 +1,221 @@
+import * as T from 'three'
+import { createChick } from './chick.js?story'
+import { boxes } from './world.js?story'
+import { pitDistance } from './pit.js?stone'
+
+const coop = new T.Vector3(3.55, 0.01, 13.86)
+const lost = new T.Vector3(-3.85, 0.01, 10.72)
+const home = new T.Vector3(3.55, 0.01, 12.93)
+const trail = home.clone().sub(lost).normalize()
+
+export function rescue(scene, add) {
+  const chick = createChick()
+  const { root } = chick,
+    p = root.position
+  root.scale.setScalar(0.81)
+  scene.add(root)
+  const { x, z } = coop
+  // Small weatherboard coop with a dark pop-hole, braced door and ramp.
+  add('timber', x, 0.41, z, 1.35, 0.8, 0.83, 0, 0, 0, 0.54)
+  for (let i = -5; i <= 5; i++) {
+    const h = 0.95 - Math.abs(i) * 0.047
+    const base = Math.abs(i) < 2 ? 0.57 : 0
+    add(
+      'plank',
+      x + i * 0.12,
+      (base + h) / 2,
+      z - 0.43,
+      0.116,
+      h - base,
+      0.05,
+      0,
+      0,
+      0,
+      0.59 + 0.14 * Math.cos(i * 13)
+    )
+  }
+  add('iron', x, 0.32, z - 0.425, 0.36, 0.48, 0.015, 0, 0, 0, 0.16)
+  for (const s of [-1, 1]) {
+    add('timber', x + s * 0.21, 0.325, z - 0.47, 0.045, 0.53, 0.06)
+    add('tile', x + s * 0.36, 0.874, z, 0.81, 0.065, 1.11, 0, 0, -s * 0.386)
+    add(
+      'timber',
+      x + s * 0.36,
+      0.86,
+      z - 0.56,
+      0.8,
+      0.076,
+      0.05,
+      0,
+      0,
+      -s * 0.386
+    )
+  }
+  add('timber', x, 0.6, z - 0.47, 0.5, 0.065, 0.057)
+  add('plank', x, 0.052, z - 0.66, 0.41, 0.035, 0.43, 0, -0.17)
+  for (let i = 0; i < 4; i++)
+    add('timber', x, 0.1 - i * 0.017, z - 0.51 - i * 0.095, 0.38, 0.024, 0.026)
+  let phase = 0,
+    flight = 0,
+    wait = 0
+  const state = { active: false, called: false, home, p, scared: false }
+  function reset() {
+    state.active = state.called = state.scared = false
+    root.visible = false
+    p.copy(lost)
+    phase = flight = wait = 0
+  }
+  reset()
+  function start() {
+    state.active = true
+    root.visible = true
+    root.rotation.y = 0.6
+  }
+  function call(cat) {
+    if (state.active && p.distanceTo(cat) < 1.9 && !state.scared)
+      state.called = true
+  }
+  function update(t, dt, cat, speed, peep) {
+    if (!root.visible) return false
+    const distance = p.distanceTo(cat)
+    wait -= dt
+    if (state.active && wait <= 0) {
+      peep(distance)
+      wait = state.called ? 3.4 : 2.1
+    }
+    if (state.active && distance < 1.45 && speed > 1.55 && flight === 0) {
+      flight = 0.8
+      peep(distance)
+    }
+    flight = Math.max(0, flight - dt)
+    state.scared = flight > 0
+    const altitude = 0.28 * Math.sin((Math.PI * flight) / 0.8)
+    const walk = state.active && state.called && distance < 2.55 && !flight
+    if (walk) {
+      const step = Math.min(0.87 * dt, p.distanceTo(home))
+      p.addScaledVector(trail, step)
+      phase += step * 22
+    }
+    p.y = 0.01 + altitude
+    const angle = walk
+      ? Math.atan2(trail.x, trail.z)
+      : Math.atan2(cat.x - p.x, cat.z - p.z)
+    const turn = angle - root.rotation.y
+    root.rotation.y +=
+      Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 8))
+    chick.pose(
+      t,
+      walk ? 1 : 0,
+      phase,
+      walk ? 0 : Math.max(0, Math.sin(t * 3)) ** 5,
+      altitude
+    )
+    if (state.active && p.distanceTo(home) < 0.075) {
+      state.active = false
+      return true
+    }
+    return false
+  }
+  return Object.assign(state, { start, reset, call, update })
+}
+
+// Pick an escape line rather than a fixed side. Check its full length so
+// the mouse cannot cut through a table leg or disappear behind the fence.
+function clear(x, z) {
+  return (
+    Math.abs(x) < 8.4 &&
+    z < 14.42 &&
+    z > -21.45 &&
+    pitDistance(x, z) > 0.68 &&
+    !boxes.some(
+      (b) =>
+        b.solid &&
+        b.y - b.h / 2 < 0.22 &&
+        Math.abs(b.x - x) < b.w / 2 + 0.12 &&
+        Math.abs(b.z - z) < b.d / 2 + 0.12
+    )
+  )
+}
+export function mouseMind() {
+  const anchor = new T.Vector3(),
+    target = new T.Vector3()
+  let mode, pile, diverted, still, alert, returning, arrived
+  function reset(stop, piles) {
+    const [x, z, kind] = stop
+    mode = kind
+    anchor.set(x, 0.02, z)
+    target.copy(anchor)
+    pile = piles.find((l) => l.p.x === x && l.p.z === z)
+    diverted = returning = arrived = false
+    still = alert = 0
+  }
+  function react(mouse, cat, speed, dt) {
+    const d = mouse.distanceTo(cat)
+    if (mouse.distanceTo(anchor) < 0.18) arrived = true
+    if (!arrived) return
+    if (pile && !pile.opened && d < 4) pile.stir += dt
+    still = speed < 0.09 && d < 3 ? still + dt : 0
+    alert = Math.max(0, alert - dt)
+    if (mode !== 'shy') return
+    if (!diverted && d < 1.64 && speed > 0.78) {
+      const angle = Math.atan2(mouse.x - cat.x, mouse.z - cat.z)
+      const side = Math.sin(cat.x * 4 + cat.z * 5) > 0 ? 1 : -1
+      for (const delta of [0.92, -0.92, 0, 1.6, -1.6]) {
+        const dx = 0.18 * Math.sin(angle + side * delta),
+          dz = 0.18 * Math.cos(angle + side * delta)
+        let steps = 0
+        while (
+          steps < 8 &&
+          clear(anchor.x + dx * (steps + 1), anchor.z + dz * (steps + 1))
+        )
+          steps++
+        if (steps >= 5) {
+          target.set(anchor.x + dx * steps, 0.02, anchor.z + dz * steps)
+          diverted = true
+          alert = 0.9
+          break
+        }
+      }
+    }
+    if (still > 1.3 && !returning && !alert && d > 0.78) {
+      const toward = cat
+        .clone()
+        .sub(mouse)
+        .multiplyScalar(Math.min(0.46, 0.67 / d) / 5)
+      target.copy(mouse)
+      for (let i = 0; i < 5; i++) {
+        if (!clear(target.x + toward.x, target.z + toward.z)) break
+        target.add(toward)
+      }
+      target.y = 0.02
+      returning = true
+    }
+  }
+  return {
+    reset,
+    react,
+    anchor,
+    target,
+    get mode() {
+      return mode
+    },
+    get hidden() {
+      return arrived && !!pile && !pile.opened
+    },
+    get peek() {
+      return still > 1.1 && (still - 1.1) % 3 < 0.83
+    },
+    get lift() {
+      return Math.sin((Math.PI * ((still - 1.1) % 3)) / 0.83) ** 2
+    },
+    get ready() {
+      return arrived && !alert && (!pile || pile.age > 0.46)
+    },
+    get startled() {
+      return diverted && !returning
+    },
+    get detour() {
+      return diverted || returning
+    },
+  }
+}

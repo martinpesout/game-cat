@@ -1,13 +1,17 @@
+import { playthings } from './playthings.js'
+import { rescue } from './adventure.js'
+import { firePit } from './fire.js?ember'
+import { pitDistance } from './pit.js?stone'
 import { attic } from './attic.js?hay'
-import { furnish } from './cottage.js?pigment'
+import { furnish } from './cottage.js?story'
 import { villageMaterials, buildVillage } from './village.js?hay'
 import { butterflies } from './butterflies.js'
 import { plantGarden } from './plants.js?orchard'
-import { createChick, createBrood } from './chick.js'
+import { createChick, createBrood } from './chick.js?story'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { boxes, trees, path, random } from './world.js?loft'
+import { boxes, trees, path, random } from './world.js?story'
 const r = random(1066),
   pi = Math.PI
 export async function garden(scene) {
@@ -182,12 +186,15 @@ export async function garden(scene) {
     groups.clear()
   }
   for (let { mat, x, y, z, w, h, d, tilt } of boxes) {
-    if (['hedge', 'trunk', 'rail', 'picket', 'hearth', 'roofProxy'].includes(mat))
+    if (['hedge', 'trunk', 'rail', 'picket', 'hearth', 'roofProxy', 'coop'].includes(mat))
       continue
     add(mat, x, y, z, w, h, d, 0, tilt, 0, 0.78 + r() * 0.22)
   }
   buildVillage(add)
+  const bonfire = firePit(scene, textures)
   const fire = furnish(scene, add, mats, village.shapes, textures)
+  const toys = playthings(scene, mats, village.shapes)
+  const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
   const plants = plantGarden(scene, surface)
   const flock = butterflies(scene, textures[11])
@@ -205,10 +212,6 @@ export async function garden(scene) {
     for (let j = 0; j < 3; j++)
       add('tree', x, h * 0.49, z, h, h, 1, (j * pi) / 3 + r() * 0.17)
   }
-  for (let [x, z] of trees) {
-    for (let j = 0; j < 18; j++)
-      add('apple', x + r() * 4 - 2, 0.052, z + r() * 4 - 2, 0.063, 0.06, 0.062)
-  }
   for (let i = 0; i < 65; i++) {
     const a = i * 2.4
     tree(
@@ -222,7 +225,6 @@ export async function garden(scene) {
     [3.9, 3.4],
     [5, 8.35],
     [-5.2, -4.7],
-    [-2, 11],
     [4, -10],
   ]) {
     for (let j = 0; j < 3; j++) {
@@ -252,6 +254,7 @@ export async function garden(scene) {
       const a = r() * pi * 2,
         d = 0.3 + r() * 2.2,
         size = 0.07 + r() * 0.13
+      if (pitDistance(x + Math.sin(a) * d, z + Math.cos(a) * d) < 0.68) continue
       add(
         'leaf',
         x + Math.sin(a) * d,
@@ -268,7 +271,7 @@ export async function garden(scene) {
     }
   }
   flush()
-  const worker = new Worker('./debris.js', { type: 'module' })
+  const worker = new Worker('./debris.js?stone', { type: 'module' })
   worker.onmessage = ({ data }) => {
     plants.meadow(data.grass)
     for (const [x, z, size, a, t] of data.leaves) {
@@ -368,11 +371,16 @@ export async function garden(scene) {
   ])
   return {
     mouse,
+    toys,
+    rescue: chickQuest,
     chick: chick.root,
     butterfly: flock.first,
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
+      toys.update(dt)
+      shade.visible = mouse.visible
       fire(t)
+      bonfire(t)
       dust(t)
       animate(t, dt, distance, jump)
       if (player) brood.update(t, dt, player, speed)

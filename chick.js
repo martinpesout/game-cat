@@ -1,5 +1,6 @@
+import { pitDistance } from './pit.js?stone'
 import * as T from 'three'
-import { boxes } from './world.js'
+import { boxes } from './world.js?story'
 import { coat } from './coat.js'
 
 const { sin, cos, PI } = Math
@@ -218,10 +219,8 @@ function clear(x, z) {
         Math.abs(x - o.x) < o.w / 2 + 0.24 &&
         Math.abs(z - o.z) < o.d / 2 + 0.24,
     ) &&
-    ![
-      [-1.54, 11],
-      [5.48, 8.35],
-    ].some(([u, v]) => Math.abs(x - u) < 0.96 && Math.abs(z - v) < 0.48)
+    pitDistance(x, z) > 0.76 &&
+    !(Math.abs(x - 5.48) < 0.96 && Math.abs(z - 8.35) < 0.48)
   )
 }
 export function createBrood(birds) {
