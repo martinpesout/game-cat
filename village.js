@@ -14,7 +14,7 @@ function shapedBox(shape, segments = 1) {
   g.computeVertexNormals()
   return g
 }
-export function villageMaterials(surface) {
+export function villageMaterials(surface, motif) {
   const oak = surface(0xdfc9af, 16)
   oak.bumpMap = oak.map
   oak.bumpScale = 0.027
@@ -34,7 +34,37 @@ export function villageMaterials(surface) {
   const plaster = surface(0xfffaf0, 12)
   plaster.bumpMap = plaster.map
   plaster.bumpScale = 0.034
-  const art = surface(0xfff9ef, 13)
+  // Treat the ornament as pigment on the lit wall. Neutral limewash
+  // multiplies by white, so the plaster grain and shadows show through.
+  const art = new T.ShaderMaterial({
+    uniforms: { motif: { value: motif } },
+    transparent: true,
+    blending: T.MultiplyBlending,
+    premultipliedAlpha: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    vertexShader: `
+      varying vec2 motifUV;
+      void main() {
+        motifUV = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D motif;
+      varying vec2 motifUV;
+      void main() {
+        vec3 sampleColor = texture2D(motif, motifUV).rgb;
+        float darkest = min(sampleColor.r, min(sampleColor.g, sampleColor.b));
+        float brightest = max(sampleColor.r, max(sampleColor.g, sampleColor.b));
+        float ink = smoothstep(.085, .17, (brightest - darkest) / max(brightest, .01))
+                  * (1. - smoothstep(.56, .76, darkest));
+        if (ink == 0.) discard;
+        vec3 pigment = clamp(sampleColor / vec3(.84, .81, .80), 0., 1.);
+        gl_FragColor = vec4(mix(vec3(1.), pigment, ink), 1.);
+      }`,
+  })
   const window = surface(0xb9c7d6, 14)
   window.roughness = 0.31
   const plank = surface(0xc2aa8f, 16)
@@ -63,6 +93,7 @@ export function villageMaterials(surface) {
       clay: surface(0x98442a),
     },
     shapes: {
+      art: new T.PlaneGeometry(),
       picket: shapedBox(
         (x, y, z) => [x, y > 0 ? y - 0.093 * Math.abs(x) : y, z],
         2
@@ -232,7 +263,7 @@ export function buildVillage(add) {
     }
     face('lime', 0, H - 0.035, 0.045, 2 * half + 0.15, 0.14, 0.22)
     if (end) {
-      face('art', 0, H + 0.77, 0.016, 2.5, 1.41, 0.03)
+      face('art', 0, H + 0.77, 0.002, 2.5, 1.41, 1)
       for (const s of [-1, 1]) {
         face(trim, s * 0.26, H + 1.62, 0.026, 0.29, 0.43, 0.045)
         face('iron', s * 0.26, H + 1.62, 0.056, 0.175, 0.306, 0.026)
@@ -244,13 +275,13 @@ export function buildVillage(add) {
           for (const side of [-1, 1])
             face(trim, u + side * 0.7, 1.21, 0.04, 0.16, 2.42, 0.14)
           face(trim, u, 2.5, 0.04, 1.56, 0.16, 0.14)
-          face('art', u, H - 0.48, 0.02, 1.62, 0.59, 0.05)
+          face('art', u, H - 0.48, 0.002, 1.62, 0.59, 1)
           continue
         }
         face(trim, u, 1.31, 0.04, 1.46, 2.62, 0.14)
         face('door', u, 1.21, 0.12, 1.16, 2.42, 0.07)
         face('lime', u, 2.64, 0.15, 1.65, 0.11, 0.4)
-        if (!end) face('art', u, H - 0.48, 0.02, 1.62, 0.59, 0.05)
+        if (!end) face('art', u, H - 0.48, 0.002, 1.62, 0.59, 1)
         continue
       }
       face(trim, u, 1.825, 0.045, 1.41, 1.79, 0.15)

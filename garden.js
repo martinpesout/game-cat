@@ -1,5 +1,5 @@
-import { furnish } from './cottage.js'
-import { villageMaterials, buildVillage } from './village.js'
+import { furnish } from './cottage.js?pigment'
+import { villageMaterials, buildVillage } from './village.js?pigment'
 import { butterflies } from './butterflies.js'
 import { plantGarden } from './plants.js'
 import { createChick, createBrood } from './chick.js'
@@ -133,7 +133,7 @@ export async function garden(scene) {
     if (scale !== 1) m.map.repeat.setScalar(scale)
     return m
   }
-  const village = villageMaterials(surface)
+  const village = villageMaterials(surface, textures[13])
   const mats = {
     ...village.mats,
     wood: surface(0xb69b77, 2),
@@ -175,7 +175,7 @@ export async function garden(scene) {
         mesh.setColorAt(i, color)
       })
       mesh.receiveShadow = true
-      mesh.castShadow = k !== 'leaf'
+      mesh.castShadow = k !== 'leaf' && k !== 'art'
       scene.add(mesh)
     }
     groups.clear()

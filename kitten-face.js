@@ -161,6 +161,8 @@ function skull(head) {
       Math.round((b / PI + 0.5) * rows) * cols +
         Math.floor((a * cols) / (2 * PI))
     )
+    // Keep guard hairs out of the lip seam when the jaw opens.
+    if (z > 0.108 && u < 0.031 && y < -0.065 && y > -0.089) continue
     const fluff = 1 - fade(z, 0.055, 0.134)
     const d = new V(
       x * 6,
@@ -302,8 +304,65 @@ function eye(head, s) {
   return blink
 }
 
+// Move the chin and its fur together, leaving the upper lip anchored.
+function jaw(head) {
+  const chin = head.children.slice()
+  for (const mesh of chin) {
+    const g = mesh.geometry
+    const p = g.attributes.position
+    const delta = new Float32Array(p.count * 3)
+    for (let i = 0; i < p.count; i++) {
+      const weight =
+        fade(-p.getY(i), 0.071, 0.096) *
+        (1 - fade(abs(p.getX(i)), 0.024, 0.077)) *
+        fade(p.getZ(i), 0.03, 0.105)
+      delta[i * 3 + 1] = -0.029 * weight
+      delta[i * 3 + 2] = -0.009 * weight
+    }
+    g.morphTargetsRelative = true
+    g.morphAttributes.position = [new T.BufferAttribute(delta, 3)]
+    mesh.updateMorphTargets()
+  }
+  const mouth = new T.Mesh(
+    new T.PlaneGeometry(1, 1, 32, 12),
+    new T.MeshStandardMaterial({ color: 0x370e14, side: T.DoubleSide })
+  )
+  mouth.name = 'mouth'
+  const tongue = new T.Mesh(
+    new T.SphereGeometry(1, 28, 16),
+    new T.MeshStandardMaterial({ color: 0xe37c82, roughness: 0.46 })
+  )
+  tongue.name = 'tongue'
+  head.add(mouth, tongue)
+  const p = mouth.geometry.attributes.position
+  const uv = mouth.geometry.attributes.uv
+  return (open, lick) => {
+    for (const mesh of chin) mesh.morphTargetInfluences[0] = open
+    mouth.visible = tongue.visible = open > 0.025
+    if (!mouth.visible) return
+    for (let i = 0; i < p.count; i++) {
+      const u = uv.getX(i) * 2 - 1,
+        v = 1 - uv.getY(i)
+      const x = 0.029 * u
+      const y = -0.071 - 0.004 * sin(abs(u) * PI * 0.65)
+      const gap = 0.035 * open * Math.pow(Math.max(0, 1 - u * u), 0.66)
+      p.setXYZ(i, x, y - v * gap, depth(x, y) + 0.0025 - 0.013 * v * open)
+    }
+    p.needsUpdate = true
+    mouth.geometry.computeVertexNormals()
+    tongue.scale.set(0.014 * open, 0.006 * open, 0.009 * open + 0.026 * lick)
+    tongue.rotation.x = 0.27 + 0.56 * lick
+    tongue.position.set(
+      0,
+      -0.071 - 0.026 * open - 0.009 * lick,
+      depth(0, -0.071) - 0.012 * open + 0.026 * lick
+    )
+  }
+}
+
 export function kittenFace(head) {
   skull(head)
+  const moveJaw = jaw(head)
   const whiskers = [],
     ears = [],
     eyes = []
@@ -407,9 +466,10 @@ export function kittenFace(head) {
       })
     )
   )
-  return (t) => {
+  return (t, call, lick, squint) => {
+    moveJaw(Math.max(call, lick * 0.76), lick)
     const blink = 1 - 0.96 * Math.max(0, cos(2.4 * t - 2.7)) ** 180
-    eyes.forEach((update) => update(blink))
+    eyes.forEach((update) => update(blink * (1 - 0.86 * squint)))
     ears.forEach(
       (ear, i) =>
         (ear.rotation.y =

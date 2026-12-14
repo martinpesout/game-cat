@@ -277,7 +277,7 @@ export function furnish(scene, add, mats, shapes, textures) {
   add('timber', -2.55, 1.58, -21.54, 2.75, 0.085, 0.32)
   for (let i = 0; i < 5; i++)
     add('china', -3.57 + i * 0.51, 1.83, -21.49, 0.435, 0.435, 1, -0.04, -0.16)
-  add('art', -2.55, 2.44, -21.68, 1.82, 0.6, 0.025)
+  add('art', -2.55, 2.44, -21.678, 1.82, 0.6, 1)
   for (let i = 0; i < 3; i++) {
     const y = 0.83 + i * 0.45
     add('timber', -1.11, y, -19.2, 0.37, 0.07, 1.94)
@@ -297,7 +297,7 @@ export function furnish(scene, add, mats, shapes, textures) {
     add('brass', -1.09, 0.55, z, 0.052, 0.044, 0.044)
   }
   for (const x of [-6.65, -2.25]) {
-    add('art', x, 1.78, -16.35, 1.64, 0.78, 0.04)
+    add('art', x, 1.78, -16.322, 1.64, 0.78, 1, Math.PI)
     add('timber', x, 1.34, -16.4, 1.85, 0.074, 0.24)
   }
   // The missing ball of wool, with a loose thread on the boards.

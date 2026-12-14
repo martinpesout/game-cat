@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { kittenFace, fibres } from './kitten-face.js'
+import { kittenFace, fibres } from './kitten-face.js?groom'
 import { coat } from './coat.js'
 import { pawModel } from './paws.js'
 
@@ -98,7 +98,7 @@ export function kitten() {
     }
   }
   const tail = new T.Group()
-  tail.position.set(0, 0.265, -0.292)
+  const tailRoot = new T.Vector3(0, 0.265, -0.292)
   root.add(tail)
   const curve = new T.CatmullRomCurve3(
     [
@@ -187,13 +187,74 @@ export function kitten() {
     foot.userData.contact = contact
     root.add(contact)
   }
+  const haunchShadow = shade.clone()
+  haunchShadow.position.set(0, 0.015, -0.165)
+  haunchShadow.scale.set(0.73, 0.38, 1)
+  root.add(haunchShadow)
   root.traverse((obj) => {
     if (obj.isMesh && obj.material.isMeshStandardMaterial) {
       obj.receiveShadow = true
       obj.castShadow = !!obj.geometry.index
     }
   })
-  function animate(t, sit = 0, gaze = 0, resting = false) {
+  // Shape the skin and guard hairs together in the seated pose.
+  const cushion = []
+  function prepareContact(part, thigh = false) {
+    part.updateWorldMatrix(true, true)
+    const p = new T.Vector3()
+    for (const mesh of part.children) {
+      const geometry = mesh.geometry
+      const vertices = geometry.attributes.position
+      const delta = new Float32Array(vertices.count * 3)
+      const hip = thigh && new Float32Array(delta.length)
+      const toLocal = new T.Matrix3().setFromMatrix4(mesh.matrixWorld).invert()
+      const offset = new T.Vector3()
+      for (let i = 0; i < vertices.count; i++) {
+        p.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld)
+        offset.set(0, 0, 0)
+        if (thigh) {
+          // Keep the thigh upright over the folded hock. Rotate whole
+          // cross-sections so the back of the thigh retains its volume.
+          const height = -vertices.getZ(i)
+          const upper = T.MathUtils.smoothstep(height, 0.045, 0.17)
+          const depth = vertices.getY(i) * (1 - 0.26 * upper) + 0.022 * upper
+          offset.x = -0.035 * Math.sign(part.position.x) * upper * upper
+          const bend = T.MathUtils.smoothstep(height, -0.045, 0.075)
+          const angle = part.rotation.x + bend * (PI / 2 - part.rotation.x)
+          offset.y =
+            part.position.y + height * sin(angle) + depth * cos(angle) - p.y
+          offset.z =
+            part.position.z - height * cos(angle) + depth * sin(angle) - p.z
+        }
+        offset.y += Math.max(0, 0.003 - 0.88 * (p.y + offset.y))
+        offset.applyMatrix3(toLocal)
+        offset.toArray(delta, 3 * i)
+        // Curve the upper thigh into the hip before the seated fold takes over.
+        // Leave the knee and hock free to swing with the lower leg.
+        if (hip) {
+          const upper = T.MathUtils.smoothstep(-vertices.getZ(i), 0.02, 0.155)
+          const side = Math.sign(part.position.x)
+          hip[3 * i] = -side * 0.036 * upper * upper
+          hip[3 * i + 1] =
+            (0.054 - 0.019 * side - 0.25 * vertices.getY(i)) * upper
+        }
+      }
+      geometry.morphTargetsRelative = true
+      geometry.morphAttributes.position = [new T.BufferAttribute(delta, 3)]
+      if (hip)
+        geometry.morphAttributes.position.push(new T.BufferAttribute(hip, 3))
+      mesh.updateMorphTargets()
+      cushion.push(mesh)
+    }
+  }
+  function animate(t, sit = 0, gaze = 0, resting = false, call = 0, wash = -1) {
+    const ease = (a, b) => T.MathUtils.smoothstep(wash, a, b)
+    const lift = ease(0, 0.52) - ease(2.56, 3.16)
+    const lick =
+      ease(0.5, 0.67) - ease(0.68, 0.84) + ease(0.9, 1.08) - ease(1.09, 1.26)
+    const wipe =
+      ease(1.26, 1.7) - ease(1.72, 2.1) + ease(2.1, 2.35) - ease(2.36, 2.68)
+    const cheek = ease(1.19, 1.55) - ease(2.48, 2.84)
     // Draw the shoulders under the chest as the haunches settle.
     // Counter-rotate each wrist so the pads stay flat on the ground.
     for (const { shoulder, foot, s, raised } of forelegs) {
@@ -203,22 +264,43 @@ export function kitten() {
       const angle = reaching ? -0.67 - 0.095 * sin(2 * t) : -0.105 * sit
       shoulder.rotation.x = angle
       foot.rotation.x = reaching ? 0.87 : -angle
-      const height = reaching ? 0.263 : 0.033 - foot.position.y * cos(angle) + foot.position.z * sin(angle)
+      const height = reaching
+        ? 0.263
+        : 0.033 - foot.position.y * cos(angle) + foot.position.z * sin(angle)
       shoulder.position.set(x, height, z)
       const contact = foot.userData.contact
-      contact.visible = !reaching
-      contact.position.set(x, 0.016, z + foot.position.y * sin(angle) + foot.position.z * cos(angle) + 0.02)
+      if (raised && lift > 0) {
+        // Raise the wrist to the muzzle, then sweep it over the near ear.
+        shoulder.rotation.x -= lift * 1.14 + wipe * 0.84
+        shoulder.position.x += lift * (0.071 * cheek - 0.015)
+        shoulder.position.z += lift * (0.062 * cheek - 0.036)
+        foot.rotation.x = -shoulder.rotation.x - lift * (1.54 - 0.61 * wipe)
+      }
+      contact.visible = !reaching && !(raised && lift > 0.04)
+      contact.position.set(
+        x,
+        0.016,
+        z + foot.position.y * sin(angle) + foot.position.z * cos(angle) + 0.02
+      )
     }
+    const settle = T.MathUtils.smoothstep(sit, 0.45, 1)
+    for (const { morphTargetInfluences: weights } of cushion) {
+      weights[0] = settle
+      if (weights.length > 1) weights[1] = 1 - settle
+    }
+    haunchShadow.visible = settle > 0
+    haunchShadow.scale.x = 0.76 * settle
     torso.rotation.x = -0.52 * sit
     torso.scale.z = 1 - 0.2 * sit
     torso.position.z = 0.107 * sit
-    torso.position.y = 0.008 * sit
+    torso.position.y = 0.008 * sit - 0.018 * settle
     for (const { leg, foot, s } of hindLegs) {
-      leg.position.y = 0.156 - 0.041 * sit
+      leg.position.y = 0.156 - 0.041 * sit - 0.034 * settle
       leg.position.z = -0.228 + s * 0.034 + (0.065 - s * 0.034) * sit
-      leg.rotation.x = PI / 2 - 0.76 * sit
-      leg.scale.x = 1 + 0.26 * sit
-      foot.position.z = -0.215 + s * 0.034 + (0.158 - s * 0.034) * sit
+      leg.rotation.x = PI / 2 - 0.76 * sit - 0.31 * settle
+      leg.scale.x = 1 + 0.34 * sit
+      foot.position.y = 0.033 - 0.004 * settle
+      foot.position.z = -0.215 + s * 0.034 + (0.167 - s * 0.034) * sit
       foot.position.x = s * (0.076 + 0.019 * sit)
       foot.userData.contact.position.set(
         foot.position.x,
@@ -227,21 +309,44 @@ export function kitten() {
       )
     }
     head.position.z = 0.241 - 0.136 * sit
-    head.position.y = 0.34 + 0.089 * sit + 0.003 * sin(4 * t)
+    head.position.y = 0.34 + 0.089 * sit - 0.014 * settle + 0.003 * sin(4 * t)
     head.rotation.set(
       0.085 + 0.058 * sin(2 * t) - 0.16 * sit,
       gaze + 0.145 * cos(t * 1.6),
       0.084 * sin(t * 2.7)
     )
-    tail.position.y = 0.265 - 0.136 * sit
+    head.rotation.x -= 0.092 * call
+    if (lift > 0) {
+      head.rotation.x = T.MathUtils.lerp(
+        head.rotation.x,
+        0.34 + 0.09 * lick - 0.22 * wipe,
+        lift
+      )
+      head.rotation.y = T.MathUtils.lerp(
+        head.rotation.y,
+        0.23 - 0.33 * cheek,
+        lift
+      )
+      head.rotation.z -= 0.21 * cheek
+      head.position.y -= 0.018 * lift
+    }
+    // Follow the rump as the torso tilts and shortens, but let the
+    // tail swing independently without inheriting the torso's scale.
+    torso.updateMatrix()
+    tail.position.copy(tailRoot)
+    tail.position.y -= 0.018 * settle
+    tail.position.applyMatrix4(torso.matrix)
     tail.rotation.set(
       0,
       0.38 * sin(2.4 * t) * (1 - 0.8 * sit) - 1.12 * sit,
-      -1.03 * sit,
+      -1.095 * sit,
       'YXZ'
     )
-    expression(t)
+    expression(t, call, lick, Math.max(cheek, 0.54 * lift))
   }
+  animate(0, 1, 0, true)
+  prepareContact(torso)
+  for (const { leg } of hindLegs) prepareContact(leg, true)
   animate(0)
   return { root, animate }
 }

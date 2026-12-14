@@ -3,13 +3,13 @@ import {
   kittenVoice,
   gardenSounds,
   mouseVoice,
-} from './music.js?animals'
-import { portrait, idleDelay } from './orbit.js'
-import { kitten } from './kitten.js?seated'
+} from './music.js?wash'
+import { portrait, idleDelay } from './orbit.js?wash'
+import { kitten } from './kitten.js?rump'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
-import { garden } from './garden.js'
+import { garden } from './garden.js?pigment'
 import { advance } from './physics.js?cottage'
 import { route as fullRoute, cottageRoute } from './world.js'
 const $ = (s) => document.querySelector(s)
@@ -121,6 +121,7 @@ function reset() {
 function stop(won = false) {
   if (!running) return
   running = false
+  callStart = -1
   voice?.stop()
   squeak.stop()
   leavePortrait()
@@ -216,8 +217,34 @@ document.onpointerlockchange = () => {
   if (!document.pointerLockElement) stop()
 }
 onblur = () => stop()
+let callStart = -1,
+  callDuration = 0.53
 function meow() {
-  if (running && !muted) voice.play()
+  if (!running || view?.washAt != null) return
+  if (muted) callStart = audio.currentTime
+  else
+    voice.play((start, duration) => {
+      callStart = start
+      callDuration = duration
+    })
+}
+function jawOpening() {
+  const phase = (audio.currentTime - callStart) / callDuration
+  return (
+    T.MathUtils.smoothstep(phase, 0, 0.24) -
+    T.MathUtils.smoothstep(phase, 0.55, 0.95)
+  )
+}
+function groom() {
+  if (!running || view?.washAt != null) return
+  if (!view?.seated) showPortrait(true)
+  if (!view?.seated) return
+  view.washAt = Math.max(
+    0.8,
+    view.elapsed + Math.max(0, callStart + callDuration - audio.currentTime)
+  )
+  view.orbitTime = 0.92
+  view.greet = false
 }
 $('#meow').onclick = () => {
   idle = 0
@@ -250,6 +277,8 @@ function showPortrait(seated) {
   view = {
     seated,
     elapsed: 0,
+    orbitTime: 0,
+    greet: seated,
     pose: portrait(
       engine.camera,
       mina,
@@ -261,6 +290,7 @@ function showPortrait(seated) {
   }
   transition()
 }
+$('#groom').onclick = groom
 $('#portrait').onclick = () => showPortrait(true)
 function jump() {
   leavePortrait()
@@ -282,6 +312,10 @@ onkeydown = (e) => {
       $('#helpKey').textContent = compact ? 'Klávesy' : 'Skrýt klávesy'
       idle = 0
     }
+    return
+  }
+  if (e.code === 'KeyE') {
+    if (!e.repeat) groom()
     return
   }
   if (e.code === 'KeyC') {
@@ -389,7 +423,7 @@ function opening(dt) {
   target.y -= 0.285 * blend
   camera.lookAt(target)
   mina.root.visible = blend < 0.64
-  mina.animate(t)
+  mina.animate(t, 0, 0, false, jawOpening())
   world.update(t, dt, 0, 0, position, 0)
   engine.render(true)
   intro = Math.max(0, intro - dt)
@@ -443,8 +477,14 @@ function frame(now) {
   paws.rig.visible = !hud.hidden
   if (view) {
     view.elapsed += dt
-    if (view.seated && view.elapsed >= 0.84 && view.elapsed - dt < 0.84) meow()
-    view.pose(view.elapsed)
+    if (view.greet && view.elapsed >= 0.84) {
+      view.greet = false
+      meow()
+    }
+    const wash = view.washAt == null ? -1 : view.elapsed - view.washAt
+    if (wash >= 3.16) view.washAt = null
+    if (view.washAt == null) view.orbitTime += dt
+    view.pose(view.elapsed, jawOpening(), wash, view.orbitTime)
     time += dt
     const { distance, leap } = moveMouse(dt)
     world.update(time, dt, distance, leap, position, 0)

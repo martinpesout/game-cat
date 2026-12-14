@@ -64,8 +64,8 @@ export function portrait(camera, cat, position, yaw, seated, still) {
   cat.root.position.copy(position)
   cat.root.rotation.y = facing
   cat.root.visible = true
-  return (t) => {
-    const a = angle(still ? 0 : t)
+  return (t, call = 0, wash = -1, orbitTime = t) => {
+    const a = angle(still ? 0 : orbitTime)
     camera.position.set(
       center.x + radius * sin(a),
       center.y + 0.075 + 0.115 * (1 - cos(a - facing)),
@@ -77,7 +77,9 @@ export function portrait(camera, cat, position, yaw, seated, still) {
       t,
       sit,
       MathUtils.clamp(sin(a - facing) * 0.52, -0.48, 0.48),
-      true
+      true,
+      call,
+      wash
     )
   }
 }

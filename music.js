@@ -51,7 +51,7 @@ function animalCalls(context, url, calls) {
   let next = 0,
     current = null
   return {
-    async play() {
+    async play(onStart) {
       if (current) return
       const source = context.createBufferSource()
       current = source
@@ -75,6 +75,7 @@ function animalCalls(context, url, calls) {
         if (current === source) current = null
       }
       source.start(now, offset, duration)
+      onStart?.(now, duration)
     },
     stop() {
       if (current?.buffer) current.stop()

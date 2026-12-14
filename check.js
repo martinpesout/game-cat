@@ -211,3 +211,24 @@ assert.ok(statSync('assets/squeak.mp3').size > 0)
 console.log(
   'Seated and standing orbits, cottage wall clearance and mouse sound passed'
 )
+
+const mouth = catModel.root.getObjectByName('mouth')
+const tongue = catModel.root.getObjectByName('tongue')
+catModel.animate(0, 1, 0, true, 1)
+assert.ok(mouth.visible && tongue.visible)
+const meowLength = tongue.scale.z
+catModel.animate(0, 1, 0, true, 0, 0.67)
+assert.ok(mouth.visible && tongue.scale.z > meowLength)
+for (const wash of [1.7, 2.35, 3.2]) {
+  catModel.animate(0, 1, 0, true, 0, wash)
+  assert.ok(!mouth.visible && !tongue.visible)
+  catModel.root.updateMatrixWorld(true)
+  catModel.root.traverse((node) => {
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite))
+    if (node.morphTargetInfluences)
+      assert.ok(
+        node.morphTargetInfluences.every((value) => value >= 0 && value <= 1)
+      )
+  })
+}
+console.log('Meowing, licking and face washing passed')
