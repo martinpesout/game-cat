@@ -1,3 +1,4 @@
+import { villageGrove } from './grove.js'
 import * as T from 'three'
 import { boxes, trees, random } from './world.js'
 
@@ -105,7 +106,15 @@ export function plantGarden(scene, surface) {
   grass.vertexColors = true
   const twig = folded(true),
     leaf = folded(false)
+  // Four triangles per folded spray keep the outer canopy lightweight.
+  const spray = new T.PlaneGeometry(1, 1, 2, 1)
+  const positions = spray.attributes.position
+  for (const i of [1, 4]) positions.setZ(i, -0.22)
+  spray.computeVertexNormals()
   const types = {
+    bough: [new T.CylinderGeometry(0.65, 1, 1, 6, 1, true), bark],
+    ochre: [spray, surface(0xffedb3, 7, 1, true)],
+    russet: [spray, surface(0xffdda5, 8, 1, true)],
     wood: [woodGeometry(false), bark],
     stem: [new T.CylinderGeometry(0.54, 1, 1, 6, 1, true), bark],
     trunk: [woodGeometry(true), bark],
@@ -120,7 +129,11 @@ export function plantGarden(scene, surface) {
     const base = m.onBeforeCompile,
       cache = m.customProgramCacheKey()
     const blade = key === 'grass'
-    const amplitude = blade ? 0.024 : geo === twig ? 0.049 : 0.013
+    const amplitude = blade
+      ? 0.024
+      : geo === twig || geo === spray
+      ? 0.049
+      : 0.013
     m.customProgramCacheKey = () => cache + '/wind/' + amplitude
     m.onBeforeCompile = (s) => {
       base(s)
@@ -148,12 +161,13 @@ export function plantGarden(scene, surface) {
   const distantGrass = grassGeometry(4)
   const groups = new Map(),
     obj = new T.Object3D()
+  const outer = new Set(['bough', 'ochre', 'russet'])
   function put(key, p, w, h, d, yaw, pitch, roll, tint = 1) {
     obj.position.copy(p)
     obj.rotation.set(pitch, yaw, roll, 'YXZ')
     obj.scale.set(w, h, d)
     obj.updateMatrix()
-    const tile = key === 'grass' ? 5 : 10
+    const tile = outer.has(key) ? 18 : key === 'grass' ? 5 : 10
     const id = [key, Math.floor(p.x / tile), Math.floor(p.z / tile)].join()
     if (!groups.has(id)) groups.set(id, { key, items: [] })
     groups.get(id).items.push([obj.matrix.clone(), tint])
@@ -187,14 +201,14 @@ export function plantGarden(scene, surface) {
     }
     groups.clear()
   }
-  function limb(a, b, radius) {
+  function limb(a, b, radius, kind) {
     const axis = b.clone().sub(a)
     const rotation = new T.Euler().setFromQuaternion(
       new T.Quaternion().setFromUnitVectors(up, axis.clone().normalize()),
       'YXZ',
     )
     put(
-      radius > 0.13 ? 'trunk' : radius < 0.028 ? 'stem' : 'wood',
+      kind ?? (radius > 0.13 ? 'trunk' : radius < 0.028 ? 'stem' : 'wood'),
       a.clone().lerp(b, 0.5),
       radius,
       axis.length() + radius * 0.6,
@@ -329,6 +343,7 @@ export function plantGarden(scene, surface) {
       }
     }
   }
+  villageGrove((a, b, radius) => limb(a, b, radius, 'bough'), put)
   flush()
   return {
     update(t) {

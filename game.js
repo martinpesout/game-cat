@@ -12,7 +12,7 @@ import { kitten } from './kitten.js?rump'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
-import { garden } from './garden.js?story'
+import { garden } from './garden.js?grove'
 import { advance } from './physics.js?story'
 import { route as fullRoute, cottageRoute } from './world.js?story'
 const $ = (s) => document.querySelector(s)

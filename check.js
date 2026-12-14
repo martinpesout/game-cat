@@ -1,4 +1,4 @@
-import { boxes, route } from './world.js'
+import { boxes, route, cottages } from './world.js'
 import { strict as assert } from 'node:assert'
 import { statSync } from 'node:fs'
 assert.equal(statSync('assets/gi.bin').size, 3 * (144 * 240 + 12 * 20 * 18))
@@ -84,6 +84,25 @@ for (let i = 0; i <= 420; i++) {
   assert.ok(chick.root.position.z > 11.2 && chick.root.position.z < 11.7)
 }
 assert.ok(start.distanceTo(chick.root.position) < 1e-6)
+import { villageGrove } from './grove.js'
+{
+  let branches = 0, sprays = 0
+  const roots = villageGrove((a, b) => {
+    assert.ok(b.y > a.y)
+    branches++
+  }, (key, p) => {
+    assert.ok(p.y > 0)
+    sprays++
+  })
+  assert.ok(roots.length > 30 && branches > roots.length * 20)
+  assert.ok(sprays > roots.length * 40 && sprays < 5000)
+  for (const p of roots) {
+    assert.ok(Math.abs(p.x) > 12 || Math.abs(p.z) > 18)
+    for (const [x, z] of cottages)
+      assert.ok(Math.abs(p.x - x) > 6 || Math.abs(p.z - z) > 5)
+  }
+  console.log('Village grove, roof clearance and canopy budget passed')
+}
 const gardenScene = new T.Scene()
 const plants = plantGarden(gardenScene, () => new T.MeshStandardMaterial())
 plants.meadow([[1, 2, 0.14, 0.8, 0.42]])

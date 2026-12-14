@@ -6,7 +6,7 @@ import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?story'
 import { villageMaterials, buildVillage } from './village.js?hay'
 import { butterflies } from './butterflies.js'
-import { plantGarden } from './plants.js?orchard'
+import { plantGarden } from './plants.js?grove'
 import { createChick, createBrood } from './chick.js?story'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
@@ -31,7 +31,7 @@ export async function garden(scene) {
         'm1.jpg',
         'm2.jpg',
         'm3.jpg',
-        'f0.webp',
+        null, // Retain texture slots used by the village and cottage.
         'f2.webp',
         'bark.jpg',
         'spray0.webp',
@@ -44,11 +44,12 @@ export async function garden(scene) {
         'house2.jpg',
         'house3.jpg',
         'oak.jpg',
-      ].map((file) => loadTexture(file))
+      ].map((file) => file && loadTexture(file))
     ),
     fetch('assets/gi.bin').then((res) => res.arrayBuffer()),
   ])
   for (const t of textures) {
+    if (!t) continue
     t.colorSpace = T.SRGBColorSpace
     t.wrapS = t.wrapT = T.RepeatWrapping
     t.anisotropy = 4
@@ -144,7 +145,6 @@ export async function garden(scene) {
     wood: surface(0xb69b77, 2),
     tile: surface(0xeeeeee, 3, 3),
     trunk: surface(0x776451, 2),
-    tree: surface(0xffe6aa, 4, 1, true),
     leaf: surface(0xffd68a, 5, 1, true),
     apple: surface(0xb32c0a),
     pumpkin: surface(0xe46b10),
@@ -169,7 +169,7 @@ export async function garden(scene) {
     for (const { k, items } of groups.values()) {
       const geo =
         village.shapes[k] ??
-        (['tree', 'leaf'].includes(k)
+        (k === 'leaf'
           ? plane
           : ['apple', 'pumpkin'].includes(k)
           ? ball
@@ -203,23 +203,6 @@ export async function garden(scene) {
   other.root.scale.setScalar(0.91)
   scene.add(chick.root, other.root)
   const brood = createBrood([chick, other])
-  // Only the distant village skyline uses whole-tree silhouettes.
-  function tree(x, z, h) {
-    if (z < -14 && z > -26 && x > -12 && x < 4) return
-    // Keep skyline cards behind the neighbour's roof and the open hay door.
-    if (x < -5 && Math.abs(z + 4) < 3 + h / 2 && x + h / 2 > -18)
-      x = -18 - h / 2 - Math.abs(x + 13.6) * 0.5
-    for (let j = 0; j < 3; j++)
-      add('tree', x, h * 0.49, z, h, h, 1, (j * pi) / 3 + r() * 0.17)
-  }
-  for (let i = 0; i < 65; i++) {
-    const a = i * 2.4
-    tree(
-      Math.sin(a) * (11 + r() * 18),
-      Math.cos(a) * (18 + r() * 12),
-      5 + r() * 8
-    )
-  }
   for (let [x, z] of [
     [-2.8, 4.35],
     [3.9, 3.4],

@@ -38,6 +38,6 @@ and tap Skok to jump. There is no timer or failure condition.
   Half-float readback can reduce performance. Standard output is SDR.
 - The cover and two source atlases are original generated images. The m and f
   files are cropped tiles. The garden has modeled grass blades, bark-covered
-  limbs and folded, textured leaf clusters. Distant trees use crossed silhouettes.
+  limbs and folded, textured leaf clusters. Beyond the fences, two belts of branching trees use simpler folded sprays that move with the orchard wind.
 - Open /preview-mouse.html#cat to inspect Mína and the other animals. The mammals and chicks
   share the procedural coat geometry. Their movement runs on the game clock.
