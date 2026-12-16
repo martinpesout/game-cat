@@ -13,6 +13,7 @@ Use F or left click to swipe at apples, wool and leaf piles. You can also jump i
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. M turns toward the current objective.
 After the first catch, follow the peeping, meow with Q near the lost chick and walk with it to the coop.
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
+After the last point, Mína can keep exploring. Pause to resume or choose **Začít příběh znovu** to replay the story. Named profiles remember where Mína last stood in free play.
 Two other chicks still freely explore the garden.
 The soundtrack alternates between two tracks.
 

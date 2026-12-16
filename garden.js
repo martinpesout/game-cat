@@ -1,5 +1,5 @@
 import { playthings } from './playthings.js'
-import { rescue } from './adventure.js'
+import { rescue } from './adventure.js?roam'
 import { firePit } from './fire.js?ember'
 import { pitDistance } from './pit.js?stone'
 import { attic } from './attic.js?hay'

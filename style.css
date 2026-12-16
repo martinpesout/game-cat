@@ -405,3 +405,13 @@ footer svg {
   main { padding-bottom: 0; }
   #playerButton { margin-bottom: 0; height: 38px; }
 }
+
+#replay {
+  width: auto;
+  padding: 0 18px;
+  margin-top: 12px;
+  font: bold 15px Arial;
+}
+@media (max-height: 480px) {
+  #replay { display: inline-flex; font-size: 14px; padding: 0 12px; }
+}

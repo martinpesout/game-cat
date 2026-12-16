@@ -1,5 +1,5 @@
 import { profileMenu, total } from './profiles.js?guest'
-import { mouseMind } from './adventure.js'
+import { mouseMind } from './adventure.js?roam'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
   soundtrack,
@@ -13,7 +13,7 @@ import { kitten } from './kitten.js?rump'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js'
-import { garden } from './garden.js?grove'
+import { garden } from './garden.js?roam'
 import { advance } from './physics.js?story'
 import { route, cottageRoute } from './world.js?story'
 const $ = (s) => document.querySelector(s)
@@ -40,7 +40,7 @@ let paws,
   engine,
   world,
   running = false,
-  finished = false,
+  celebrationUntil = 0,
   index = 0,
   yaw = 0,
   pitch = 0,
@@ -80,7 +80,9 @@ function destinationPoint() {
 function task() {
   if (upstairs || climb) return
   const q = world.rescue
-  $('#task').textContent = q.active
+  $('#task').textContent = completed()
+    ? '✓ Vše splněno'
+    : q.active
     ? q.called
       ? 'Doprovoď kuřátko'
       : 'Najdi kuřátko'
@@ -98,7 +100,8 @@ function task() {
     : 'Najít myšku'
 }
 function goal() {
-  mind.reset(world.rescue.active ? route[0] : route[index], world.toys.piles)
+  const stop = completed() ? route.at(-1) : route[index]
+  mind.reset(world.rescue.active ? route[0] : stop, world.toys.piles)
   wasPeeking = false
   task()
 }
@@ -139,21 +142,20 @@ const { book, refresh } = profileMenu(showPlayer)
 let loadedPlayer,
   safePose,
   saveAt = 0
-function pendingSave() {
-  const s = book.current.save
-  return s && s.index < route.length ? s : null
+function completed() {
+  return index === route.length
 }
 function showPlayer() {
-  const pending =
-    pendingSave() || (world && !finished && loadedPlayer === book.current)
-  $('main p').innerHTML = pending
+  const active = world && loadedPlayer === book.current
+  const saved = book.current.save
+  const done = active ? completed() : saved?.index === route.length
+  $('#replay').hidden = !done
+  $('main p').innerHTML = done
+    ? 'Všechny úkoly jsou splněné!<br>S Mínou se můžeš dál toulat.'
+    : active || saved
     ? 'Mína na tebe čeká.<br>Pokračuj tam, kde jste skončily.'
     : welcome
-  $('#play span').textContent = pending
-    ? 'Pokračovat'
-    : book.current.save
-    ? 'Hrát znovu'
-    : 'Začít hrát'
+  $('#play span').textContent = active || saved ? 'Pokračovat' : 'Začít hrát'
 }
 showPlayer()
 
@@ -224,11 +226,10 @@ function reset(saved) {
     saved || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
   mina.root.position.copy(position)
   mina.root.rotation.y = yaw + Math.PI
-  finished = false
+  celebrationUntil = 0
 }
-function stop(won = false) {
+function stop() {
   if (!running) return
-  won = won || index === route.length
   saveProgress()
   refresh()
   running = false
@@ -241,23 +242,18 @@ function stop(won = false) {
   music.pause()
   keys.clear()
   drag = null
-  finished = won
   document.exitPointerLock?.()
   menu.hidden = false
   controls.hidden = hud.hidden = pause.hidden = true
-  $('p').innerHTML = won
-    ? 'Našly jste babiččino klubíčko! Máš ' +
-      points +
-      ' bodů.' +
-      '<br>Teď se můžete ohřát u kamen.'
-    : 'Mína si na chvíli odpočine.<br>Myška na tebe počká.'
-  $('#play span').textContent = won ? 'Hrát znovu' : 'Pokračovat'
+  showPlayer()
 }
-play.onclick = start
-async function start() {
+play.onclick = () => start(false)
+$('#replay').onclick = () => start(true)
+async function start(replay) {
   if (play.disabled) return
-  const saved = pendingSave()
-  const fresh = !world || finished || loadedPlayer !== book.current
+  const saved = replay ? null : book.current.save
+  const fresh = !world || replay || loadedPlayer !== book.current
+  $('#replay').disabled = true
   $('#playerButton').disabled = true
   play.disabled = true
   try {
@@ -310,6 +306,7 @@ async function start() {
       'Zahradu se nepodařilo načíst. Zkus prohlížeč s WebGL 2.'
   } finally {
     play.disabled = false
+    $('#replay').disabled = false
     $('#playerButton').disabled = false
   }
 }
@@ -555,13 +552,7 @@ function setSneak(value) {
   $('#stealth').setAttribute('aria-pressed', String(value))
 }
 function swat() {
-  if (
-    !running ||
-    climb ||
-    (catchTime !== null && index < route.length) ||
-    time < nextSwipe
-  )
-    return
+  if (!running || climb || catchTime !== null || time < nextSwipe) return
   leavePortrait()
   idle = 0
   if (
@@ -777,16 +768,15 @@ function playStory(dt, speed) {
     swipe = null
     if (item && !item.opened && item.p.distanceTo(position) <= 1.3) {
       toys.strike(item, position, angle)
-      if (index === route.length && item.yarn) catchTime = time
       if (item.leaves) rustle()
-      if (item.yarn && mind.mode === 'yarn' && index < route.length) {
+      if (item.yarn && mind.mode === 'yarn' && !completed()) {
         reward()
         index++
-        catchTime = time
+        celebrationUntil = time + 4.5
       }
     }
   }
-  if (rescue.active || index >= route.length || upstairs || climb || via) return
+  if (rescue.active || completed() || upstairs || climb || via) return
   if (catchTime === null) {
     mind.react(mouse.position, position, speed, dt)
     if (mind.hidden && mind.peek && !wasPeeking && !muted) squeak.play()
@@ -829,10 +819,10 @@ function storyHint() {
       ? 'Kuřátko čeká. Vrať se k němu.'
       : 'Jdi s kuřátkem ke kurníku. Pomalu, ať se nelekne.'
   }
-  if (mind.mode === 'yarn')
-    return index === route.length
-      ? 'Klubíčko je na světě!'
-      : 'Strč tlapkou do červeného klubíčka · ' + paw
+  if (time < celebrationUntil)
+    return 'Vše splněno! Teď se můžeš s Mínou toulat, kam chceš.'
+  if (mind.mode === 'yarn' && !completed())
+    return 'Strč tlapkou do červeného klubíčka · ' + paw
   if (mind.hidden)
     return position.distanceTo(mind.anchor) > 1.06
       ? 'Kde se hýbe listí? Zastav se a počkej, až myška vykoukne.'
@@ -938,10 +928,6 @@ function frame(now) {
     (time >= saveAt || index !== previousIndex || points !== previousPoints)
   )
     saveProgress()
-  if (index === route.length && time - catchTime > 1.8) {
-    stop(true)
-    return
-  }
   const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, speed)
   engine.render(distance > 0 || catchTime !== null)
@@ -972,7 +958,9 @@ function frame(now) {
     (z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1
   )
   hint.hidden =
-    !barrier && time > 10 && (!edge || matchMedia('(pointer:coarse)').matches)
+    !barrier &&
+    (completed() ||
+      (time > 10 && (!edge || matchMedia('(pointer:coarse)').matches)))
   hint.textContent = barrier
     ? 'Přeskoč trám!  ·  ' +
       (matchMedia('(pointer:coarse)').matches ? 'Skok' : 'Mezerník')
@@ -981,7 +969,7 @@ function frame(now) {
     : edge
     ? 'Stiskni M a otoč se za myškou.'
     : 'Rozhlížej se myší a klávesou W běž za myškou.'
-  if (!barrier && aim.z < -14) {
+  if (!completed() && !barrier && aim.z < -14) {
     const chapter = index - (route.length - cottageRoute.length)
     const clues = [
       'Babička ztratila klubíčko. Myška zná cestu!',
@@ -1000,7 +988,7 @@ function frame(now) {
         : clues[chapter] ?? ''
   }
   const nearby = floor && catchTime === null && atLadder(position)
-  target.hidden = !!climb || nearby
+  target.hidden = !!climb || !!nearby || (completed() && !upstairs)
   $('#jumpKey').textContent = nearby
     ? upstairs
       ? 'Sestoupit'
@@ -1041,16 +1029,19 @@ function frame(now) {
   }
   if (!climb && !upstairs) {
     task()
-    if (!barrier && (!nearby || mind.mode === 'yarn')) {
+    if (
+      !barrier &&
+      (!nearby ||
+        (mind.mode === 'yarn' && !completed()) ||
+        time < celebrationUntil)
+    ) {
       const text = storyHint()
       if (text) {
         hint.hidden = false
         hint.textContent = text
-        target.hidden = !!(
-          mind.hidden &&
-          !edge &&
-          destination.distanceTo(position) < 3.2
-        )
+        target.hidden =
+          completed() ||
+          !!(mind.hidden && !edge && destination.distanceTo(position) < 3.2)
       }
     }
   }
