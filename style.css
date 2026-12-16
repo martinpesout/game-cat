@@ -112,6 +112,17 @@ nav {
   right: 3.5vw;
   gap: 12px;
 }
+main[hidden] ~ nav {
+  display: none;
+}
+@media (pointer: coarse) {
+  main[hidden] ~ nav {
+    display: flex;
+  }
+  main[hidden] ~ nav button:not(#pause) {
+    display: none;
+  }
+}
 nav svg,
 footer svg {
   fill: none;
