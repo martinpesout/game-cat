@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?menu" />
+  <link rel="stylesheet" href="style.css?players" />
   <script type="importmap">
     {
       "imports": {
@@ -83,6 +83,11 @@
         </div>
         <h1>Mína<i>na zahradě</i></h1>
         <p>Pomoz kuřátku domů a vydej se za myškou<br />pro babiččino klubíčko.</p>
+        <button id="playerButton" aria-haspopup="dialog" title="Vybrat nebo přidat profil">
+          <svg aria-hidden="true"><use href="#paw" /></svg>
+          <span id="playerLabel">Host · Bez ukládání</span><span class="changePlayer">Profily ▾</span>
+        </button>
+        <div id="saveWarning" role="alert" hidden>Ukládání v prohlížeči není dostupné.</div>
         <button id="play">
           <svg viewBox="0 0 20 20">
             <path
@@ -91,7 +96,6 @@
             /></svg
           ><span>Začít hrát</span>
         </button>
-        <button id="home">Začít u chaloupky</button>
       </section>
       <footer>
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Pohyb</div>
@@ -107,6 +111,18 @@
         <div><kbd>Mezerník</kbd>Skok</div>
       </footer>
     </main>
+    <dialog id="profiles" aria-labelledby="profileHeading">
+      <button id="closeProfiles" aria-label="Zavřít">×</button>
+      <h2 id="profileHeading">Kdo hraje?</h2>
+      <div id="playerList"></div>
+      <form id="playerForm">
+        <label for="playerName">Přezdívka</label>
+        <div><input id="playerName" maxlength="20" required autocomplete="off" placeholder="Třeba Beruška" />
+        <button id="saveName">Přidat</button></div>
+      </form>
+      <button id="rename">Přejmenovat můj profil</button>
+      <small>Host hraje bez ukládání. U profilů se postup ukládá jen v tomto prohlížeči. Po smazání dat webu se profily ztratí.</small>
+    </dialog>
     <nav>
       <button id="sound" aria-label="Vypnout zvuk">
         <svg viewBox="0 0 24 24">
@@ -126,6 +142,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?grove"></script>
+    <script type="module" src="game.js?guest"></script>
   </body>
 </html>

@@ -276,14 +276,7 @@ footer svg {
   font-weight: bold;
   top: 8px;
 }
-#home {
-  font: bold 15px Arial;
-  width: auto;
-  padding: 0 1.4em;
-  margin-top: 12px;
-}
 @media (max-height: 480px) {
-  #home,
   #play {
     display: inline-flex;
     font-size: 14px;
@@ -349,3 +342,66 @@ footer svg {
   padding: 0;
 }
 #stealth[aria-pressed="true"] { background: #87532b; color: white; }
+
+#playerButton {
+  width: fit-content;
+  max-width: 84vw;
+  padding: 0 15px;
+  margin: 0 0 14px;
+  gap: 10px;
+  font: bold 14px Arial;
+  background: #231909bd;
+}
+#playerButton svg { color: #ffce75; flex: none; }
+#playerLabel { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.changePlayer { white-space: nowrap; color: #ffd88c; }
+#saveWarning { background: #382110; padding: 6px; }
+#profiles {
+  position: fixed;
+  width: min(420px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  color: #fff7e6;
+  background: linear-gradient(145deg, #49311e, #241a13);
+  border: 1px solid #ffdc9966;
+  border-radius: 24px;
+  padding: 24px;
+}
+#profiles::backdrop { background: #170f08a8; backdrop-filter: blur(5px); }
+#profiles h2 { font: 34px Georgia, serif; margin: 0 0 20px; }
+#closeProfiles { position: absolute; top: 16px; right: 16px; font-size: 24px; }
+#playerList { display: grid; gap: 8px; }
+#playerList button {
+  width: 100%;
+  justify-content: space-between;
+  height: auto;
+  min-height: 54px;
+  text-align: left;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#playerList strong { font-size: 16px; }
+#playerList span { color: #ffe2ae; text-align: right; }
+#playerList [aria-pressed=true] { border-color: #ffcf74; background: #815525; }
+#playerForm { margin-top: 20px; }
+#playerForm div { display: flex; gap: 8px; margin-top: 7px; }
+#playerName {
+  flex: 1; min-width: 0; border: 0; border-radius: 12px;
+  padding: 0 12px; background: #fff7e6; font-size: 16px; user-select: text;
+}
+#saveName { width: auto; padding: 0 18px; font-weight: bold; color: #32200e; background: #ffce75; }
+#rename { background: none; border: none; width: auto; padding: 0; color: #ffcf74; text-decoration: underline; }
+#profiles small { display: block; color: #eadcc7; line-height: 1.4; }
+@media (max-height: 730px) {
+  footer { display: none; }
+  main p { margin-bottom: 12px; }
+  main h1 { margin: 1.5vh 0; font-size: min(15vw, 14vh); }
+}
+@media (max-height: 460px) {
+  main .label { display: none; }
+  main { padding-bottom: 0; }
+  #playerButton { margin-bottom: 0; height: 38px; }
+}

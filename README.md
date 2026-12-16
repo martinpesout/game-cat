@@ -6,12 +6,14 @@ Run `npm ci` and `npm start` with Node.js and Python 3 installed. Open
 http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
 The game serves local assets and Three.js r185. No external runtime services.
 
+The game opens as **Host** (guest) every time. Guest progress lasts only until the page closes, reloads or another player starts. Choose **Profily** on the title or pause screen to add a nickname, rename the current player or switch players. Each profile saves one adventure in this browser on this device. The last grounded position, view, route, score and chick escort are saved automatically. Movable objects and the mouse's evasive movements reset when loading a save. Clearing site data removes all profiles.
+
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
 Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. M turns toward the current objective.
 After the first catch, follow the peeping, meow with Q near the lost chick and walk with it to the coop.
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
-"Začít u chaloupky" starts the four-point cottage chapter. Two other chicks still freely explore the garden.
+Two other chicks still freely explore the garden.
 The soundtrack alternates between two tracks.
 
 Both attics are optional detours. Find the outdoor ladder against the green-shuttered gable on the left between the second and third hedges. In the cottage, turn left beyond the door and approach the ladder by the stove.

@@ -66,10 +66,19 @@ export function rescue(scene, add) {
     phase = flight = wait = 0
   }
   reset()
-  function start() {
+  function start(saved) {
     state.active = true
     root.visible = true
     root.rotation.y = 0.6
+    if (saved) {
+      state.called = saved.called
+      p.set(saved.x, 0.01, saved.z)
+    }
+  }
+  function complete() {
+    state.active = false
+    root.visible = true
+    p.copy(home)
   }
   function call(cat) {
     if (state.active && p.distanceTo(cat) < 1.9 && !state.scared)
@@ -116,7 +125,7 @@ export function rescue(scene, add) {
     }
     return false
   }
-  return Object.assign(state, { start, reset, call, update })
+  return Object.assign(state, { start, reset, call, update, complete })
 }
 
 // Pick an escape line rather than a fixed side. Check its full length so

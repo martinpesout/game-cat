@@ -86,14 +86,18 @@ for (let i = 0; i <= 420; i++) {
 assert.ok(start.distanceTo(chick.root.position) < 1e-6)
 import { villageGrove } from './grove.js'
 {
-  let branches = 0, sprays = 0
-  const roots = villageGrove((a, b) => {
-    assert.ok(b.y > a.y)
-    branches++
-  }, (key, p) => {
-    assert.ok(p.y > 0)
-    sprays++
-  })
+  let branches = 0,
+    sprays = 0
+  const roots = villageGrove(
+    (a, b) => {
+      assert.ok(b.y > a.y)
+      branches++
+    },
+    (key, p) => {
+      assert.ok(p.y > 0)
+      sprays++
+    }
+  )
   assert.ok(roots.length > 30 && branches > roots.length * 20)
   assert.ok(sprays > roots.length * 40 && sprays < 5000)
   for (const p of roots) {
@@ -435,4 +439,86 @@ import { cottageRoute } from './world.js'
   toys.reset()
   assert.ok(wool.p.equals(wool.origin) && toys.piles.every((p) => !p.opened))
   console.log('Rescue, hiding, stealth, escape, wool bounce and restart passed')
+}
+
+import { profiles, progress } from './profiles.js'
+{
+  const data = new Map()
+  const storage = () => ({
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  })
+  const load = () =>
+    profiles(storage, () => assert.fail('Unexpected storage failure'))
+  const first = load()
+  assert.ok(first.current.guest)
+  assert.ok(!first.name('Host'))
+  const rescueSave = {
+    index: 1,
+    points: 1,
+    pose: [-2, 0, 11, 0.42, -0.08],
+    chick: { called: true, x: -2.3, z: 11.2 },
+  }
+  first.save(rescueSave)
+  assert.equal(first.current.save, undefined)
+  assert.equal(data.size, 0)
+  assert.ok(first.name('Bára'))
+  assert.ok(first.name('Beruška', true))
+  first.save(rescueSave)
+  assert.ok(!first.name(' beruška '))
+  assert.ok(first.name('Veverka'))
+  assert.equal(first.current.save, undefined)
+  first.save({
+    index: 2,
+    points: 0,
+    pose: [-6, 3.14, -17.56, 0, 0],
+  })
+  const second = load()
+  assert.ok(second.current.guest)
+  const before = [...data.values()]
+  second.save(rescueSave)
+  assert.deepEqual([...data.values()], before)
+  assert.ok(!before[0].includes('Host'))
+  second.select(2)
+  assert.equal(second.current.name, 'Veverka')
+  assert.match(progress(second.current), /Půda/)
+  second.select(1)
+  assert.deepEqual(second.current.save, rescueSave)
+  assert.match(progress(second.current), /kurníku/)
+  const q = rescue(new T.Scene(), () => {})
+  q.start(second.current.save.chick)
+  assert.ok(q.active && q.called && q.p.x === -2.3)
+  q.complete()
+  assert.ok(!q.active && q.p.equals(q.home))
+  second.save({
+    index: route.length,
+    points: 13,
+    pose: [-6, 0, -19, 0, 0],
+  })
+  assert.ok(load().players[1].won)
+  assert.match(progress(load().players[1]), /Dohráno/)
+  let conflict = false
+  const older = profiles(storage, () => {
+    conflict = true
+  })
+  older.select(1)
+  second.select(2)
+  second.name('Veveruška', true)
+  older.save(rescueSave)
+  assert.ok(
+    conflict && load().players[1].won && load().players[2].name === 'Veveruška'
+  )
+  let warning = false
+  const temporary = profiles(
+    () => {
+      throw Error('Storage disabled')
+    },
+    () => {
+      warning = true
+    }
+  )
+  assert.ok(warning && temporary.name('Mína'))
+  console.log(
+    'Guest without writes, separate profiles, reload, chick, attic, completion and storage fallback passed'
+  )
 }

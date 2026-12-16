@@ -1,5 +1,6 @@
+import { profileMenu, total } from './profiles.js?guest'
 import { mouseMind } from './adventure.js'
-import { gardenLoft, atLadder, climbPose } from './loft.js?hay'
+import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
   soundtrack,
   kittenVoice,
@@ -14,7 +15,7 @@ import * as T from 'three'
 import { renderer } from './render.js'
 import { garden } from './garden.js?grove'
 import { advance } from './physics.js?story'
-import { route as fullRoute, cottageRoute } from './world.js?story'
+import { route, cottageRoute } from './world.js?story'
 const $ = (s) => document.querySelector(s)
 const music = soundtrack($('#music'), $('#loftMusic'))
 const menu = $('main'),
@@ -29,11 +30,10 @@ const keys = new Set(),
   position = new T.Vector3(),
   mind = mouseMind(),
   aim = mind.target
-let points, total, sneak, crouch, swipe, nextSwipe, via, wasPeeking
+let points, sneak, crouch, swipe, nextSwipe, via, wasPeeking
 let climb = null,
   upstairs = null
-let route = fullRoute,
-  paws,
+let paws,
   mina,
   intro = 0,
   catchTime = null,
@@ -98,13 +98,12 @@ function task() {
     : 'Najít myšku'
 }
 function goal() {
-  mind.reset(route[index], world.toys.piles)
+  mind.reset(world.rescue.active ? route[0] : route[index], world.toys.piles)
   wasPeeking = false
   task()
 }
 function score() {
-  $('#points').textContent =
-    points + ' / ' + total + ' ' + (total === 4 ? 'body' : 'bodů')
+  $('#points').textContent = points + ' / ' + total + ' bodů'
 }
 function reward(mouse = false) {
   points++
@@ -135,37 +134,103 @@ function reward(mouse = false) {
     osc.stop(start + 0.48)
   })
 }
-function reset() {
+const welcome = $('main p').innerHTML
+const { book, refresh } = profileMenu(showPlayer)
+let loadedPlayer,
+  safePose,
+  saveAt = 0
+function pendingSave() {
+  const s = book.current.save
+  return s && s.index < route.length ? s : null
+}
+function showPlayer() {
+  const pending =
+    pendingSave() || (world && !finished && loadedPlayer === book.current)
+  $('main p').innerHTML = pending
+    ? 'Mína na tebe čeká.<br>Pokračuj tam, kde jste skončily.'
+    : welcome
+  $('#play span').textContent = pending
+    ? 'Pokračovat'
+    : book.current.save
+    ? 'Hrát znovu'
+    : 'Začít hrát'
+}
+showPlayer()
+
+function rememberPose() {
+  if (!floor || climb || intro > 0) return
+  safePose[0] = position.x
+  safePose[1] = position.y
+  safePose[2] = position.z
+  safePose[3] = yaw
+  safePose[4] = pitch
+}
+function saveProgress() {
+  if (!running || book.current.guest || loadedPlayer !== book.current) return
+  const q = world.rescue
+  book.save({
+    index,
+    points,
+    pose: safePose.slice(),
+    chick: q.active ? { called: q.called, x: q.p.x, z: q.p.z } : null,
+  })
+  saveAt = time + 2
+}
+addEventListener('pagehide', saveProgress)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveProgress()
+})
+function updateLoftTask() {
+  if (!upstairs) return task()
+  $('#task').textContent = upstairs.outside
+    ? 'Sousedova půda'
+    : 'Prozkoumej půdu'
+  $('#findKey').textContent = 'Najít žebřík'
+}
+function reset(saved) {
   climb = null
   upstairs = null
-  music.blend(0)
   velocity.setScalar(0)
-  const short = route === cottageRoute
-  if (short) position.set(-4.95, 0, -11.54)
-  else position.set(-1.85, 0, 13.55)
+  position.set(-1.85, 0, 13.55)
   index = time = step = vy = points = crouch = nextSwipe = 0
-  total = route.filter((stop) => stop[2] !== 'pass').length + Number(!short)
-  score()
   setSneak(false)
   swipe = via = null
   world.rescue.reset()
   world.toys.reset()
   world.mouse.visible = true
   floor = true
-  yaw = short ? 0 : -0.48
+  yaw = -0.48
   pitch = -0.095
+  idle = land = 0
+  if (saved) {
+    index = saved.index
+    points = saved.points
+    position.fromArray(saved.pose)
+    yaw = saved.pose[3]
+    pitch = saved.pose[4]
+    upstairs = loftAt(position) ?? null
+    if (saved.chick) world.rescue.start(saved.chick)
+    else if (index >= 1) world.rescue.complete()
+  }
+  safePose = [position.x, position.y, position.z, yaw, pitch]
+  music.blend(upstairs ? 1 : 0)
+  score()
   goal()
+  if (upstairs) updateLoftTask()
   world.mouse.position.copy(aim)
   catchTime = null
   world.resetBrood()
   intro =
-    short || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
+    saved || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4.2
   mina.root.position.copy(position)
   mina.root.rotation.y = yaw + Math.PI
   finished = false
 }
 function stop(won = false) {
   if (!running) return
+  won = won || index === route.length
+  saveProgress()
+  refresh()
   running = false
   callStart = -1
   voice?.stop()
@@ -179,23 +244,21 @@ function stop(won = false) {
   finished = won
   document.exitPointerLock?.()
   menu.hidden = false
-  $('#home').hidden = !won
   controls.hidden = hud.hidden = pause.hidden = true
   $('p').innerHTML = won
     ? 'Našly jste babiččino klubíčko! Máš ' +
       points +
-      (points === 4 ? ' body.' : ' bodů.') +
+      ' bodů.' +
       '<br>Teď se můžete ohřát u kamen.'
     : 'Mína si na chvíli odpočine.<br>Myška na tebe počká.'
   $('#play span').textContent = won ? 'Hrát znovu' : 'Pokračovat'
 }
-$('#home').onclick = () => start(true)
-play.onclick = () => start(false)
-async function start(short) {
+play.onclick = start
+async function start() {
   if (play.disabled) return
-  const fresh = !world || finished
-  if (fresh) route = short ? cottageRoute : fullRoute
-  $('#home').disabled = true
+  const saved = pendingSave()
+  const fresh = !world || finished || loadedPlayer !== book.current
+  $('#playerButton').disabled = true
   play.disabled = true
   try {
     audio ??= new AudioContext()
@@ -204,7 +267,10 @@ async function start(short) {
     squeak ??= mouseVoice(audio)
     boards ??= floorboards(audio)
     ambience ??= gardenSounds(audio)
-    if (finished) music.restart()
+    if (fresh) {
+      music.restart()
+      music.blend(saved && saved.pose[1] >= 3 ? 1 : 0)
+    }
     if (!muted) {
       music.play()
       ambience.play(
@@ -223,13 +289,15 @@ async function start(short) {
       paws = attachPaws(engine.camera)
       mina = kitten()
       engine.scene.add(mina.root)
-      reset()
-    } else if (finished) reset()
+    }
+    if (fresh) reset(saved)
+    loadedPlayer = book.current
     menu.hidden = true
     hud.hidden = pause.hidden = false
     running = true
+    saveProgress()
     last = performance.now()
-    if (fresh) meow()
+    if (fresh && !saved) meow()
     else tone(520)
     requestAnimationFrame(frame)
   } catch (e) {
@@ -241,8 +309,8 @@ async function start(short) {
     $('p').textContent =
       'Zahradu se nepodařilo načíst. Zkus prohlížeč s WebGL 2.'
   } finally {
-    $('#home').disabled = false
     play.disabled = false
+    $('#playerButton').disabled = false
   }
 }
 $('#sound').onclick = (e) => {
@@ -275,7 +343,9 @@ let callStart = -1,
   callDuration = 0.53
 function meow() {
   if (!running || view?.washAt != null) return
+  const called = world.rescue.called
   world.rescue.call(position)
+  if (world.rescue.called !== called) saveProgress()
   if (muted) callStart = audio.currentTime
   else
     voice.play((start, duration) => {
@@ -367,6 +437,7 @@ function jump() {
   }
 }
 onkeydown = (e) => {
+  if ($('#profiles').open) return
   if (!running) {
     if (e.code === 'Enter' && document.activeElement === document.body)
       play.click()
@@ -599,14 +670,7 @@ function climbStep(dt) {
     upstairs = upstairs ? null : climb.room
     climb = null
     floor = true
-    $('#task').textContent = upstairs
-      ? upstairs.outside
-        ? 'Sousedova půda'
-        : 'Prozkoumej půdu'
-      : aim.z < -14
-      ? 'Najdi klubíčko'
-      : 'Chyť myšku'
-    $('#findKey').textContent = upstairs ? 'Najít žebřík' : 'Najít myšku'
+    updateLoftTask()
   }
 }
 function move(dt) {
@@ -747,7 +811,7 @@ function playStory(dt, speed) {
     index++
     catchTime = null
     if (mind.detour) via = mind.anchor.clone()
-    if (index === 1 && route === fullRoute) rescue.start()
+    if (index === 1) rescue.start()
     else goal()
   }
 }
@@ -865,7 +929,15 @@ function frame(now) {
   )
   camera.updateMatrixWorld()
   paws.update(dt, speed, !floor && !climb, pitch)
+  const previousIndex = index,
+    previousPoints = points
   playStory(dt, speed)
+  rememberPose()
+  if (
+    !book.current.guest &&
+    (time >= saveAt || index !== previousIndex || points !== previousPoints)
+  )
+    saveProgress()
   if (index === route.length && time - catchTime > 1.8) {
     stop(true)
     return
@@ -939,7 +1011,7 @@ function frame(now) {
     position.z < -17 &&
     position.x < -4.3 &&
     position.z > -19.4 &&
-    points === total - cottageRoute.length + 2
+    index === route.length - cottageRoute.length + 2
   const byGardenLadder = !upstairs && position.distanceTo(gardenLoft.foot) < 4.3
   if (climb || nearby || upstairs || byEntrance || byGardenLadder) {
     hint.hidden = false
