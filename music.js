@@ -3,9 +3,12 @@ export function soundtrack(player, loft) {
   const sources = [player.src, 'assets/chase-2.mp3']
   let track = 0,
     active = false
-  let mix = 0
-  player.volume = 0.24
-  loft.volume = 0
+  let mix = 0, level = 1
+  function volume() {
+    player.volume = 0.24 * (1 - mix) * level
+    loft.volume = 0.29 * mix * level
+  }
+  volume()
   function start(track) {
     track.play().catch((error) => {
       if (error.name !== 'AbortError')
@@ -24,13 +27,16 @@ export function soundtrack(player, loft) {
   }
   return {
     play,
+    duck(speaking) {
+      level = speaking ? 0.28 : 1
+      volume()
+    },
     blend(value) {
       if (value === mix) return
       if (active && mix === 0) start(loft)
       if (active && mix === 1) start(player)
       mix = value
-      player.volume = 0.24 * (1 - mix)
-      loft.volume = 0.29 * mix
+      volume()
       if (mix === 1) player.pause()
       if (mix === 0) loft.pause()
     },

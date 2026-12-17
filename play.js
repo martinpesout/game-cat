@@ -211,6 +211,9 @@ export function furnishings(scene, add, mats, mill) {
     },
   }
 }
+export function puddleIndex(p) {
+  return puddles.indexOf(waterAt(p))
+}
 function waterAt(p) {
   return puddles.find(
     (pool) =>

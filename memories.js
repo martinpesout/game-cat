@@ -1,0 +1,87 @@
+import { route } from './world.js?story'
+import { rescued, total } from './profiles.js?meadow'
+import { cartons, puddles } from './country.js'
+
+export const badges = [
+  ['apple', 'Červené jablíčko', 'Pošťouchni tlapkou jablíčko v zahradě.'],
+  [
+    'yarn',
+    'Klubíčko na útěku',
+    'Najdi v chaloupce klubíčko a rozkutálej ho tlapkou.',
+  ],
+  [
+    'pile',
+    'Podzimní rošťanda',
+    'Rozhrábni všechny hromádky listí. Můžeš do nich i skočit.',
+    route.filter((s) => s[2] === 'leaves').length,
+  ],
+  [
+    'puddle',
+    'Mokré tlapky',
+    'Skoč do každé kaluže. Zkus i cestu za vesnicí.',
+    puddles.length,
+  ],
+  [
+    'box',
+    'Královna krabic',
+    'Schovej se ve všech krabicích. Hledej i na půdách.',
+    cartons.length,
+  ],
+  [
+    'bell',
+    'Malá zvonice',
+    'Přejdi potok a zatáhni tlapkou za provaz ve zvoničce.',
+  ],
+  ['milk', 'Mléčný knírek', 'U pelíšku najdi misku s mlíčkem a napij se z ní.'],
+  [
+    'bed',
+    'Sladké sny',
+    'Zalez do pelíšku v chaloupce a chvilku tam odpočívej.',
+  ],
+  [
+    'loft',
+    'Půdní průzkumnice',
+    'Vyšplhej po žebříku na obě půdy. Jeden žebřík najdeš venku.',
+    2,
+  ],
+]
+export function stories(save) {
+  const n = save?.index ?? 0
+  const catches = route.slice(0, n).filter((s) => s[2] !== 'pass').length
+  const chick = rescued(save) ? 2 : save?.chick?.called ? 1 : 0
+  const mode = route[n]?.[2]
+  return [
+    [
+      'Myší honěná',
+      catches,
+      total - 1,
+      !mode
+        ? 'mouseHome'
+        : mode === 'leaves'
+        ? 'leaves'
+        : mode === 'shy'
+        ? 'sneak'
+        : mode === 'pass'
+        ? 'follow'
+        : 'mouse',
+    ],
+    ['Ztracené kuřátko', chick, 2, ['chick', 'escort', 'chickHome'][chick]],
+  ]
+}
+// A location counts only once, even after replaying a story.
+export function collect(player, id, location = 0) {
+  const badge = badges.find((b) => b[0] === id)
+  if (!badge) return
+  const goal = badge[3] ?? 1
+  if (!Number.isInteger(location) || location < 0 || location >= goal) return
+  const album = (player.album ??= {})
+  const bit = 1 << location
+  if (album[id] & bit) return
+  album[id] = album[id] | bit
+  return badge
+}
+export function count(player, [id, , , goal = 1]) {
+  let n = 0
+  for (let i = 0; i < goal; i++) if (player.album?.[id] & (1 << i)) n++
+  return n
+}

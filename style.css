@@ -473,3 +473,72 @@ footer svg {
   top: 100%;
   transform: translateY(calc(var(--closed) * -60%)) scaleY(-1);
 }
+
+/* Míniny vzpomínky */
+#openAlbum {width:auto;gap:9px;padding:0 16px;font:bold 15px Georgia,serif}
+#openGuide {font-size:20px}
+#touchAlbum {display:none;pointer-events:auto;position:absolute;right:calc(3.5vw + 55px);top:4vh;font-size:21px}
+@media (pointer:coarse){#touchAlbum{display:flex}}
+#newBadge {position:absolute;top:14vh;left:3vw;background:#38210ded;color:#ffdc91;border:1px solid #efb85d;padding:10px 18px;border-radius:20px}
+#target.glowing svg {filter:drop-shadow(0 0 5px #ffcf52) drop-shadow(0 0 12px #f7a324)}
+@media(prefers-reduced-motion:no-preference){
+  #target.glowing svg {animation:floatPaw 2.4s ease-in-out infinite}
+  @keyframes floatPaw {50%{transform:translateY(-5px)}}
+}
+#album {color:#482914;background:#67331c;border:2px solid #a3693a;border-radius:18px;padding:8px;width:min(940px,96vw);max-width:96vw;max-height:95dvh;box-shadow:0 18px 70px #170e09b0;font:17px/1.35 Georgia,serif;touch-action:pan-y;overscroll-behavior:contain}
+#album::backdrop {background:#140e08ad;backdrop-filter:blur(5px)}
+.binding {border-radius:11px;background:linear-gradient(105deg,#7c4429,#4a2217);padding:0 5px 5px}
+#album header,.chapters,.actions {display:flex;align-items:center;gap:12px;justify-content:center}
+#album header {padding:8px 14px 14px;color:#ffe9ba}
+#album h2 {font:italic bold clamp(20px,3vw,32px) Georgia,serif;margin:0}
+#owner {margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#album button {font:bold 15px Georgia,serif;height:auto;min-height:40px;width:auto;padding:7px 15px;gap:6px;color:#623816;background:#f5deb1;border:1px solid #bf904c;backdrop-filter:none}
+#album button:hover {background:#ffe5a0}
+#album button:focus-visible {outline:3px solid #418aa3;outline-offset:1px}
+#album #closeAlbum {background:transparent;color:#ffecca;flex-shrink:0}
+#album .chapters button {border-radius:10px 10px 0 0;border:none;color:#fff4d9;background:#93452a}
+#album .chapters button:nth-child(2){background:#566442}
+#album .chapters button:nth-child(3){background:#395c63}
+#album .chapters [aria-pressed=true]{color:#522f1a!important;background:#fff2cf!important}
+.spread {display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden}
+#album article {min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:clamp(12px,2.4vh,24px) 6%;background:linear-gradient(90deg,#c9944925,transparent 9%,transparent 87%,#85521944 99%,#61331188),radial-gradient(ellipse,#fffbee,#fff2d6 76%,#f2dfaf)}
+#album article+article {background:linear-gradient(90deg,#63371085,#85521930 3%,transparent 14%,transparent 93%,#d697422f),radial-gradient(ellipse,#fffbee,#fff2d6 76%,#f2dfaf)}
+#album small {color:#855022;font:bold 14px Arial;margin-top:8px}
+#album h3 {margin:6px 0 8px;font:italic bold clamp(21px,2.6vw,30px) Georgia;color:#7a351c}
+#album p {font:clamp(16px,1.55vw,19px)/1.4 Georgia;color:#49301d;max-width:34ch;min-height:3em;margin:0 auto 13px}
+#album .track {background:#49613c;border-color:#485c30;color:#fff6d8}
+#album .listen {font-size:18px}
+#badges {margin-top:24px;border-top:1px solid #b5814a85;padding-top:12px}
+#guide button {margin:auto}
+#voiceStatus:not(:empty){text-align:center;color:#fff2d2;padding:8px}
+.picture,#badgeArt,#stamps span {display:block;position:relative;mix-blend-mode:multiply;background-size:200% 100%;background-image:url(assets/memories.webp);background-position:0 50%;height:clamp(130px,38vh,376px);aspect-ratio:3/4;max-width:100%}
+#tales article+article .picture {background-position:100% 50%}
+.picture:before,#badgeArt:before,#stamps span:before {content:"";position:absolute;inset:0;background:inherit;filter:grayscale(1) sepia(.24) contrast(.77) brightness(1.16);mask-image:linear-gradient(to top,transparent calc(var(--color) - 4%),black calc(var(--color) + 4%))}
+#album .earned:before {display:none}
+#stamps {display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:min(100%,47vh);margin-top:12px}
+#album #stamps button {padding:9%;border:1px dashed #aa7a4966;border-radius:24%;background:#fffaf240;min-width:0}
+#album #stamps [aria-pressed=true] {border:2px solid #95551c;background:#f9dd96}
+#stamps span,#badgeArt {background-image:url(assets/badges.webp);background-size:300% 300%;aspect-ratio:1;width:100%;height:auto}
+#badgeArt {width:min(70%,30vh)}
+#stamps span.earned:after {content:'✓';position:absolute;bottom:-7%;right:-10%;color:white;background:#465d33;border-radius:50%;font:bold 16px/22px Arial;width:22px}
+@media(max-width:680px){
+  #openAlbum span,#owner{display:none}
+  #openAlbum {padding:0;width:46px}
+  nav {gap:6px}
+  .spread {grid-template-columns:1fr}
+  #album .chapters button {font-size:13px;padding:6px}
+  .chapters {gap:3px}
+  #album header {justify-content:space-between;padding:6px}
+  #album button {padding:6px 10px;font-size:14px}
+  #album article+article {border-top:1px solid #bd8f59}
+  .picture {height:175px}
+  #stamps {width:min(68vw,250px)}
+  #badgeArt {width:105px}
+}
+@media(max-height:600px){
+  #album header {padding:0 6px 5px}
+  #album article {padding:8px 4%}
+  #album p {font-size:15px;margin-bottom:6px;min-height:0}
+  .picture {height:28vh}
+  #album h3 {font-size:20px;margin:4px}
+}

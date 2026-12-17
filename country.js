@@ -125,8 +125,9 @@ export const bed = { x: -2.96, z: -17.04, height: 0.085 }
 export const bowl = { x: bed.x - 0.79, z: bed.z - 0.16 }
 export const resting = (p) =>
   p.y < 0.15 && Math.hypot((p.x - bed.x) / 0.52, (p.z - bed.z) / 0.44) < 1
-export const insideCarton = (p) =>
-  cartons.some(
+export const insideCarton = (p) => cartonIndex(p) >= 0
+export const cartonIndex = (p) =>
+  cartons.findIndex(
     ([x, y, z]) =>
       Math.abs(p.y - y) < 0.12 && abs(p.x - x) < 0.4 && abs(p.z - z) < 0.34
   )

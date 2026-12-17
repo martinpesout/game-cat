@@ -1065,3 +1065,115 @@ import { bowl } from './country.js'
 console.log(
   'Repeat visits, one catch per outing and six laps at the milk surface passed'
 )
+
+import { badges, collect, count, stories } from './memories.js'
+import { lines } from './guide.js'
+for (const id of Object.keys(lines)) {
+  assert.ok(statSync(`assets/guide/${id}.mp3`).size > 4000, id)
+}
+import {
+  cartonIndex,
+  cartons as locations,
+  puddles as pools,
+} from './country.js'
+import { puddleIndex } from './play.js'
+{
+  let data = null
+  const load = () =>
+    profiles(
+      () => ({
+        getItem: () => data,
+        setItem: (_, value) => {
+          data = value
+        },
+      }),
+      () => assert.fail('Album storage')
+    )
+  const players = load()
+  const fresh = { index: 0, points: 0, pose: [0, 0, 0, 0, 0], rescued: false }
+  collect(players.current, 'apple')
+  players.save(fresh)
+  assert.equal(data, null)
+  players.name('Míša')
+  assert.equal(count(players.current, badges[0]), 0)
+  for (const badge of badges) {
+    const [id, , , goal = 1] = badge
+    assert.ok(lines[id])
+    for (let i = 0; i < goal; i++) {
+      assert.equal(collect(players.current, id, i), badge)
+      assert.equal(collect(players.current, id, i), undefined)
+      assert.equal(count(players.current, badge), i + 1)
+    }
+  }
+  players.save({ ...fresh, index: route.length, rescued: true })
+  players.save(fresh)
+  players.name('Anička')
+  const restored = load()
+  restored.select(1)
+  for (const badge of badges)
+    assert.equal(count(restored.current, badge), badge[3] ?? 1)
+  restored.select(2)
+  for (const badge of badges) assert.equal(count(restored.current, badge), 0)
+  for (let i = 0; i <= route.length; i++) {
+    const [mouse, chick] = stories({
+      ...fresh,
+      index: i,
+      chick: { called: true },
+    })
+    assert.ok(lines[mouse[3]])
+    assert.equal(mouse[1] === mouse[2], i === route.length)
+    assert.equal(chick[1], 1)
+  }
+  assert.equal(stories({ index: 1 })[1][1], 2)
+  assert.equal(stories()[1][1], 0)
+  locations.forEach(([x, y, z], i) => assert.equal(cartonIndex({ x, y, z }), i))
+  pools.forEach((pool, i) => assert.equal(puddleIndex(pool), i))
+  console.log(
+    'Album badges, locations, replay, profiles, guest and story narration passed'
+  )
+}
+
+import { gameGuide } from './guide.js'
+{
+  const clips = []
+  const guide = gameGuide(songs, (src) => {
+    const clip = { ...player, src }
+    clips.push(clip)
+    return clip
+  })
+  guide.reset(true)
+  guide.enable(true)
+  guide.update(1, null, true)
+  assert.match(clips[0].src, /intro\.mp3/)
+  assert.ok(player.volume < 0.1)
+  guide.enable(false)
+  assert.ok(clips[0].paused)
+  assert.equal(player.volume, 0.24)
+  guide.enable(true)
+  assert.ok(!clips[0].paused)
+  guide.announce('firstCatch')
+  guide.update(7, 'beam', false)
+  assert.equal(clips.length, 1)
+  clips[0].onended()
+  guide.update(5, 'beam', false)
+  guide.update(2, 'leaves', false)
+  assert.equal(clips.length, 1)
+  guide.update(2, 'leaves', false)
+  assert.match(clips[1].src, /leaves\.mp3/)
+  clips[1].onended()
+  guide.update(6, 'leaves', false)
+  guide.update(3, 'leaves', false)
+  assert.equal(clips.length, 2)
+  guide.announce('stamp')
+  guide.announce('finished')
+  guide.update(2, null, true)
+  assert.equal(clips.length, 2)
+  guide.update(1, null, false)
+  assert.match(clips[2].src, /finished\.mp3/)
+  guide.reset(false)
+  guide.enable(true)
+  guide.update(10, null, false)
+  assert.equal(clips.length, 3)
+  assert.equal(player.volume, 0.24)
+  console.log('New game introduction, music balance, pause, hint timing and priority passed')
+}

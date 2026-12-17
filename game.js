@@ -1,14 +1,18 @@
+import { gameGuide } from './guide.js'
+import { album } from './album.js'
+import { badges, collect, count } from './memories.js'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
   bed,
   resting,
   insideCarton,
+  cartonIndex,
   cartons,
   gateZ,
   bridgeZ,
-} from './country.js'
-import { inPuddle } from './play.js'
+} from './country.js?album'
+import { inPuddle, puddleIndex } from './play.js?album'
 import { foley } from './foley.js?bees'
 import { profileMenu, total, rescued, finished } from './profiles.js?meadow'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?roam'
@@ -19,7 +23,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?meadow'
+} from './music.js?guide'
 import {
   portrait,
   idleDelay,
@@ -38,6 +42,7 @@ let effects,
   squeezing = false
 const $ = (s) => document.querySelector(s)
 const music = soundtrack($('#music'), $('#loftMusic'))
+const companion = gameGuide(music)
 const menu = $('main'),
   hud = $('#hud'),
   lids = $('#lids'),
@@ -105,8 +110,10 @@ function tone(f, length = 0.23, volume = 0.05) {
   o.start()
   o.stop(now + length)
 }
+let trail = null
 function exploring() {
   return (
+    trail === null &&
     !index &&
     world.rescue.active &&
     !world.rescue.called &&
@@ -117,7 +124,8 @@ function exploring() {
 function guidingChick() {
   const q = world.rescue
   if (!q.active) return false
-  if (index === route.length) return true
+  if (index === route.length || trail === 1) return true
+  if (trail === 0) return false
   const d = q.p.distanceTo(position)
   return (
     d < (q.called ? 2.55 : 1.9) &&
@@ -207,6 +215,7 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function showPlayer() {
+  if (loadedPlayer !== book.current) trail = null
   const active = world && loadedPlayer === book.current
   const saved = book.current.save
   const done = active ? completed() : finished(saved)
@@ -228,6 +237,71 @@ function rememberPose() {
   safePose[3] = yaw
   safePose[4] = pitch
 }
+const journal = album(() => muted)
+let noticeTimer
+function discover(id, location) {
+  const player = book.current
+  const badge = collect(player, id, location)
+  if (!badge) return
+  const n = count(player, badge),
+    goal = badge[3] ?? 1
+  if (n === goal && !badges.some((other) =>
+    other !== badge && count(player, other) === (other[3] ?? 1)
+  )) companion.announce('stamp')
+  const notice = $('#newBadge')
+  notice.textContent = badge[1] + (n === goal ? ' ✓' : ' · ' + n + ' / ' + goal)
+  notice.hidden = false
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    notice.hidden = true
+  }, 3400)
+  saveProgress()
+}
+// Only losing a lock acquired during active play should open the pause menu.
+let playingWithLock = false
+function captureMouse() {
+  if (!matchMedia('(pointer:coarse)').matches && !document.pointerLockElement)
+    document.body.requestPointerLock?.()?.catch(() => {})
+}
+
+function openAlbum(chapter = 'tales') {
+  if (play.disabled || journal.dialog.open || (running && (cinema.active || climb)))
+    return
+  const resume = running
+  const player = book.current
+  const save = player === loadedPlayer
+    ? { index, rescued: !world.rescue.active, chick: world.rescue }
+    : player.save
+  if (resume) {
+    saveProgress()
+    keys.clear()
+    drag = null
+    companion.enable(false)
+    effects.enable(false)
+    music.pause()
+    ambience.pause()
+    playingWithLock = false
+    document.exitPointerLock?.()
+  }
+  journal.open(player, save, chapter, resume, trail, (choice) => {
+    trail = choice
+    if (!resume) {
+      if (choice !== null) start(false)
+      return
+    }
+    last = performance.now()
+    captureMouse()
+    if (!muted) {
+      effects.enable(true)
+      companion.enable(true)
+      music.play()
+      ambience.play(upstairs ? -19 : position.z, position, yaw)
+    }
+  })
+}
+$('#openAlbum').onclick = $('#touchAlbum').onclick = () => openAlbum()
+$('#openGuide').onclick = () => openAlbum('guide')
+
 function saveProgress() {
   if (!running || book.current.guest || loadedPlayer !== book.current) return
   const q = world.rescue
@@ -252,6 +326,8 @@ function updateLoftTask() {
   $('#findKey').textContent = 'Najít žebřík'
 }
 function reset(saved) {
+  companion.reset(!saved)
+  $('#newBadge').hidden = true
   cinema.reset()
   climb = null
   upstairs = null
@@ -296,6 +372,7 @@ function reset(saved) {
   celebrationUntil = 0
 }
 function stop() {
+  companion.enable(false)
   effects?.enable(false)
   if (!running) return
   saveProgress()
@@ -319,6 +396,7 @@ play.onclick = () => start(false)
 $('#replay').onclick = () => start(true)
 async function start(replay) {
   if (play.disabled) return
+  if (replay) trail = null
   const saved = replay ? null : book.current.save
   const fresh = !world || replay || loadedPlayer !== book.current
   $('#replay').disabled = true
@@ -345,8 +423,7 @@ async function start(replay) {
         yaw
       )
     }
-    if (!matchMedia('(pointer:coarse)').matches)
-      document.body.requestPointerLock?.()?.catch(() => {})
+    captureMouse()
     if (!world) {
       $('#play span').textContent = 'Chystám zahradu…'
       engine ??= renderer()
@@ -362,6 +439,7 @@ async function start(replay) {
     menu.hidden = true
     hud.hidden = pause.hidden = false
     running = true
+    companion.enable(!muted)
     saveProgress()
     last = performance.now()
     if (fresh && !saved) meow()
@@ -384,6 +462,7 @@ async function start(replay) {
 }
 $('#sound').onclick = (e) => {
   muted = !muted
+  companion.enable(running && !muted)
   effects?.enable(running && !muted)
   if (muted) {
     voice?.stop()
@@ -406,9 +485,17 @@ $('#full').onclick = () =>
     : document.documentElement.requestFullscreen?.()
 pause.onclick = () => stop()
 document.onpointerlockchange = () => {
-  if (!document.pointerLockElement) stop()
+  if (journal.dialog.open) {
+    if (document.pointerLockElement) document.exitPointerLock?.()
+    return
+  }
+  const lost = playingWithLock && !document.pointerLockElement
+  playingWithLock = !!document.pointerLockElement
+  if (lost && running) stop()
 }
-onblur = () => stop()
+onblur = () => {
+  if (!journal.dialog.open) stop()
+}
 let callStart = -1,
   callDuration = 0.53
 function meow() {
@@ -477,6 +564,7 @@ function showPortrait(seated, automatic = false) {
   controls.classList.add('viewing')
   $('#cameraKey').textContent = 'Zpět do hry'
   const sleeping = seated && resting(position)
+  if (sleeping) discover('bed')
   view = {
     seated,
     sleeping,
@@ -547,7 +635,13 @@ const movementKeys = new Set([
   'ShiftRight',
 ])
 onkeydown = (e) => {
-  if ($('#profiles').open) return
+  if ($('#profiles').open || journal.dialog.open) return
+  if (e.code === 'Escape' && e.repeat) return
+  if (e.code === 'KeyJ' || (running && e.code === 'Tab')) {
+    e.preventDefault()
+    if (!e.repeat) openAlbum()
+    return
+  }
   if (!running) {
     if (e.code === 'Enter' && document.activeElement === document.body)
       play.click()
@@ -612,7 +706,8 @@ function look(x, y) {
   pitch = T.MathUtils.clamp(pitch - y, -1.23, 1.19)
 }
 onpointerdown = (e) => {
-  if (!running || cinema.active || e.target.closest('button')) return
+  if (!running || journal.dialog.open || cinema.active || e.target.closest('button')) return
+  if (e.pointerType === 'mouse' && !document.pointerLockElement) captureMouse()
   leavePortrait()
   intro = 0
   if (
@@ -630,7 +725,7 @@ onpointerdown = (e) => {
   }
 }
 onpointermove = (e) => {
-  if (!running) return
+  if (!running || journal.dialog.open) return
   if (intro > 0 || climb || cinema.active) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
@@ -702,6 +797,7 @@ function swat() {
     drag = null
     cinema.drink(time, () => {
       item.hit()
+      discover('milk')
       effects.effect('sip')
     })
     return
@@ -798,6 +894,7 @@ function climbStep(dt) {
   )
   if (u === 1) {
     upstairs = upstairs ? null : climb.room
+    if (upstairs) discover('loft', Number(upstairs.outside))
     climb = null
     floor = true
     updateLoftTask()
@@ -824,6 +921,7 @@ function move(dt) {
       if (!pile.opened && pile.p.distanceTo(position) < 0.68) {
         moment('leaves')
         pile.opened = true
+        discover('pile', world.toys.piles.indexOf(pile))
         rustle()
       }
     land = 0.045
@@ -927,7 +1025,9 @@ function catchVisitor(reach) {
 function playStory(dt, speed) {
   const { rescue, mouse, toys } = world
   if (rescue.update(time, dt, position, speed, peep)) {
+    if (trail === 1) trail = null
     reward()
+    companion.announce(completed() ? 'finished' : 'rescued')
     celebrationUntil = time + 3
   }
   if (swipe && time >= swipe.at) {
@@ -936,9 +1036,15 @@ function playStory(dt, speed) {
     if (item && !item.opened && item.p.distanceTo(position) <= 1.3) {
       if (item.hit) {
         item.hit()
+        if (item.name === 'bell') discover('bell')
         effects.effect(item.name)
-      } else toys.strike(item, position, angle)
-      if (item.leaves) rustle()
+      } else {
+        toys.strike(item, position, angle)
+        if (item.leaves) {
+          discover('pile', toys.piles.indexOf(item))
+          rustle()
+        } else discover(item.yarn ? 'yarn' : 'apple')
+      }
     }
   }
   if (index === route.length) {
@@ -968,9 +1074,12 @@ function playStory(dt, speed) {
   } else if (time - catchTime >= CONTACT_TIME) {
     setSneak(false)
     reward(true)
+    if (index === 0) companion.announce('firstCatch')
     index++
     catchTime = null
     if (index === route.length) {
+      if (trail === 0) trail = null
+      companion.announce(completed() ? 'finished' : 'goodbye')
       mouse.userData.lastCatch = mouse.position.clone()
       mouse.userData.lastYaw = mouse.rotation.y
       farewellAt = time
@@ -1068,8 +1177,31 @@ function localHint() {
     return 'Za lávkou najdeš zvoničku a koníka.'
   }
 }
+function spokenHint(nearby, barrier) {
+  const { x, z } = position
+  if (nearby) return 'ladder'
+  if (x > 6 && x < 9.5 && Math.abs(z - gateZ) < 1.8) return 'gate'
+  if (x > 9.5) return
+  const q = world.rescue
+  if (q.active && q.p.distanceTo(position) < 1.9) {
+    if (q.scared) return 'waitChick'
+    if (!q.called) return 'callChick'
+    return 'escort'
+  }
+  if (barrier) return 'beam'
+  if (index === route.length || guidingChick()) return
+  if (aim.z < -16 && z > -16 && z < -12) return 'cottage'
+  if (position.distanceTo(world.mouse.position) > 3.2) return
+  if (mind.hidden) return 'leaves'
+  if (mind.mode === 'shy' && !sneak) return 'sneak'
+}
+
 function frame(now) {
   if (!running) return
+  if (journal.dialog.open) {
+    requestAnimationFrame(frame)
+    return
+  }
   if (reducedMotion.matches && !cinema.drinking) cinema.cancel()
   const dt = Math.max(0, Math.min(0.09, (now - last) / 1000)) * cinema.rate
   last = now
@@ -1142,6 +1274,7 @@ function frame(now) {
     return
   }
   if (intro > 0) {
+    companion.update(dt, null, true)
     opening(dt)
     requestAnimationFrame(frame)
     return
@@ -1176,7 +1309,12 @@ function frame(now) {
     floor
   )
     moment('door')
-  if (splash === 'splash') moment('splash')
+  if (splash === 'splash') {
+    moment('splash')
+    discover('puddle', puddleIndex(position))
+  }
+  const box = floor && !climb ? cartonIndex(position) : -1
+  if (box >= 0 && !(book.current.album?.box & (1 << box))) discover('box', box)
   if (splash) effects.effect(splash)
   effects.update(position, drowsy)
   ambience.move(upstairs ? -19 : position.z, position, yaw)
@@ -1190,7 +1328,7 @@ function frame(now) {
   camera.position.copy(position)
   camera.position.y +=
     0.39 -
-    (insideCarton(position) ? 0.145 : crouch) +
+    (box >= 0 ? 0.145 : crouch) +
     (floor ? Math.sin(step) * speed * 0.011 : 0) -
     land
   camera.rotation.set(
@@ -1242,9 +1380,11 @@ function frame(now) {
       ? 6
       : 94
     : T.MathUtils.clamp(50 + pt.x * 50, 6, 94)
+  target.classList.toggle('glowing', trail !== null && !edge)
   target.style.left = x + '%'
-  target.style.top =
-    (behind ? 52 : T.MathUtils.clamp(50 - pt.y * 50, 15, 82)) + '%'
+  const top = behind ? 52 : T.MathUtils.clamp(50 - pt.y * 50, 15, 82)
+  const aboveKeys = edge && x < 12 && !controls.classList.contains('compact')
+  target.style.top = (aboveKeys ? Math.min(top, 26) : top) + '%'
   $('#target span').textContent = edge
     ? x < 12
       ? '← Tudy'
@@ -1267,7 +1407,7 @@ function frame(now) {
     : matchMedia('(pointer:coarse)').matches
     ? 'Tažením se rozhlížej. Podrž ↑ a běž za myškou.'
     : edge
-    ? 'Stiskni M a otoč se za myškou.'
+    ? 'Stiskni M a otoč se za tlapkou.'
     : 'Rozhlížej se myší a klávesou W běž za myškou.'
   if (!guidingChick() && !completed() && !barrier && aim.z < -14) {
     const chapter = index - (route.length - cottageRoute.length)
@@ -1288,6 +1428,8 @@ function frame(now) {
         : clues[chapter] ?? ''
   }
   const nearby = floor && catchTime === null && atLadder(position)
+  const blocked = cut || climb || upstairs || !floor || catchTime !== null
+  companion.update(dt, blocked ? null : spokenHint(nearby, barrier), blocked)
   target.hidden = !!climb || !!nearby || (completed() && !upstairs)
   $('#jumpKey').textContent = nearby
     ? upstairs

@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?sleepTimer" />
+  <link rel="stylesheet" href="style.css?album" />
   <script type="importmap">
     {
       "imports": {
@@ -69,6 +69,8 @@
         </div>
         <div id="hint"></div>
       </div>
+      <div id="newBadge" hidden role="status"></div>
+      <button id="touchAlbum" aria-label="Míniny vzpomínky">📖</button>
       <div id="touch">
         <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
       </div>
@@ -84,6 +86,7 @@
       <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
       <div class="always"><kbd>E</kbd> Umýt tvář</div>
       <div class="always"><kbd>Q</kbd> Mňau</div>
+      <div><kbd>J</kbd> Míniny vzpomínky</div>
       <div><kbd>P / Esc</kbd> Pauza a menu</div>
       <div class="toggle"><kbd>H</kbd> <span id="helpKey">Skrýt klávesy</span></div>
     </aside>
@@ -135,7 +138,45 @@
       <button id="rename">Přejmenovat můj profil</button>
       <small>Host hraje bez ukládání. U profilů se postup ukládá jen v tomto prohlížeči. Po smazání dat webu se profily ztratí.</small>
     </dialog>
+    <dialog id="album" aria-labelledby="bookTitle">
+      <div class="binding">
+        <header><h2 id="bookTitle">Míniny vzpomínky</h2><span id="owner"></span>
+          <button id="closeAlbum" autofocus>Zavřít ×</button>
+        </header>
+        <div class="chapters">
+          <button data-page="tales">Dobrodružství</button>
+          <button data-page="prizes">Odznáčky <span id="badgeCount"></span></button>
+          <button data-page="guide">Průvodce</button>
+        </div>
+        <template>
+          <article>
+            <div class="picture"></div>
+            <small></small><h3></h3><p></p>
+            <div class="actions"><button class="listen">🔊</button><button class="track"><svg><use href="#paw"/></svg><span></span></button></div>
+          </article>
+        </template>
+        <div class="spread" id="tales"></div>
+        <div class="spread" id="prizes" hidden>
+          <article><h3>Kočičí lumpárny</h3><div id="stamps"></div></article>
+          <article aria-live="polite">
+            <div id="badgeArt"></div><small id="badgeProgress"></small>
+            <h3 id="badgeName"></h3><p id="badgeHint"></p>
+            <button id="badgeVoice">🔊 Poslechnout</button>
+          </article>
+        </div>
+        <div class="spread" id="guide" hidden>
+          <article id="welcome"><div class="picture earned" style="--color:100%"></div><h3>Vítej u Míny</h3><p></p><button>🔊 Poslechnout</button></article>
+          <article>
+            <div id="inputHelp"><h3>První krůčky</h3><p></p><button>🔊 Ovládání</button></div>
+            <div id="badges"><h3>Jak na odznáčky</h3><p></p><button>🔊 Odznáčky</button></div>
+          </article>
+        </div>
+        <div role="status" id="voiceStatus"></div>
+      </div>
+    </dialog>
     <nav>
+      <button id="openAlbum" aria-label="Míniny vzpomínky" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Míniny vzpomínky</span></button>
+      <button id="openGuide" aria-label="Poslechnout průvodce" title="Poslechnout průvodce">🔊</button>
       <button id="sound" aria-label="Vypnout zvuk">
         <svg viewBox="0 0 24 24">
           <path d="M3 9h4l5-4v14l-5-4H3Z" />
@@ -154,6 +195,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?moments"></script>
+    <script type="module" src="game.js?album"></script>
   </body>
 </html>
