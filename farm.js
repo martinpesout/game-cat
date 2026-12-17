@@ -489,7 +489,7 @@ export function horse(scene) {
     })
   }
 }
-export function hen(scene) {
+export function hen(scene, onMove) {
   const root = group(scene, 0, 0, 0),
     body = group(root, 0, 0.284, 0),
     head = group(body, 0, 0.175, 0.172)
@@ -648,6 +648,7 @@ export function hen(scene) {
     const x = 13.27 + 2.67 * sin(a),
       z = -2.82 + 1.84 * cos(a)
     root.position.set(x, terrain(x, z), z)
+    if (p) onMove?.(root.position.distanceTo(p), rush)
     if (show && !show(root, 1.2)) return
     root.rotation.y = Math.atan2(2.67 * cos(a), -1.84 * sin(a))
     const gait = step * 19,

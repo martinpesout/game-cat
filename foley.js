@@ -13,6 +13,11 @@ export function brookVolume(p) {
   return 0.85 * t * t * (3 - 2 * t)
 }
 
+export function henVolume(distance) {
+  const u = Math.max(0, Math.min(1, (7 - distance) / 5.5))
+  return u * u * (3 - 2 * u)
+}
+
 export function foley(audio) {
   const bus = audio.createGain()
   bus.connect(audio.destination)
@@ -63,6 +68,47 @@ export function foley(audio) {
   const purr = recording('purr.wav')
   const brook = recording('brook.mp3')
   const bees = recording('bees.mp3')
+  // Isolated contacts from the supplied take, in seconds.
+  const contacts = [2.01, 4.86, 3.16, 5.37, 4.27, 6.96, 6.47, 9.67]
+  let footsteps, contact = 0
+  load('pawsteps.mp3').then((buffer) => {
+    footsteps = buffer
+  })
+  function pawstep(speed, sneak, indoors) {
+    if (!footsteps || speed < 0.08) return
+    const offset = contacts[contact++ % contacts.length]
+    const run = Math.min(1, Math.max(0, (speed - 1.17) / 0.95))
+    const level = (sneak ? 0.48 : 2.45 + 0.7 * run) * (indoors ? 0.55 : 1)
+    sample(footsteps, offset, 0.255, 1 + 0.28 * run, level)
+  }
+  // Short, quiet phrases for foraging and two louder calls for a sudden dash.
+  const clucks = [[13.38, 0.79], [14.44, 1.29], [16.93, 1.14], [1.04, 0.97]]
+  const alarms = [[7.35, 1.47], [11.53, 1.35]]
+  const henGain = audio.createGain()
+  henGain.gain.value = 0
+  henGain.connect(bus)
+  let henClip, enabled = false, nearby = false, cluck = 0, alarm = 0
+  let nextCall = 0, nextAlarm = 0, level = 0
+  load('hen.mp3').then(buffer => { henClip = buffer })
+  function hen(distance, rushing) {
+    if (!enabled || !henClip) return
+    const now = audio.currentTime
+    const volume = henVolume(distance)
+    if (level !== volume) {
+      level = volume
+      henGain.gain.setTargetAtTime(level, now, 0.08)
+    }
+    const startled = rushing && !nearby && now >= nextAlarm
+    if (rushing) nearby = true
+    else if (distance > 2.4) nearby = false
+    if (!volume || (!startled && now < nextCall)) return
+    const [offset, duration] = startled
+      ? alarms[alarm++ % alarms.length]
+      : clucks[cluck++ % clucks.length]
+    sample(henClip, offset, duration, 1, startled ? 0.74 : 2.1, henGain)
+    nextCall = now + duration + 2.4 + Math.random() * 3.2
+    if (startled) nextAlarm = now + 6
+  }
   let water,
     step = 0
   load('splash.mp3').then((buffer) => {
@@ -71,17 +117,19 @@ export function foley(audio) {
   function splash(jump) {
     // Separate the two light steps from the longer slosh in the same take.
     const offset = jump ? 0.47 : step++ % 2 ? 1.17 : 0
-    const duration = jump ? 0.54 : 0.32
+    sample(water, offset, jump ? 0.54 : 0.32, jump ? 1 : 1.14, jump ? 1.36 : 0.69)
+  }
+  function sample(buffer, offset, duration, rate, level, output = bus) {
     const source = audio.createBufferSource(),
       gain = audio.createGain()
     const t = audio.currentTime
-    source.buffer = water
-    source.playbackRate.value = jump ? 1 : 1.14
+    source.buffer = buffer
+    source.playbackRate.value = rate
     const end = t + duration / source.playbackRate.value
     gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(jump ? 1.36 : 0.69, t + 0.008)
+    gain.gain.linearRampToValueAtTime(level, t + 0.008)
     gain.gain.setTargetAtTime(0, end - 0.07, 0.013)
-    source.connect(gain).connect(bus)
+    source.connect(gain).connect(output)
     source.start(t, offset, duration)
   }
 
@@ -139,8 +187,11 @@ export function foley(audio) {
   }
   return {
     effect,
+    pawstep,
+    hen,
     update,
     enable(on) {
+      enabled = on
       if (!on) {
         purr(0)
         bees(0)

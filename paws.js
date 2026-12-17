@@ -130,6 +130,7 @@ export function attachPaws(camera) {
   function update(dt, speed, airborne, pitch) {
     const stride = Math.min(1, speed / 1.17)
     motion = T.MathUtils.lerp(motion, stride, 1 - Math.exp(-dt * 13))
+    const previous = phase
     phase = (phase + (dt * speed) / (0.6 + 0.1 * stride)) % 1
     if (swipe < CONTACT_TIME) track()
     swipe = Math.min(SWIPE_END, swipe + dt)
@@ -181,6 +182,8 @@ export function attachPaws(camera) {
       )
       bend[i](weight*(.57+.39*curl))
     }
+    // The two front paws touch down half a stride apart.
+    return !airborne && (phase < previous || (previous < 0.5 && phase >= 0.5))
   }
   return { update, catchMouse, rig }
 }

@@ -20,7 +20,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { boxes, trees, path, random } from './world.js?story'
 const r = random(1066),
   pi = Math.PI
-export async function garden(scene) {
+export async function garden(scene, henVoice) {
   const loader = new T.TextureLoader()
   async function loadTexture(file) {
     const url = 'assets/' + file
@@ -224,7 +224,7 @@ export async function garden(scene) {
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
   const props = furnishings(scene, add, mats, mill)
   const mare = horse(scene),
-    chicken = hen(scene)
+    chicken = hen(scene, henVoice)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()
   const other = createChick()

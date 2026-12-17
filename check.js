@@ -168,7 +168,20 @@ assert.ok(paws.rig.children[0].position.y > initial[0].y + 0.02)
 assert.ok(paws.rig.children[1].position.equals(initial[1]))
 paws.update(0.4, 0, false, 0)
 assert.ok(paws.rig.children[0].position.equals(initial[0]))
-console.log('Kitten and paw swipe passed')
+assert.ok(statSync('assets/pawsteps.mp3').size > 0)
+function contacts(speed, airborne = false) {
+  const feet = attachPaws(camera)
+  let count = 0
+  for (let i = 0; i < 180; i++)
+    if (feet.update(1 / 60, speed, airborne, 0)) count++
+  return count
+}
+assert.equal(contacts(0), 0)
+assert.equal(contacts(2.12, true), 0)
+assert.equal(contacts(0.52), 4)
+assert.equal(contacts(1.17), 10)
+assert.equal(contacts(2.12), 18)
+console.log('Kitten, paw swipe and footfall cadence passed')
 
 import { soundtrack } from './music.js'
 const player = {
@@ -537,10 +550,13 @@ import {
   resting,
 } from './country.js'
 import { furnishings, inPuddle } from './play.js'
-import { beeVolume, brookVolume } from './foley.js'
+import { beeVolume, brookVolume, henVolume } from './foley.js'
 import { rainAt, cloudMap, clearingAt } from './weather.js'
-for (const file of ['bees', 'brook', 'splash'])
+for (const file of ['bees', 'brook', 'splash', 'hen'])
   assert.ok(statSync('assets/' + file + '.mp3').size > 0)
+assert.equal(henVolume(1), 1)
+assert.ok(henVolume(2) > henVolume(5))
+assert.equal(henVolume(7), 0)
 for (const [x, z] of hives) {
   assert.ok(beeVolume({ x, z: z + 1 }) > beeVolume({ x, z: z + 4 }))
   assert.equal(beeVolume({ x, z: z + 8 }), 0)
@@ -684,8 +700,16 @@ import { hen, horse } from './farm.js'
   assert.ok(!resting(cat.set(-1.67, 0, -18.72)))
   assert.ok(resting(cat.set(bed.x, 0, bed.z)))
   assert.ok(!resting(cat.set(bed.x, 3.14, bed.z)))
+  let distance, rushing
   const mare = horse(scene),
-    chicken = hen(scene)
+    chicken = hen(scene, (d, rush) => {
+      distance = d
+      rushing = rush
+    })
+  chicken(0, 0, cat, () => false)
+  assert.ok(distance > 7 && !rushing)
+  chicken(0, 0, cat.set(13.27, 0, -0.98), () => false)
+  assert.ok(distance < 1 && rushing)
   for (let t = 0; t < 6; t += 0.1) {
     mare(t, cat)
     chicken(t, 0.1, cat)

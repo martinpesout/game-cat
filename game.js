@@ -8,6 +8,7 @@ import {
   gateZ,
   bridgeZ,
 } from './country.js'
+import { inPuddle } from './play.js'
 import { foley } from './foley.js?bees'
 import { profileMenu, total, rescued, finished } from './profiles.js?meadow'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?roam'
@@ -349,7 +350,7 @@ async function start(replay) {
     if (!world) {
       $('#play span').textContent = 'Chystám zahradu…'
       engine ??= renderer()
-      world = await garden(engine.scene)
+      world = await garden(engine.scene, effects.hen)
       engine.scene.add(engine.camera)
       paws = attachPaws(engine.camera)
       mina = kitten()
@@ -1199,7 +1200,9 @@ function frame(now) {
     'YXZ'
   )
   camera.updateMatrixWorld()
-  paws.update(dt, speed, !floor && !climb, pitch)
+  const contact = paws.update(dt, speed, !floor && !climb, pitch)
+  if (contact && !muted && floor && !climb && !upstairs && !inPuddle(position))
+    effects.pawstep(speed, sneak, position.z < -16.12)
   $('#cameraKey').textContent = inBed ? 'Lehnout do pelíšku' : 'Posadit Mínu'
   const previousIndex = index,
     previousPoints = points
