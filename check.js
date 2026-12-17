@@ -522,3 +522,170 @@ import { profiles, progress } from './profiles.js'
     'Guest without writes, separate profiles, reload, chick, attic, completion and storage fallback passed'
   )
 }
+
+import {
+  lane,
+  gateZ,
+  cartons,
+  insideCarton,
+  puddle,
+  river,
+  resting,
+} from './country.js'
+import { furnishings } from './play.js'
+import { hen, horse } from './farm.js'
+{
+  const cat = new T.Vector3(7, 0, gateZ)
+  function walkTo(x, z) {
+    const origin = cat.clone()
+    for (let i = 0; i < 320; i++) {
+      const velocity = new T.Vector3(x - cat.x, 0, z - cat.z)
+      if (velocity.length() < 0.015) return
+      advance(cat, velocity.setLength(1.8), 0, 1 / 120)
+    }
+    assert.fail(
+      'Blocked from ' +
+        origin.toArray() +
+        ' towards ' +
+        [x, z] +
+        ' at ' +
+        cat.toArray()
+    )
+  }
+  for (let x = 8; x <= 32; x++) walkTo(x, lane(x))
+  for (let x = 31; x >= 26; x--) walkTo(x, lane(x))
+  walkTo(26, -3)
+  walkTo(26, -5.5)
+  let rang = false
+  const scene = new T.Scene()
+  const props = furnishings(
+    scene,
+    () => {},
+    { lace: new T.MeshStandardMaterial(), glaze: new T.MeshStandardMaterial() },
+    {
+      ring() {
+        rang = true
+      },
+    }
+  )
+  const bell = props.nearest(cat, 0)
+  assert.equal(bell.name, 'bell')
+  bell.hit()
+  assert.ok(rang)
+  walkTo(26, -3)
+  walkTo(26, lane(26))
+  for (let x = 25; x >= 7; x--) walkTo(x, lane(x))
+  for (const sign of [-1, 1]) {
+    cat.set(9 - sign, 0, -5.2)
+    for (let i = 0; i < 170; i++)
+      advance(cat, { x: 2 * sign, z: 0 }, 0, 1 / 120)
+    assert.ok((9 - cat.x) * sign > 0.36)
+  }
+  cat.set(17, 0, 1)
+  for (let i = 0; i < 240; i++) advance(cat, { x: 2, z: 0 }, 0, 1 / 120)
+  assert.ok(cat.x < river(1) - 1.31)
+  for (const [x, y, z] of cartons) {
+    cat.set(x, y, z)
+    assert.ok(insideCarton(cat))
+    advance(cat, { x: 0, z: 0 }, 0, 1 / 120)
+    assert.equal(cat.y, y)
+  }
+  // Jump in and out using the same launch speed as the space key.
+  const [cx, cy, cz] = cartons[0]
+  cat.set(cx, cy, cz + 0.82)
+  for (const dir of [-1, 1]) {
+    let vy = 4.05
+    for (let i = 0; i < 115; i++)
+      vy = advance(cat, { x: 0, z: i < 86 ? dir * 1.17 : 0 }, vy, 1 / 120).vy
+    assert.equal(insideCarton(cat), dir === -1)
+  }
+  cat.set(puddle.x, 0, puddle.z)
+  assert.ok(props.water.walk(cat, 0, true))
+  assert.ok(!props.water.walk(cat, 0, true))
+  cat.z -= 1
+  props.water.walk(cat, 0, true)
+  props.update(1, 0.02)
+  assert.equal(props.nearest(cat.set(-3.31, 0, -19.35), 0).name, 'cup')
+  assert.equal(props.nearest(cat.set(-4.34, 0, -20.88), 0).name, 'curtain')
+  assert.ok(resting(cat.set(-6.3, 0, -19.45)))
+  const mare = horse(scene),
+    chicken = hen(scene)
+  for (let t = 0; t < 6; t += 0.1) {
+    mare(t, cat)
+    chicken(t, 0.1, cat)
+  }
+  scene.updateMatrixWorld()
+  scene.traverse((o) =>
+    assert.ok(o.matrixWorld.elements.every(Number.isFinite))
+  )
+  console.log(
+    'Loose pickets both ways, locked gate, bridge, paddock, bell, cartons, water, mug, curtain, stove and animals passed'
+  )
+}
+
+import { rescued, finished } from './profiles.js'
+{
+  const chickFirst = { index: 0, points: 1, rescued: true }
+  assert.ok(rescued(chickFirst) && !finished(chickFirst))
+  const mouseFirst = {
+    index: route.length,
+    points: 12,
+    chick: { called: true, x: -2.3, z: 11.2 },
+    rescued: false,
+  }
+  assert.ok(!rescued(mouseFirst) && !finished(mouseFirst))
+  assert.ok(finished({ ...mouseFirst, points: 13, chick: null, rescued: true }))
+  assert.ok(rescued({ index: 2, points: 2, chick: null }))
+  assert.ok(!rescued({ index: 1, points: 1, chick: mouseFirst.chick }))
+  const escort = rescue(new T.Scene(), () => {})
+  escort.start()
+  const player = escort.p.clone()
+  escort.call(player)
+  const tick = () => escort.update(1, 1 / 60, player, 1, () => {})
+  for (let i = 0; i < 50; i++) tick()
+  const waiting = escort.p.clone()
+  player.set(0, 0, -12)
+  for (let i = 0; i < 100; i++) tick()
+  assert.ok(escort.p.equals(waiting))
+  let rewards = 0
+  for (let i = 0; i < 750; i++) {
+    player.copy(escort.p)
+    if (tick()) rewards++
+  }
+  assert.equal(rewards, 1)
+  console.log(
+    'Both story orders, old saves and interrupted chick escort passed'
+  )
+}
+
+import { dozeDuration, eyelids } from './orbit.js'
+{
+  assert.equal(eyelids(0), 0)
+  assert.ok(eyelids(0.32) > 0.6 && eyelids(0.95) < 0.01)
+  assert.ok(eyelids(1.7) > 0.9 && eyelids(2.8) < 0.2)
+  assert.equal(eyelids(dozeDuration), 1)
+  const hearth = new T.Box3(
+    new T.Vector3(-7.71, 0, -21.7),
+    new T.Vector3(-5.96, 2.4, -19.89)
+  )
+  const visitor = new T.Vector3(-6.48, 0, -19.95)
+  const saved = visitor.clone()
+  for (const aspect of [1.6, 0.56]) {
+    const lens = new T.PerspectiveCamera(67, aspect, 0.035, 80)
+    for (const yaw of [0, Math.PI / 2, Math.PI]) {
+      const pose = portrait(lens, catModel, visitor, yaw, true, false, true)
+      for (const t of [0, 0.45, 1.3, 1.95, 2.55, 3.8, 5, 10, 15]) {
+        pose(t)
+        catModel.root.updateMatrixWorld(true)
+        const bounds = new T.Box3().setFromObject(catModel.root, true)
+        assert.ok(
+          !hearth.intersectsBox(bounds),
+          'Stove overlaps kitten at ' + t + ' z=' + bounds.min.z
+        )
+        assert.ok(!hearth.containsPoint(lens.position))
+        assert.ok(saved.equals(visitor))
+      }
+    }
+  }
+  console.log('Sleepy blinks, stove clearance and unchanged player pose passed')
+}

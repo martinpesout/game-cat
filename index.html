@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?roam" />
+  <link rel="stylesheet" href="style.css?sleepTimer" />
   <script type="importmap">
     {
       "imports": {
@@ -49,6 +49,7 @@
         </symbol>
       </defs>
     </svg>
+    <div id="lids" aria-hidden="true" hidden></div>
     <div id="hud" hidden>
       <div id="quest" aria-live="polite">
         <span id="task">Chyť myšku</span> · <strong id="points"></strong
@@ -57,7 +58,17 @@
       <div id="target">
         <svg><use href="#paw" /></svg><span></span>
       </div>
-      <div id="hint"></div>
+      <div id="hints">
+        <div id="sleepTimer" role="timer" hidden>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" />
+            <circle id="sleepRing" cx="16" cy="16" r="14" pathLength="1" transform="rotate(-90 16 16)" />
+            <path d="M19 8a8.6 8.6 0 1 0 5 12A9 9 0 0 1 19 8Z" />
+          </svg>
+          <span>Mína začne usínat za <strong id="sleepSeconds"></strong> s</span>
+        </div>
+        <div id="hint"></div>
+      </div>
       <div id="touch">
         <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
       </div>
@@ -82,7 +93,7 @@
           <svg><use href="#paw" /></svg>Podzim na Moravě
         </div>
         <h1>Mína<i>na zahradě</i></h1>
-        <p>Pomoz kuřátku domů a vydej se za myškou<br />pro babiččino klubíčko.</p>
+        <p>Vydej se za myškou pro klubíčko<br />nebo pomoz kuřátku domů.</p>
         <button id="playerButton" aria-haspopup="dialog" title="Vybrat nebo přidat profil">
           <svg aria-hidden="true"><use href="#paw" /></svg>
           <span id="playerLabel">Host · Bez ukládání</span><span class="changePlayer">Profily ▾</span>
@@ -143,6 +154,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?freeplay"></script>
+    <script type="module" src="game.js?sleepTimer"></script>
   </body>
 </html>

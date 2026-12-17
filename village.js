@@ -116,6 +116,7 @@ export function buildVillage(add) {
   const r = random(3214)
   for (const { mat, x, z, h, w, d, y } of boxes) {
     if (mat === 'picket') {
+      if (x === 9 && Math.abs(z + 4) < 0.4) continue
       const yaw = Math.abs(x) === 9 ? (-Math.sign(x) * PI) / 2 : z > 0 ? PI : 0
       const length = h * (0.98 + r() * 0.04),
         lean = (r() - 0.5) * 0.043
@@ -143,6 +144,15 @@ export function buildVillage(add) {
           0.011
         )
     } else if (mat === 'rail') {
+      if (x === 8.92) {
+        for (const [center, length] of [
+          [-10.5, 9],
+          [-5.23, 1.34],
+          [5.7, 18.6],
+        ])
+          add('rail', x, y, center, 0.097, length, 0.092, PI / 2, 0, PI / 2)
+        continue
+      }
       const side = d > w
       // Run the grain along the rails.
       add(
@@ -161,11 +171,18 @@ export function buildVillage(add) {
   }
   for (const s of [-1, 1]) {
     for (let i = -14; i <= 14; i += 2)
-      add('post', s * 8.865, 0.635, i, 0.166, 1.31, 0.174, PI / 2)
+      if (s < 0 || i !== -4)
+        add('post', s * 8.865, 0.635, i, 0.166, 1.31, 0.174, PI / 2)
     for (let i = -8; i <= 8; i += 2)
       if (s > 0 || i !== -4)
         add('post', i, 0.635, s * 14.865, 0.166, 1.31, 0.174)
   }
+  // Closed side gate. Only the loose boards beside its latch can move.
+  add('post', 8.865, 0.635, -4.47, 0.166, 1.31, 0.174, PI / 2)
+  add('post', 8.865, 0.635, -3.56, 0.166, 1.31, 0.174, PI / 2)
+  add('rail', 8.85, 0.56, -5.24, 0.088, 1.34, 0.075, PI / 2, 0, 0.99)
+  for (const y of [0.27, 0.83]) add('iron', 8.8, y, -5.8, 0.046, 0.064, 0.42)
+  add('iron', 8.78, 0.79, -4.58, 0.05, 0.058, 0.35)
   // Cross bracing and iron straps mark a closed garden gate.
   for (const s of [-1, 1]) {
     add('rail', s * 0.49, 0.55, -14.824, 0.095, 1.11, 0.062, 0, 0, s * 1.03)
@@ -267,6 +284,43 @@ export function buildVillage(add) {
       )
     }
     face('lime', 0, H - 0.035, 0.045, 2 * half + 0.15, 0.14, 0.22)
+    // The lane runs along the previously hidden eaves of these two houses.
+    if (x > 10) {
+      const side = z > 0 ? -1 : 1
+      const along = (k, u, y, offset, w, h, d) =>
+        add(k, x + u, y, z + side * (3 + offset), w, h, d, side < 0 ? PI : 0)
+      for (const u of [-2.57, 0, 2.57]) {
+        along(trim, u, 1.74, 0.043, 1.38, 1.61, 0.14)
+        along('glass', u, 1.74, 0.126, 1.14, 1.39, 0.045)
+        along('lime', u, 1.74, 0.164, 0.066, 1.43, 0.063)
+        along('lime', u, 1.89, 0.164, 1.17, 0.064, 0.061)
+        along('lime', u, 0.94, 0.126, 1.51, 0.112, 0.44)
+        along('lime', u, 2.58, 0.089, 1.52, 0.087, 0.27)
+        if (z > 0) {
+          along('clay', u, 1.09, 0.21, 0.97, 0.18, 0.195)
+          for (let j = 0; j < 12; j++) {
+            along(
+              'foliage',
+              u - 0.45 + j * 0.08,
+              1.21,
+              0.26,
+              0.115,
+              0.098,
+              0.109
+            )
+            along(
+              'geranium',
+              u - 0.45 + j * 0.08,
+              1.32 + 0.073 * sin(j * 4),
+              0.26,
+              0.072,
+              0.062,
+              0.059
+            )
+          }
+        }
+      }
+    }
     if (hayDoor) {
       // Two triangular cheeks and the central gable above an open hay door.
       const sill = gardenLoft.deck,

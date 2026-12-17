@@ -11,7 +11,13 @@ The game opens as **Host** (guest) every time. Guest progress lasts only until t
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
 Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. M turns toward the current objective.
-After the first catch, follow the peeping, meow with Q near the lost chick and walk with it to the coop.
+The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. You can finish the two stories in either order. Named profiles remember both.
+
+## Around the village
+
+Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press F to ring the bell. M points back toward the garden when outside.
+Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use F near the cup or curtains and C by the stove to rest. Standing still by the stove for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
+
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
 After the last point, Mína can keep exploring. Pause to resume or choose **Začít příběh znovu** to replay the story. Named profiles remember where Mína last stood in free play.
 Two other chicks still freely explore the garden.

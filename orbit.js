@@ -1,20 +1,35 @@
+import { boundaries, groundAt } from './country.js'
 import { pit } from './pit.js?stone'
 import { MathUtils, Vector3 } from 'three'
 import { boxes } from './world.js?story'
 
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const { PI, sin, cos, abs } = Math
-const gardenBlocks = boxes.concat(ladderBlocks, {
-  ...pit,
-  y: 0.45,
-  w: 2 * pit.radius,
-  h: 0.9,
-  d: 2 * pit.radius,
-  solid: true,
-})
+const gardenBlocks = boxes
+  .filter((b) => !(b.x === 9 && Math.abs(b.z + 4) < 1))
+  .concat(boundaries, ladderBlocks, {
+    ...pit,
+    y: 0.45,
+    w: 2 * pit.radius,
+    h: 0.9,
+    d: 2 * pit.radius,
+    solid: true,
+  })
 const turns = 96
 const step = (2 * PI) / turns
 export const idleDelay = 12
+export const dozeDelay = 3
+export const dozeDuration = 4.35
+// Two increasingly heavy blinks, then a slow close that hides the cut.
+export function eyelids(t) {
+  const ease = (a, b) => MathUtils.smoothstep(t, a, b)
+  return (
+    0.62 * (ease(0, 0.31) - ease(0.36, 0.86)) +
+    0.17 * ease(1.13, 1.65) +
+    0.75 * (ease(1.13, 1.69) - ease(1.89, 2.67)) +
+    0.83 * ease(2.94, dozeDuration - 0.14)
+  )
+}
 
 // Test a ring of sight lines once when entering the view. Near walls or
 // hedges travel back and forth along the clear arc instead of crossing them.
@@ -65,31 +80,52 @@ export function orbitPath(position, yaw, aspect) {
     front + center + span * sin(phase + (t * 0.55) / Math.max(1, span))
 }
 
-export function portrait(camera, cat, position, yaw, seated, still) {
-  const angle = orbitPath(position, yaw, camera.aspect)
+export function portrait(
+  camera,
+  cat,
+  position,
+  yaw,
+  seated,
+  still,
+  sleeping = false
+) {
+  // Stage the portrait on the clear patch of floor in front of the tiles.
+  // Leave the actual player pose untouched for waking and saving.
+  const origin = sleeping ? new Vector3(-6.19, 0, -19.13) : position
+  const angle = sleeping
+    ? (t) => 0.93 + 0.36 * sin(t * 0.31)
+    : orbitPath(position, yaw, camera.aspect)
   const radius = MathUtils.clamp(1.05 / camera.aspect, 1.06, 1.72)
-  const center = new Vector3().copy(position)
+  const center = origin.clone()
   center.y += 0.3
-  const facing = yaw + PI
-  cat.root.position.copy(position)
+  const facing = sleeping ? 0.45 : yaw + PI
+  cat.root.position.copy(origin)
   cat.root.rotation.y = facing
   cat.root.visible = true
   return (t, call = 0, wash = -1, orbitTime = t) => {
     const a = angle(still ? 0 : orbitTime)
+    const nap = sleeping && wash < 0 ? MathUtils.smoothstep(t, 1.55, 3.25) : 0
+    const sit = seated ? MathUtils.smoothstep(t, 0, 0.82) * (1 - nap) : 0
+    center.y = origin.y + 0.3 - nap * 0.12
     camera.position.set(
       center.x + radius * sin(a),
       center.y + 0.075 + 0.115 * (1 - cos(a - facing)),
       center.z + radius * cos(a)
     )
+    if (position.x > 9.5)
+      camera.position.y = Math.max(
+        camera.position.y,
+        groundAt(camera.position.x, camera.position.z) + 0.23
+      )
     camera.lookAt(center)
-    const sit = seated ? MathUtils.smoothstep(t, 0, 0.8) : 0
     cat.animate(
       t,
       sit,
       MathUtils.clamp(sin(a - facing) * 0.52, -0.48, 0.48),
       true,
       call,
-      wash
+      wash,
+      nap
     )
   }
 }

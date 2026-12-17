@@ -1,12 +1,16 @@
-import { playthings } from './playthings.js'
+import { countryside } from './mill.js'
+import { terrain, puddle } from './country.js'
+import { furnishings } from './play.js'
+import { horse, hen } from './farm.js'
+import { playthings } from './playthings.js?lane'
 import { rescue } from './adventure.js?roam'
 import { firePit } from './fire.js?ember'
 import { pitDistance } from './pit.js?stone'
 import { attic } from './attic.js?hay'
-import { furnish } from './cottage.js?story'
-import { villageMaterials, buildVillage } from './village.js?hay'
+import { furnish } from './cottage.js?lane'
+import { villageMaterials, buildVillage } from './village.js?lane'
 import { butterflies } from './butterflies.js'
-import { plantGarden } from './plants.js?grove'
+import { plantGarden } from './plants.js?lane'
 import { createChick, createBrood } from './chick.js?story'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
@@ -169,11 +173,7 @@ export async function garden(scene) {
     for (const { k, items } of groups.values()) {
       const geo =
         village.shapes[k] ??
-        (k === 'leaf'
-          ? plane
-          : ['apple', 'pumpkin'].includes(k)
-          ? ball
-          : cube)
+        (k === 'leaf' ? plane : ['apple', 'pumpkin'].includes(k) ? ball : cube)
       const mesh = new T.InstancedMesh(geo, mats[k], items.length)
       items.forEach(([matrix, color], i) => {
         mesh.setMatrixAt(i, matrix)
@@ -186,7 +186,17 @@ export async function garden(scene) {
     groups.clear()
   }
   for (let { mat, x, y, z, w, h, d, tilt } of boxes) {
-    if (['hedge', 'trunk', 'rail', 'picket', 'hearth', 'roofProxy', 'coop'].includes(mat))
+    if (
+      [
+        'hedge',
+        'trunk',
+        'rail',
+        'picket',
+        'hearth',
+        'roofProxy',
+        'coop',
+      ].includes(mat)
+    )
       continue
     add(mat, x, y, z, w, h, d, 0, tilt, 0, 0.78 + r() * 0.22)
   }
@@ -197,6 +207,10 @@ export async function garden(scene) {
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
   const plants = plantGarden(scene, surface)
+  const mill = countryside(scene, add, mats, village.shapes, textures, plants)
+  const props = furnishings(scene, add, mats, mill)
+  const mare = horse(scene),
+    chicken = hen(scene)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()
   const other = createChick()
@@ -276,10 +290,35 @@ export async function garden(scene) {
     worker.terminate()
   }
   const lawn = new T.Mesh(
-    new T.PlaneGeometry(80, 80),
+    new T.PlaneGeometry(96, 96, 144, 192),
     surface(0xe2d48a, 0, 40, false, true)
   )
-  lawn.rotation.x = -pi / 2
+  lawn.geometry.rotateX(-pi / 2)
+  const field = lawn.geometry.attributes.position
+  // Reserve the finest grid for the stream and path, keeping distant fields coarse.
+  for (let i = 0; i < field.count; i++) {
+    const u = i % 145,
+      v = Math.floor(i / 145)
+    const x =
+      u <= 16
+        ? -48 + 4 * u
+        : u <= 24
+        ? 16 + (u - 16) * 0.2
+        : u <= 60
+        ? 17.6 + (u - 24) * 0.1
+        : u <= 136
+        ? 21.2 + (u - 60) * 0.25
+        : 40.2 + (u - 136) * 0.975
+    const z =
+      v < 24
+        ? -48 + v * 1.25
+        : v <= 168
+        ? (v - 96) * 0.25
+        : 18 + (v - 168) * 1.25
+    field.setXYZ(i, x, terrain(x, z), z)
+    lawn.geometry.attributes.uv.setXY(i, x / 96 + 0.5, 0.5 - z / 96)
+  }
+  lawn.geometry.computeVertexNormals()
   lawn.receiveShadow = true
   scene.add(lawn)
   const strip = new T.PlaneGeometry(2, 30, 1, 160),
@@ -299,8 +338,8 @@ export async function garden(scene) {
     color: 0x746952,
     clipBias: 0.001,
   })
-  pool.position.set(path(10), 0.011, 10)
-  pool.scale.set(0.76, 0.38, 1)
+  pool.position.set(puddle.x, 0.011, puddle.z)
+  pool.scale.set(puddle.rx, puddle.rz, 1)
   pool.rotation.x = -pi / 2
   pool.material.transparent = true
   pool.material.opacity = 0.4
@@ -355,12 +394,18 @@ export async function garden(scene) {
   return {
     mouse,
     toys,
+    props,
     rescue: chickQuest,
     chick: chick.root,
     butterfly: flock.first,
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
       toys.update(dt)
+      pool.visible = player.x <= 7.5
+      props.update(t, dt)
+      mill.update(t, dt, player)
+      mare(t, player)
+      chicken(t, dt, player)
       shade.visible = mouse.visible
       fire(t)
       bonfire(t)

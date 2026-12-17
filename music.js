@@ -70,6 +70,10 @@ export function floorboards(context) {
   ])
   let remaining = 0.55
   return {
+    squeeze() {
+      creak.stop()
+      creak.play(null, 1.45)
+    },
     walk(distance) {
       remaining -= distance
       if (remaining > 0) return
@@ -91,7 +95,7 @@ function sampleSequence(context, url, calls) {
   let next = 0,
     current = null
   return {
-    async play(onStart) {
+    async play(onStart, level = 1) {
       if (current) return
       const source = context.createBufferSource()
       current = source
@@ -106,8 +110,8 @@ function sampleSequence(context, url, calls) {
       const volume = context.createGain()
       const now = context.currentTime
       volume.gain.setValueAtTime(0, now)
-      volume.gain.linearRampToValueAtTime(gain, now + 0.015)
-      volume.gain.setValueAtTime(gain, now + duration - 0.04)
+      volume.gain.linearRampToValueAtTime(gain * level, now + 0.015)
+      volume.gain.setValueAtTime(gain * level, now + duration - 0.04)
       volume.gain.linearRampToValueAtTime(0, now + duration)
       source.buffer = buffer
       source.connect(volume).connect(context.destination)

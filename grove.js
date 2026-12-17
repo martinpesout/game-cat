@@ -1,3 +1,4 @@
+import { terrain, river } from './country.js'
 import { Vector3 } from 'three'
 import { cottages, random } from './world.js'
 
@@ -24,7 +25,9 @@ export function villageGrove(branch, foliage) {
       )
     )
       continue
-    const base = new Vector3(x, -0.1, z)
+    const bz = x > 18 && Math.abs(z + 3) < 2 ? -13 : z
+    const bx = Math.abs(x - river(bz)) < 1.85 ? river(bz) + 2.35 : x
+    const base = new Vector3(bx, terrain(bx, bz) - 0.1, bz)
     roots.push(base)
     const lean = r() * Math.PI * 2
     const copper = r() ** 2

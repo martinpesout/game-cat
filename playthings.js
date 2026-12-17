@@ -1,3 +1,5 @@
+import { apples } from './orchard.js'
+import { boundaries } from './country.js'
 import * as T from 'three'
 import { boxes, random, gardenRoute, trees } from './world.js?story'
 import { ladderBlocks } from './loft.js?hay'
@@ -7,6 +9,7 @@ const tau = Math.PI * 2
 const walls = [
   ...boxes.filter((b) => b.solid && b.y - b.h / 2 < 0.35),
   ...ladderBlocks,
+  ...boundaries.filter((b) => b.y < 0.4),
 ]
 function blocked(x, z, r, indoors) {
   if (
@@ -73,22 +76,18 @@ function toys(scene, mats, shapes) {
         b = z + r() * 4 - 2
       if (!blocked(a, b, 0.09, false)) ball(a, b, 0.052 + 0.014 * r())
     }
-  const fruit = new T.InstancedMesh(
-    new T.SphereGeometry(1, 16, 12),
-    mats.apple,
-    balls.length
-  )
-  fruit.receiveShadow = true
-  fruit.frustumCulled = false
-  scene.add(fruit)
-  const scale = new T.Vector3(),
-    matrix = new T.Matrix4()
-  function placeApple(b, i) {
-    fruit.setMatrixAt(
-      i,
-      matrix.compose(b.p, b.rotation, scale.set(b.r, b.r * 0.94, b.r))
+  const place = apples(scene, balls.length + 3)
+  ;[-3.26, -2.86, -2.06].forEach((x, i) =>
+    place(
+      balls.length + i,
+      new T.Vector3(x, 0.925, -20.05),
+      0.079,
+      new T.Quaternion()
     )
-    fruit.instanceMatrix.needsUpdate = true
+  )
+  const matrix = new T.Matrix4()
+  function placeApple(b, i) {
+    place(i, b.p, b.r, b.rotation)
   }
   const wool = ball(-6.99, -19.57, 0.156, true)
   // The garden shadow map is baked on frame one. Move soft contact
@@ -145,7 +144,12 @@ function toys(scene, mats, shapes) {
     up = new T.Vector3(0, 1, 0)
   function unwind(to) {
     const d = end.distanceTo(to)
-    if (d < 0.045 || thread.count >= 180) return
+    if (d < 0.045) return
+    // Reclaim the oldest part of the trail so the thread always meets the ball.
+    if (thread.count === thread.instanceMatrix.count) {
+      thread.instanceMatrix.array.copyWithin(0, 16)
+      thread.count--
+    }
     loop.position.lerpVectors(end, to, 0.5)
     loop.quaternion.setFromUnitVectors(up, to.clone().sub(end).normalize())
     loop.scale.set(1, d + 0.006, 1)

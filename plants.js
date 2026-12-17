@@ -1,4 +1,4 @@
-import { villageGrove } from './grove.js'
+import { villageGrove } from './grove.js?lane'
 import * as T from 'three'
 import { boxes, trees, random } from './world.js'
 
@@ -350,10 +350,10 @@ export function plantGarden(scene, surface) {
       wind.value = t
     },
     meadow(items) {
-      for (const [x, z, size, a, t] of items)
+      for (const [x, z, size, a, t, y = 0] of items)
         put(
           'grass',
-          vec(x, -0.004, z),
+          vec(x, y - 0.004, z),
           size,
           size,
           size,

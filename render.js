@@ -57,10 +57,10 @@ export function renderer() {
   sun.position.set(12, 9.5, -25)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, {
-    left: -17,
+    left: -41,
     right: 17,
     top: 11,
-    bottom: -11,
+    bottom: -14,
     near: 0.1,
     far: 60,
   })

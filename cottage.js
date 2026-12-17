@@ -176,19 +176,6 @@ export function furnish(scene, add, mats, shapes, textures) {
   add('plank', -4.95, 0.81, -21.69, 1.65, 0.09, 0.56)
   add('timber', -4.95, 2.52, -21.49, 1.94, 0.04, 0.05)
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      const len = 1.48 + 0.034 * Math.sin(i)
-      add(
-        'lace',
-        -4.95 + s * (0.41 + i * 0.034),
-        2.52 - len / 2,
-        -21.49 + 0.035 * (i % 2),
-        0.052,
-        len,
-        0.008,
-        (i % 2 ? 1 : -1) * 0.84
-      )
-    }
     const x = -4.95 + s * 0.41
     add('jug', x, 0.85, -21.5, 0.24, 0.21, 0.24)
     for (let i = 0; i < 13; i++) {
@@ -271,8 +258,6 @@ export function furnish(scene, add, mats, shapes, textures) {
   add('cloth', -2.55, 0.843, -20.24, 2.15, 0.02, 1)
   add('cloth', -2.55, 0.735, -19.74, 2.15, 0.22, 0.018)
   add('jug', -2.25, 0.85, -20.25, 0.3, 0.38, 0.3)
-  for (const x of [-3.26, -2.86, -2.06])
-    add('apple', x, 0.93, -20.05, 0.085, 0.081, 0.084)
   add('timber', -2.55, 0.86, -21.54, 2.36, 0.34, 0.09)
   add('timber', -2.55, 1.58, -21.54, 2.75, 0.085, 0.32)
   for (let i = 0; i < 5; i++)

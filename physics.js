@@ -1,10 +1,11 @@
+import { accessible, groundAt, boundaries } from './country.js'
 import { pit, pitDistance } from './pit.js?stone'
 import * as T from 'three'
 import { boxes } from './world.js?story'
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const obstacles = boxes
   .filter((b) => b.solid && !['rail', 'picket'].includes(b.mat))
-  .concat(ladderBlocks)
+  .concat(ladderBlocks, boundaries)
 
 const headroom = (room, z) =>
   room.height + room.rise - 0.75 - (room.rise / 3) * Math.abs(z - room.z)
@@ -13,7 +14,9 @@ export function advance(position, velocity, vy, dt) {
   let landed = false,
     floor = false
   const upstairs = loftAt(position)
-  const near = (upstairs ? upstairs.walls : obstacles).filter(
+  const near = (
+    upstairs ? upstairs.walls.concat(boundaries) : obstacles
+  ).filter(
     (b) =>
       Math.abs(position.x - b.x) < b.w / 2 + 0.5 &&
       Math.abs(position.z - b.z) < b.d / 2 + 0.5
@@ -23,14 +26,15 @@ export function advance(position, velocity, vy, dt) {
     Math.abs(position.z - b.z) < b.d / 2 + 0.125
   for (const a of ['x', 'z']) {
     const old = position[a],
-      bound = a === 'x' ? 8.62 : 14.62
+      bound = a === 'x' ? 35.6 : 14.62
     position[a] = upstairs
       ? old + velocity[a] * dt
       : T.MathUtils.clamp(
           old + velocity[a] * dt,
-          a === 'z' ? -21.56 : -bound,
+          a === 'z' ? -21.56 : -8.62,
           bound
         )
+    if (!upstairs && !accessible(position.x, position.z)) position[a] = old
     if (upstairs && position.y > headroom(upstairs, position.z))
       position[a] = old
     if (pitDistance(position.x, position.z) < pit.radius + 0.18)
@@ -53,10 +57,11 @@ export function advance(position, velocity, vy, dt) {
     )
       position[a] = old
   }
-  let ground = upstairs ? upstairs.deck : 0
+  let ground = upstairs ? upstairs.deck : groundAt(position.x, position.z)
   for (const b of near)
     if (hits(b) && position.y + 0.01 >= b.y + b.h / 2)
       ground = Math.max(ground, b.y + b.h / 2)
+  const followingGround = vy === 0 && position.y - ground < 0.012
   vy -= 9.5 * dt
   if (vy > 0)
     for (const b of near)
@@ -75,7 +80,7 @@ export function advance(position, velocity, vy, dt) {
       vy = Math.min(0, vy)
     }
   }
-  floor = position.y <= ground
+  floor = followingGround || position.y <= ground
   if (floor) {
     landed = vy < -1.5
     position.y = ground

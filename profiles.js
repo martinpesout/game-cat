@@ -1,10 +1,18 @@
 import { route } from './world.js?story'
 
 export const total = route.filter((stop) => stop[2] !== 'pass').length + 1
+// Before free exploration a rescue was mandatory after the first catch.
+export function rescued(save) {
+  return save?.rescued ?? (!!save && save.index > 0 && !save.chick)
+}
+export function finished(save) {
+  return save?.index === route.length && rescued(save)
+}
 const key = 'game-cat.players.v1'
 function validSave(save) {
   if (save == null) return true
   return (
+    (save.rescued === undefined || typeof save.rescued === 'boolean') &&
     Number.isInteger(save.index) &&
     save.index >= 0 &&
     save.index <= route.length &&
@@ -89,7 +97,7 @@ export function profiles(storage, warn) {
     save(snapshot) {
       if (this.current.guest) return
       this.current.save = snapshot
-      if (snapshot.index === route.length) this.current.won = true
+      if (finished(snapshot)) this.current.won = true
       persist()
     },
   }
@@ -99,18 +107,19 @@ export function progress(player) {
   if (player.guest) return 'Bez ukládání'
   const s = player.save
   if (!s) return 'Nová hra'
-  const place =
-    s.index === route.length
-      ? 'Dohráno'
-      : s.pose[1] >= 3
-      ? 'Půda'
-      : s.chick
-      ? s.chick.called
-        ? 'Cesta ke kurníku'
-        : 'Hledání kuřátka'
-      : s.pose[2] < -15
-      ? 'Chaloupka'
-      : 'Zahrada'
+  const place = finished(s)
+    ? 'Dohráno'
+    : s.pose[0] > 9.5
+    ? 'Za zahradou'
+    : s.pose[1] >= 3
+    ? 'Půda'
+    : s.chick && (s.chick.called || s.index === route.length)
+    ? s.chick.called
+      ? 'Cesta ke kurníku'
+      : 'Hledání kuřátka'
+    : s.pose[2] < -15
+    ? 'Chaloupka'
+    : 'Zahrada'
   return place + ' · ' + s.points + ' / ' + total
 }
 
