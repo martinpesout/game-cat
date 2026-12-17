@@ -552,8 +552,13 @@ import { hen, horse } from './farm.js'
         cat.toArray()
     )
   }
-  for (let x = 8; x <= 32; x++) walkTo(x, lane(x))
-  for (let x = 31; x >= 26; x--) walkTo(x, lane(x))
+  for (let x = 8; x <= 53; x++) walkTo(x, lane(x))
+  for (let x = 52; x >= 45; x--) walkTo(x, lane(x))
+  walkTo(45, 1.8)
+  walkTo(45, lane(45))
+  walkTo(44.25, -5.8)
+  walkTo(45, lane(45))
+  for (let x = 44; x >= 26; x--) walkTo(x, lane(x))
   walkTo(26, -3)
   walkTo(26, -5.5)
   let rang = false

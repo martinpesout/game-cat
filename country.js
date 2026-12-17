@@ -5,6 +5,14 @@ function ease(t) {
   t = min(1, max(0, t))
   return t * t * (3 - 2 * t)
 }
+export const meadowEnd = 53.7
+export const spruce = { x: 45, z: 2.6 }
+export const hives = [
+  [43, -6.3],
+  [44.25, -6.5],
+  [45.5, -6.45],
+  [46.75, -6.2],
+]
 export const gateZ = -4,
   bridgeZ = -2
 export const river = (z) =>
@@ -14,7 +22,10 @@ export const lane = (x) =>
     ? -4 + 2 * ease((x - 9) / 9)
     : x < 22
     ? -2
-    : -2 + 2.6 * ease((x - 22) / 10)
+    : -2 +
+      2.6 * ease((x - 22) / 10) -
+      3.3 * ease((x - 31) / 10) +
+      4.2 * ease((x - 42) / 11)
 export function terrain(x, z) {
   const hills =
     ease((x - 21) / 5) *
@@ -47,10 +58,10 @@ export function groundAt(x, z) {
 export function accessible(x, z) {
   if (x <= 8.62) return true
   if (x < 9.5) return abs(z - gateZ) < 0.235
-  if (x > 35.6 || z < -9 || z > 10.9) return false
+  if (x > meadowEnd || z < -9 || z > 10.9) return false
   if (z > 0.64 && z < 5.4 && x > 18.04 && x < 19.29) return false
   if (abs(x - river(z)) < 1.32 && !bridge(x, z)) return false
-  if (x >= 30 && x <= 38 && z >= 1 && z <= 7) return false
+  if (x >= 29.8 && x <= 38.2 && z >= 0.8 && z <= 7.2) return false
   return true
 }
 export const cartons = [
@@ -73,6 +84,8 @@ export const boundaries = []
 function block(x, y, z, w, h, d) {
   boundaries.push({ x, y: y + h / 2, z, w, h, d, solid: true })
 }
+block(spruce.x, terrain(spruce.x, spruce.z) - 0.2, spruce.z, 0.52, 12, 0.52)
+for (const [x, z] of hives) block(x, terrain(x, z) - 0.14, z, 0.66, 1.33, 0.78)
 for (const [x, y, z] of cartons) {
   for (const s of [-1, 1]) {
     block(x + s * 0.4, y, z, 0.022, 0.44, 0.69)

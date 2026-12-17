@@ -55,14 +55,15 @@ export function renderer() {
     camera = new T.PerspectiveCamera(67, 1, 0.035, 80)
   const sun = new T.DirectionalLight(0xffd49a, 4.4)
   sun.position.set(12, 9.5, -25)
+  sun.position.multiplyScalar(1.3)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, {
-    left: -41,
+    left: -56,
     right: 17,
     top: 11,
-    bottom: -14,
+    bottom: -16,
     near: 0.1,
-    far: 60,
+    far: 72,
   })
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = 0.018
@@ -177,6 +178,7 @@ export function renderer() {
     camera,
     canvas: gpu.domElement,
     render(mouseRunning = false) {
+      sky.position.copy(camera.position)
       gpu.setRenderTarget(base)
       gpu.render(scene, camera)
       gpu.shadowMap.autoUpdate = false

@@ -59,12 +59,16 @@ export async function garden(scene) {
     t.anisotropy = 4
   }
   function gi(start, w, h) {
-    const tex = new T.DataTexture(
-      new Uint8Array(bytes, start, w * h * 3),
-      w,
-      h,
-      T.RGBFormat
-    )
+    // The bake stores RGB triples. Upload RGBA8 for WebGL2 immutable storage.
+    const rgb = new Uint8Array(bytes, start, w * h * 3)
+    const rgba = new Uint8Array(w * h * 4)
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
+      rgba[j] = rgb[i]
+      rgba[j + 1] = rgb[i + 1]
+      rgba[j + 2] = rgb[i + 2]
+      rgba[j + 3] = 255
+    }
+    const tex = new T.DataTexture(rgba, w, h)
     tex.magFilter = tex.minFilter = T.LinearFilter
     tex.needsUpdate = true
     return tex
@@ -137,7 +141,8 @@ export async function garden(scene) {
      ? 'texture2D(irr,clamp(pos,.002,.998)).rgb'
      : 'mix(layer(grid,wn,band),layer(grid,wn,band+6.),fract(height))'
  };
- reflectedLight.indirectDiffuse+=bounce*diffuseColor.rgb*1.24;`
+ float outside=max(abs(pos.x-.5),abs(pos.y-.5));
+ reflectedLight.indirectDiffuse+=bounce*diffuseColor.rgb*1.24*(1.-smoothstep(.5,.65,outside));`
           )
     }
     if (scale !== 1) m.map.repeat.setScalar(scale)
@@ -290,15 +295,15 @@ export async function garden(scene) {
     worker.terminate()
   }
   const lawn = new T.Mesh(
-    new T.PlaneGeometry(96, 96, 144, 192),
+    new T.PlaneGeometry(96, 96, 220, 192),
     surface(0xe2d48a, 0, 40, false, true)
   )
   lawn.geometry.rotateX(-pi / 2)
   const field = lawn.geometry.attributes.position
   // Reserve the finest grid for the stream and path, keeping distant fields coarse.
   for (let i = 0; i < field.count; i++) {
-    const u = i % 145,
-      v = Math.floor(i / 145)
+    const u = i % 221,
+      v = Math.floor(i / 221)
     const x =
       u <= 16
         ? -48 + 4 * u
@@ -306,9 +311,9 @@ export async function garden(scene) {
         ? 16 + (u - 16) * 0.2
         : u <= 60
         ? 17.6 + (u - 24) * 0.1
-        : u <= 136
+        : u <= 212
         ? 21.2 + (u - 60) * 0.25
-        : 40.2 + (u - 136) * 0.975
+        : 59.2 + (u - 212) * 4
     const z =
       v < 24
         ? -48 + v * 1.25

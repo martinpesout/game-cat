@@ -1,3 +1,4 @@
+import { apiary } from './apiary.js'
 import { stream } from './stream.js'
 import * as T from 'three'
 import { random } from './world.js'
@@ -67,16 +68,18 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
     loose.push({ pivot, s, velocity: 0 })
   }
   // Country lane. Repeat the path along its length with wandering edges.
-  const track = new T.PlaneGeometry(26, 2, 208, 16).rotateX(-PI / 2)
+  const track = new T.PlaneGeometry(45.5, 2, 364, 16).rotateX(-PI / 2)
+  const edge = random(833)
   const p = track.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + 21.5,
-      z = lane(x) + p.getZ(i) * (0.94 + 0.09 * sin(x * 3) + r() * 0.065)
+    const jitter = i % 365 < 209 ? r() : edge() // preserve the original lane seed
+    const x = p.getX(i) + 31.25,
+      z = lane(x) + p.getZ(i) * (0.94 + 0.09 * sin(x * 3) + jitter * 0.065)
     p.setXYZ(i, x, terrain(x, z) + 0.014, z)
   }
   track.computeVertexNormals()
   const dirt = textures[1].clone()
-  dirt.repeat.set(13, 1)
+  dirt.repeat.set(22.75, 1)
   mesh(
     scene,
     track,
@@ -398,8 +401,9 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
   for (const z of [1, 7]) fence(30, z, 2, 0, 4)
   fence(22, -9.3, 2, 0, 7)
   fence(22, 11.1, 2, 0, 7)
-  fence(36, -9.3, 0, 2, 5)
-  fence(36, 7.1, 0, 2, 2)
+  for (const z of [-9.3, 11.1]) fence(36, z, 2, 0, 9)
+  fence(54, -9.3, 0, 2.04, 10)
+  const fly = apiary(scene, add, mats, shapes, textures, plants)
   return {
     ring() {
       elapsed = 0
@@ -416,6 +420,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
           ((goal - pivot.rotation.x) * 138 - board.velocity * 13) * dt
         pivot.rotation.x += board.velocity * dt
       }
+      fly(t, player)
       updateStream(t, player)
       wheel.rotation.x = -0.36 * t
       elapsed += dt

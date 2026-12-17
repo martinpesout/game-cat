@@ -1,4 +1,4 @@
-import { accessible, groundAt, boundaries } from './country.js'
+import { meadowEnd, accessible, groundAt, boundaries } from './country.js'
 import { pit, pitDistance } from './pit.js?stone'
 import * as T from 'three'
 import { boxes } from './world.js?story'
@@ -26,7 +26,7 @@ export function advance(position, velocity, vy, dt) {
     Math.abs(position.z - b.z) < b.d / 2 + 0.125
   for (const a of ['x', 'z']) {
     const old = position[a],
-      bound = a === 'x' ? 35.6 : 14.62
+      bound = a === 'x' ? meadowEnd : 14.62
     position[a] = upstairs
       ? old + velocity[a] * dt
       : T.MathUtils.clamp(
