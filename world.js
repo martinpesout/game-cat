@@ -170,6 +170,7 @@ export const gardenRoute = [
   [6, -13, 'shy'],
   [-2, -13, 'mouse'],
 ]
+export const mouseHole = { x: -7.6, z: -19.04 }
 export const cottageRoute = [
   [-4.95, -14.1, 'pass'],
   [-4.95, -17.6, 'pass'],
@@ -178,6 +179,6 @@ export const cottageRoute = [
   [-2.55, -20.26, 'mouse'],
   [-1.85, -18.04, 'shy'],
   [-4.4, -18.4, 'pass'],
-  [-6.6, -19.54, 'yarn'],
+  [-6.24, mouseHole.z, 'mouse'],
 ]
 export const route = [...gardenRoute, ...cottageRoute]

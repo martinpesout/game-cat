@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { random } from './world.js'
+import { random, mouseHole } from './world.js'
+import { bed, bowl } from './country.js'
 
 // The cotton weave, rag rug and painted ceramics share a small palette.
 function pattern(kind) {
@@ -147,8 +148,45 @@ export function furnish(scene, add, mats, shapes, textures) {
     )
   for (let i = 0; i < 8; i++)
     add('timber', -7.5 + i, 2.85, -19, 0.17, 5.48, 0.2, 0, Math.PI / 2)
-  for (const x of [-7.65, -0.35])
-    add('timber', x, 0.09, -19, 0.08, 5.4, 0.18, 0, Math.PI / 2)
+  // Split the skirting around the worn arch of the mouse hole.
+  add('timber', -0.35, 0.09, -19, 0.08, 5.4, 0.18, 0, Math.PI / 2)
+  for (const [a, b] of [
+    [-21.7, mouseHole.z - 0.18],
+    [mouseHole.z + 0.18, -16.3],
+  ])
+    add('timber', -7.65, 0.09, (a + b) / 2, 0.08, b - a, 0.18, 0, Math.PI / 2)
+  function arch(radius) {
+    const path = new T.Shape()
+    path.moveTo(-radius, 0)
+    path.lineTo(-radius, 0.17)
+    path.absarc(0, 0.17, radius, Math.PI, 0, true)
+    path.lineTo(radius, 0)
+    return path
+  }
+  const trim = arch(0.18)
+  trim.holes.push(arch(0.155))
+  shapes.arch = new T.ExtrudeGeometry(trim, {
+    depth: 0.065,
+    bevelSize: 0.003,
+    bevelThickness: 0.003,
+    bevelSegments: 2,
+  })
+  shapes.den = new T.ShapeGeometry(arch(0.155))
+  mats.arch = plain(0x653c21, wood)
+  mats.den = plain(0x100905)
+  add('arch', mouseHole.x - 0.074, 0.008, mouseHole.z, 1, 1, 1, Math.PI / 2)
+  add('den', mouseHole.x - 0.071, 0.008, mouseHole.z, 1, 1, 1, Math.PI / 2)
+  // Darken the parts of the mouse still inside the recess.
+  shapes.recess = shapes.den
+  mats.recess = new T.MeshBasicMaterial({
+    color: 0x100703,
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false,
+  })
+  for (const depth of [0.055, 0.027, 0.009])
+    add('recess', mouseHole.x - depth, 0.008, mouseHole.z, 1, 1, 1, Math.PI / 2)
+  kittyCorner(add, mats, shapes)
   add('timber', -4, 0.09, -21.65, 0.08, 7.4, 0.18, Math.PI / 2, Math.PI / 2)
   for (let i = 0; i < 5; i++)
     add(
@@ -296,4 +334,80 @@ export function furnish(scene, add, mats, shapes, textures) {
   return (t) => {
     fire.intensity = 2.3 + 0.16 * Math.sin(t * 7) + 0.09 * Math.sin(t * 17)
   }
+}
+
+// A flattened checked cushion, rolled rim and a low glazed milk bowl.
+function kittyCorner(add, mats, shapes) {
+  function turn(profile) {
+    return new T.LatheGeometry(
+      profile.map((p) => new T.Vector2(...p)),
+      64
+    )
+  }
+  const { x, z, height } = bed
+  const padding = turn([
+    [0, 0],
+    [0.48, 0],
+    [0.54, 0.024],
+    [0.57, 0.07],
+    [0.575, 0.125],
+    [0.56, 0.162],
+    [0.52, 0.18],
+    [0.49, 0.172],
+    [0.46, 0.14],
+    [0.445, 0.085],
+    [0.42, 0.055],
+    [0, 0.055],
+  ])
+  const pos = padding.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const angle = Math.atan2(pos.getX(i), pos.getZ(i))
+    const fold = 0.005 * Math.sin(angle * 15) + 0.003 * Math.cos(angle * 27)
+    const dip = 0.08 * Math.max(0, -Math.cos(angle)) ** 4
+    pos.setY(i, pos.getY(i) * (1 + (fold - dip) / 0.18))
+  }
+  padding.computeVertexNormals()
+  shapes.bolster = padding
+  mats.bolster = mats.cloth
+  add('bolster', x, 0.009, z, 1.12, 1, 0.94)
+  shapes.pillow = new T.SphereGeometry(1, 48, 20)
+  mats.pillow = new T.MeshStandardMaterial({
+    color: 0xd9ae79,
+    roughness: 1,
+    bumpMap: mats.cloth.map,
+    bumpScale: 0.0015,
+  })
+  add('pillow', x, height - 0.041, z, 0.52, 0.041, 0.44)
+  shapes.seam = new T.TorusGeometry(0.565, 0.006, 8, 64)
+  mats.seam = mats.thread
+  add('seam', x, 0.067, z, 1.12, 0.94, 1, 0, Math.PI / 2)
+  shapes.bowl = turn([
+    [0, 0],
+    [0.108, 0],
+    [0.122, 0.01],
+    [0.16, 0.086],
+    [0.164, 0.102],
+    [0.158, 0.11],
+    [0.148, 0.107],
+    [0.141, 0.086],
+    [0.11, 0.025],
+    [0, 0.024],
+  ])
+  mats.bowl = new T.MeshStandardMaterial({ color: 0xffe6be, roughness: 0.23 })
+  add('bowl', bowl.x, 0.009, bowl.z, 1, 1, 1)
+  shapes.cobalt = new T.TorusGeometry(0.16, 0.004, 8, 48)
+  mats.cobalt = new T.MeshStandardMaterial({ color: 0x244d86, roughness: 0.17 })
+  for (const [y, r] of [
+    [0.109, 1],
+    [0.089, 0.99],
+    [0.077, 0.95],
+  ])
+    add('cobalt', bowl.x, y, bowl.z, r, r, 1, 0, Math.PI / 2)
+  shapes.milk = turn([
+    [0.142, 0.004],
+    [0.136, 0],
+    [0, 0],
+  ])
+  mats.milk = new T.MeshStandardMaterial({ color: 0xfff9e9, roughness: 0.12 })
+  add('milk', bowl.x, 0.093, bowl.z, 1, 1, 1)
 }

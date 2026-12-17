@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cartons, puddles, poolRadius, terrain, rope } from './country.js'
+import { bowl, cartons, puddles, poolRadius, terrain, rope } from './country.js'
 import { turned } from './mill.js'
 import { random } from './world.js'
 const { sin, cos, PI } = Math
@@ -93,32 +93,14 @@ export function furnishings(scene, add, mats, mill) {
     const cloth = new T.Mesh(geo, mats.lace)
     cloth.position.set(-4.95 + s * 0.612, 1.74, -21.395)
     scene.add(cloth)
-    const pos = geo.attributes.position,
-      rest = pos.array.slice()
-    item(
-      'curtain',
-      cloth.position.x,
-      0.98,
-      -21.33,
-      (age, t) => {
-        const swing = Math.exp(-1.9 * age) * sin(9 * age)
-        for (let i = 0; i < pos.count; i++) {
-          const x = rest[i * 3],
-            y = rest[i * 3 + 1],
-            h = 0.5 - y / 1.56
-          const fold = sin(x * 69 + 0.44 * h + sin(t * 0.74) * 0.31 * h)
-          pos.setXYZ(
-            i,
-            x + s * h * (0.13 * swing + 0.006 * sin(1.7 * t)),
-            y + h * (0.013 * fold + 0.055 * swing * swing),
-            0.047 * fold + 0.23 * swing * h * h + 0.017 * h * sin(t * 1.8 + x)
-          )
-        }
-        pos.needsUpdate = true
-        geo.computeVertexNormals()
-      },
-      1.21
-    )
+    const pos = geo.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        y = pos.getY(i)
+      const fold = sin(x * 69 + 0.44 * (0.5 - y / 1.56))
+      pos.setXYZ(i, x, y + 0.013 * fold, 0.047 * fold)
+    }
+    geo.computeVertexNormals()
   }
   const cup = new T.Group()
   cup.position.set(-3.31, 0.854, -19.83)
@@ -167,6 +149,31 @@ export function furnishings(scene, add, mats, mill) {
       cup.position.y = 0.854 + 0.061 * Math.abs(sin(cup.rotation.z))
     },
     1.1
+  )
+  const ripple = new T.Mesh(
+    new T.TorusGeometry(1, 0.022, 6, 40),
+    new T.MeshBasicMaterial({
+      color: 0xfff9ea,
+      transparent: true,
+      depthWrite: false,
+    })
+  )
+  ripple.rotation.x = Math.PI / 2
+  ripple.position.set(bowl.x, 0.094, bowl.z - 0.022)
+  ripple.visible = false
+  scene.add(ripple)
+  item(
+    'milk',
+    bowl.x,
+    0.093,
+    bowl.z,
+    (age) => {
+      ripple.visible = age < 0.24
+      if (!ripple.visible) return
+      ripple.scale.setScalar(0.016 + age * 0.39)
+      ripple.material.opacity = 0.56 * (1 - age / 0.24)
+    },
+    0.78
   )
   item('bell', rope.x, rope.y, rope.z, () => {})
   function nearest(p, yaw) {

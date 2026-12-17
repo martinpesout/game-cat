@@ -89,7 +89,7 @@ function toys(scene, mats, shapes) {
   function placeApple(b, i) {
     place(i, b.p, b.r, b.rotation)
   }
-  const wool = ball(-6.99, -19.57, 0.156, true)
+  const wool = ball(-1.67, -18.72, 0.156, true)
   // The garden shadow map is baked on frame one. Move soft contact
   // shadows with the fruit and wool instead of leaving them at spawn.
   const shadows = new T.InstancedMesh(
@@ -167,13 +167,13 @@ function toys(scene, mats, shapes) {
       if (!b.yarn) placeApple(b, i)
     })
     thread.count = 0
-    end.set(-5.96, 0.02, -19.46)
+    end.set(wool.p.x - 1.03, 0.02, wool.p.z)
     for (let i = 1; i <= 19; i++)
       unwind(
         new T.Vector3(
-          -5.96 - i * 0.054,
+          wool.p.x - (19 - i) * 0.054,
           0.02,
-          -19.46 + 0.085 * Math.sin(i * 0.49)
+          wool.p.z + 0.085 * Math.sin((19 - i) * 0.49)
         )
       )
     yarn.position.copy(wool.p)

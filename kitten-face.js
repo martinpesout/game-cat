@@ -336,7 +336,7 @@ function jaw(head) {
   head.add(mouth, tongue)
   const p = mouth.geometry.attributes.position
   const uv = mouth.geometry.attributes.uv
-  return (open, lick) => {
+  return (open, lick, drinking) => {
     for (const mesh of chin) mesh.morphTargetInfluences[0] = open
     mouth.visible = tongue.visible = open > 0.025
     if (!mouth.visible) return
@@ -350,6 +350,22 @@ function jaw(head) {
     }
     p.needsUpdate = true
     mouth.geometry.computeVertexNormals()
+    if (drinking && lick > 0) {
+      // Anchor inside the moving lip gap. The rear quarter stays in
+      // the mouth as the tip reaches down to the milk and retracts.
+      const lip = (p.count - 1) / 2
+      const angle = 0.48 + 0.27 * lick
+      const reach = 0.045 * lick
+      const offset = reach / 3
+      tongue.rotation.x = angle
+      tongue.scale.set(0.017 * open, 0.01 * open, reach - offset)
+      tongue.position.set(
+        0,
+        p.getY(lip) - offset * sin(angle),
+        p.getZ(lip) + offset * cos(angle)
+      )
+      return
+    }
     tongue.scale.set(0.014 * open, 0.006 * open, 0.009 * open + 0.026 * lick)
     tongue.rotation.x = 0.27 + 0.56 * lick
     tongue.position.set(
@@ -466,8 +482,8 @@ export function kittenFace(head) {
       })
     )
   )
-  return (t, call, lick, squint, attention = 0) => {
-    moveJaw(Math.max(call, lick * 0.76), lick)
+  return (t, call, lick, squint, attention = 0, drinking = 0) => {
+    moveJaw(Math.max(call, lick * 0.76), lick, drinking)
     const blink = 1 - 0.96 * Math.max(0, cos(2.4 * t - 2.7)) ** 180
     eyes.forEach((update) => update(blink * (1 - 0.86 * squint)))
     ears.forEach(

@@ -1,4 +1,4 @@
-import { boundaries, groundAt } from './country.js'
+import { bed, boundaries, groundAt } from './country.js'
 import { pit } from './pit.js?stone'
 import { MathUtils, Vector3 } from 'three'
 import { boxes } from './world.js?story'
@@ -100,16 +100,15 @@ export function portrait(
   still,
   sleeping = false
 ) {
-  // Stage the portrait on the clear patch of floor in front of the tiles.
   // Leave the actual player pose untouched for waking and saving.
-  const origin = sleeping ? new Vector3(-6.19, 0, -19.13) : position
+  const origin = sleeping ? new Vector3(bed.x, bed.height, bed.z) : position
   const angle = sleeping
-    ? (t) => 0.93 + 0.36 * sin(t * 0.31)
+    ? (t) => -2.78 + 0.23 * sin(t * 0.31)
     : orbitPath(position, yaw, camera.aspect)
   const radius = MathUtils.clamp(1.05 / camera.aspect, 1.06, 1.72)
   const center = origin.clone()
   center.y += 0.3
-  const facing = sleeping ? 0.45 : yaw + PI
+  const facing = sleeping ? -2.04 : yaw + PI
   cat.root.position.copy(origin)
   cat.root.rotation.y = facing
   cat.root.visible = true
@@ -128,7 +127,7 @@ export function portrait(
     center.y = origin.y + 0.3 - nap * 0.12
     camera.position.set(
       center.x + radius * sin(a),
-      center.y + 0.075 + 0.115 * (1 - cos(a - facing)),
+      center.y + (sleeping ? 0.26 : 0.075) + 0.115 * (1 - cos(a - facing)),
       center.z + radius * cos(a)
     )
     if (position.x > 9.5)

@@ -89,6 +89,15 @@ export function foley(audio) {
     const t = audio.currentTime
     if (water && (kind === 'water' || kind === 'splash'))
       return splash(kind === 'splash')
+    if (kind === 'sip') {
+      const { source, gain, filter } = filtered(920 + Math.random() * 160)
+      filter.Q.value = 3.4
+      filter.frequency.exponentialRampToValueAtTime(2550, t + 0.056)
+      gain.linearRampToValueAtTime(0.09, t + 0.022)
+      gain.exponentialRampToValueAtTime(0.0001, t + 0.094)
+      source.stop(t + 0.1)
+      return
+    }
     if (kind === 'cup' || kind === 'bell') {
       const bell = kind === 'bell'
       const parts = bell

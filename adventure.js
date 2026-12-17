@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { createChick } from './chick.js?story'
-import { boxes } from './world.js?story'
+import { boxes, mouseHole } from './world.js?story'
 import { pitDistance } from './pit.js?stone'
 
 const coop = new T.Vector3(3.55, 0.01, 13.86)
@@ -145,6 +145,41 @@ function clear(x, z) {
     )
   )
 }
+// Run into the wall, then peek out once. A completed save starts at home.
+export function mouseFarewell(mouse, elapsed) {
+  const { x, z } = mouseHole
+  const { smoothstep } = T.MathUtils
+  if (elapsed >= 3.25) {
+    mouse.visible = false
+    mouse.position.set(x - 0.3, 0.009, z)
+    return { distance: 0, leap: 0 }
+  }
+  const previous = mouse.position.x
+  const run = smoothstep(elapsed, 0.38, 1.25)
+  const peek = smoothstep(elapsed, 1.63, 2.03) - smoothstep(elapsed, 2.96, 3.25)
+  mouse.visible = run < 1 || peek > 0
+  if (run < 1) {
+    const turn = -Math.PI / 2 - mouse.userData.lastYaw
+    mouse.rotation.y =
+      mouse.userData.lastYaw +
+      Math.atan2(Math.sin(turn), Math.cos(turn)) *
+        smoothstep(elapsed, 0.12, 0.43)
+    mouse.position.x = T.MathUtils.lerp(
+      mouse.userData.lastCatch.x,
+      x - 0.57,
+      run
+    )
+    mouse.position.z = T.MathUtils.lerp(mouse.userData.lastCatch.z, z, run)
+  } else {
+    mouse.position.set(x - 0.3 + 0.24 * peek, 0.009, z)
+    mouse.rotation.y = Math.PI / 2 + 0.16 * Math.sin((elapsed - 2) * 5) * peek
+  }
+  return {
+    distance: run < 1 ? Math.abs(mouse.position.x - previous) : 0,
+    leap: 0,
+  }
+}
+
 export function mouseMind() {
   const anchor = new T.Vector3(),
     target = new T.Vector3()
@@ -225,6 +260,102 @@ export function mouseMind() {
     },
     get detour() {
       return diverted || returning
+    },
+  }
+}
+
+// A visit is local to the cottage. It never advances the saved chase.
+export function houseMouse(random = Math.random) {
+  let phase, age, wait, outing, reach, startX, startZ, startYaw
+  const { x, z } = mouseHole
+  const { smoothstep, lerp } = T.MathUtils
+  function enter(next) {
+    phase = next
+    age = 0
+  }
+  function hide() {
+    enter('hidden')
+    wait = 5 + random() * 8
+  }
+  function reset() {
+    hide()
+    outing = false
+  }
+  function retreat(mouse) {
+    startX = mouse.position.x
+    startZ = mouse.position.z
+    startYaw = mouse.rotation.y
+    enter('return')
+  }
+  reset()
+  return {
+    reset,
+    catch(mouse) {
+      if (phase !== 'outside' || age <= 0.54) return false
+      retreat(mouse)
+      return true
+    },
+    update(mouse, cat, dt) {
+      if (phase === 'hidden') {
+        mouse.visible = false
+        if (
+          cat.y > 1 ||
+          cat.z > -16.3 ||
+          cat.x < -7.7 ||
+          Math.hypot(cat.x - x, cat.z - z) > 6
+        )
+          return 0
+      }
+      age += dt
+      const previous = mouse.position.x
+      if (phase === 'hidden') {
+        if (age < wait) return 0
+        enter('peek')
+        mouse.position.set(x - 0.31, 0.009, z)
+      }
+      mouse.visible = true
+      if (phase === 'peek') {
+        const peek =
+          smoothstep(age, 0, 0.38) - (outing ? 0 : smoothstep(age, 1.18, 1.52))
+        mouse.position.x = x - 0.31 + 0.25 * peek
+        mouse.rotation.y = Math.PI / 2 + 0.21 * Math.sin(age * 5)
+        if (outing && age >= 1.1) {
+          reach = 1.45 + random() * 1.23
+          enter('outside')
+        } else if (!outing && age >= 1.52) {
+          outing = true
+          hide()
+        }
+        return 0
+      }
+      if (phase === 'outside') {
+        const u = smoothstep(age, 0, 1.46)
+        mouse.position.x = x - 0.06 + reach * u
+        mouse.position.z = z + 0.12 * Math.sin(u * Math.PI)
+        mouse.rotation.y =
+          Math.PI / 2 -
+          0.24 * Math.cos(u * Math.PI) +
+          0.16 * Math.sin(age * 3.2)
+        if (age > 4.7) retreat(mouse)
+      } else {
+        const turn = -Math.PI / 2 - startYaw
+        mouse.rotation.y =
+          startYaw +
+          Math.atan2(Math.sin(turn), Math.cos(turn)) *
+            smoothstep(age, 0.18, 0.46)
+        const u = smoothstep(age, 0.37, 0.37 + (startX - x + 0.62) / 2.05)
+        mouse.position.x = lerp(startX, x - 0.62, u)
+        mouse.position.z = lerp(startZ, z, u)
+        if (u === 1) {
+          mouse.visible = false
+          outing = false
+          hide()
+        }
+      }
+      return Math.abs(mouse.position.x - previous)
+    },
+    get catchable() {
+      return phase === 'outside' && age > 0.54
     },
   }
 }

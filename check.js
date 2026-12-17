@@ -388,8 +388,8 @@ import { cottageRoute } from './world.js'
   const catches = (stops) =>
     stops.filter(([, , kind]) => ['leaves', 'shy', 'mouse'].includes(kind))
       .length
-  assert.equal(catches(route), 11)
-  assert.equal(catches(cottageRoute), 3)
+  assert.equal(catches(route), 12)
+  assert.equal(catches(cottageRoute), 4)
   for (const stop of route.filter((s) => s[2] === 'leaves')) {
     mind.reset(stop, toys.piles)
     cat.copy(mind.anchor)
@@ -429,11 +429,11 @@ import { cottageRoute } from './world.js'
   assert.ok(apple.p.distanceTo(apple.origin) > 0.01)
   const wool = toys.wool
   cat.copy(wool.p)
-  cat.x += 0.6
-  assert.equal(toys.nearest(cat, Math.PI / 2), wool)
-  toys.strike(wool, cat, Math.PI / 2)
+  cat.x -= 0.6
+  assert.equal(toys.nearest(cat, -Math.PI / 2), wool)
+  toys.strike(wool, cat, -Math.PI / 2)
   toys.update(0.38)
-  assert.ok(wool.v.x > 0 && wool.p.x >= -7.52)
+  assert.ok(wool.v.x < 0 && wool.p.x <= -1.156)
   toys.update(2)
   assert.equal(wool.v.length(), 0)
   toys.reset()
@@ -533,6 +533,7 @@ import {
   hives,
   terrain,
   river,
+  bed,
   resting,
 } from './country.js'
 import { furnishings, inPuddle } from './play.js'
@@ -678,8 +679,11 @@ import { hen, horse } from './farm.js'
     props.update(1, 0.02)
   }
   assert.equal(props.nearest(cat.set(-3.31, 0, -19.35), 0).name, 'cup')
-  assert.equal(props.nearest(cat.set(-4.34, 0, -20.88), 0).name, 'curtain')
-  assert.ok(resting(cat.set(-6.3, 0, -19.45)))
+  assert.ok(!props.nearest(cat.set(-4.34, 0, -20.88), 0))
+  assert.ok(!resting(cat.set(-6.3, 0, -19.45)))
+  assert.ok(!resting(cat.set(-1.67, 0, -18.72)))
+  assert.ok(resting(cat.set(bed.x, 0, bed.z)))
+  assert.ok(!resting(cat.set(bed.x, 3.14, bed.z)))
   const mare = horse(scene),
     chicken = hen(scene)
   for (let t = 0; t < 6; t += 0.1) {
@@ -691,7 +695,7 @@ import { hen, horse } from './farm.js'
     assert.ok(o.matrixWorld.elements.every(Number.isFinite))
   )
   console.log(
-    'Loose pickets both ways, locked gate, bridge, paddock, bell, cartons, water, mug, curtain, stove and animals passed'
+    'Loose pickets both ways, locked gate, bridge, paddock, bell, cartons, water, mug, bed and animals passed'
   )
 }
 
@@ -740,7 +744,7 @@ import { dozeDuration, eyelids } from './orbit.js'
     new T.Vector3(-7.71, 0, -21.7),
     new T.Vector3(-5.96, 2.4, -19.89)
   )
-  const visitor = new T.Vector3(-6.48, 0, -19.95)
+  const visitor = new T.Vector3(bed.x, 0, bed.z)
   const saved = visitor.clone()
   for (const aspect of [1.6, 0.56]) {
     const lens = new T.PerspectiveCamera(67, aspect, 0.035, 80)
@@ -755,6 +759,8 @@ import { dozeDuration, eyelids } from './orbit.js'
           'Stove overlaps kitten at ' + t + ' z=' + bounds.min.z
         )
         assert.ok(!hearth.containsPoint(lens.position))
+        assert.equal(catModel.root.position.y, bed.height)
+        assert.ok(lens.position.z < -16.4 && lens.position.z > -19.7)
         assert.ok(saved.equals(visitor))
       }
     }
@@ -793,7 +799,7 @@ import { moments } from './moments.js'
   for (const [kind, x, z, target] of [
     ['mouse', 0, 10.7, new T.Vector3(0, 0, 10)],
     ['door', -4.95, -16.13],
-    ['yarn', -6.99, -18.96, new T.Vector3(-6.99, 0.156, -19.57)],
+    ['yarn', -2.27, -18.72, new T.Vector3(-1.67, 0.156, -18.72)],
     ['splash', puddles[0].x, 10],
     ['leaves', 4, 12],
     ['jump', 1, 7.63],
@@ -886,3 +892,152 @@ import { visibility, horizons } from './visibility.js'
   assert.ok(!hidden(water, new T.Vector3(40, 0.4, 0)))
   console.log('Shadow pass, wall edges, returning animals and water horizon passed')
 }
+
+import { mouseFarewell } from './adventure.js'
+import { mouseHole } from './world.js'
+{
+  assert.equal(route.at(-1)[2], 'mouse')
+  assert.ok(!route.some(([, , kind]) => kind === 'yarn'))
+  const mouse = new T.Group()
+  mouse.position.set(route.at(-1)[0], 0.009, mouseHole.z)
+  mouse.userData.lastCatch = mouse.position.clone()
+  mouse.userData.lastYaw = 0
+  const ending = moments()
+  const lens = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
+  const viewer = new T.Vector3(-5.6, 0, -19)
+  ending.start('mouse', 0, viewer, 0, mouse.position)
+  ending.farewell(0.19, mouse.position)
+  assert.ok(!ending.held('KeyW', new Set(['KeyW'])))
+  for (const [t, visible] of [
+    [0, true],
+    [0.8, true],
+    [1.5, false],
+    [2.3, true],
+    [4, false],
+    [Infinity, false],
+  ]) {
+    mouseFarewell(mouse, t)
+    assert.equal(mouse.visible, visible)
+    const filming = ending.frame(t + 0.19, lens, catModel, viewer, 0, 0, 0)
+    assert.equal(filming, t < 3.56)
+    if (filming) {
+      const focus = new T.Vector3(
+        Math.max(mouseHole.x, mouse.position.x),
+        0.14,
+        mouseHole.z
+      ).project(lens)
+      assert.ok(Math.abs(focus.x) < 0.6 && Math.abs(focus.y) < 0.6)
+    }
+    assert.ok(Number.isFinite(mouse.rotation.y))
+    if (t === 2.3)
+      assert.ok(
+        mouse.position.x < mouseHole.x && mouse.position.x > mouseHole.x - 0.15
+      )
+  }
+}
+{
+  for (const [speed, start] of [
+    [1.17, 7.53],
+    [2.12, 7.9],
+    [1.17, 7.62],
+  ]) {
+    const film = moments()
+    const pos = new T.Vector3(1, 0, start)
+    const velocity = new T.Vector3(0, 0, -speed)
+    film.start('jump', 0, pos, 0)
+    let vy = 4.05,
+      landed = 0
+    const lens = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
+    for (let i = 1; i <= 140; i++) {
+      const t = i / 100
+      const result = advance(pos, velocity, vy, 0.01)
+      vy = result.vy
+      if (result.landed && pos.y === 0) landed = t
+      const active = film.frame(
+        t,
+        lens,
+        catModel,
+        pos,
+        speed,
+        t * 7,
+        0,
+        result.floor,
+        vy
+      )
+      if (!landed || t - landed < 0.17)
+        assert.ok(active, JSON.stringify({ speed, t, landed, vy, pos }))
+      if (active) {
+        assert.equal(lens.position.y, 1.44)
+        assert.ok(catModel.root.position.equals(pos))
+      }
+    }
+    assert.ok(landed && !film.active)
+  }
+}
+console.log('Final catch, mouse farewell and complete beam jumps passed')
+
+import { houseMouse } from './adventure.js'
+import { bowl } from './country.js'
+{
+  const visits = houseMouse(() => 0.25)
+  const mouse = new T.Group()
+  const cat = new T.Vector3(-6, 0, -19)
+  visits.update(mouse, new T.Vector3(-6, 3.14, -19), 24)
+  assert.ok(!mouse.visible && !visits.catchable)
+  let trips = 0,
+    peeks = 0,
+    wasOut = false
+  for (let i = 0; i < 60 * 90; i++) {
+    const visible = mouse.visible
+    visits.update(mouse, cat, 1 / 60)
+    if (mouse.visible && !visible) peeks++
+    if (visits.catchable && !wasOut) {
+      trips++
+      if (trips !== 2) {
+        assert.ok(visits.catch(mouse))
+        assert.ok(!visits.catch(mouse) && !visits.catchable)
+      }
+    }
+    wasOut = visits.catchable
+    assert.ok(Number.isFinite(mouse.position.x + mouse.rotation.y))
+  }
+  assert.ok(trips >= 3 && peeks >= trips * 2)
+  visits.reset()
+  visits.update(mouse, cat, 0)
+  assert.ok(!mouse.visible && !visits.catchable)
+}
+{
+  const film = moments()
+  const lens = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
+  const cat = new T.Vector3(bowl.x, 0, bowl.z - 0.55)
+  const start = cat.clone()
+  let sips = 0
+  film.drink(0, () => sips++)
+  for (let i = 0; i <= 250; i++) {
+    const before = sips
+    const active = film.frame(i / 100, lens, catModel, cat, 0, 0, 0, true, 0)
+    if (i < 245) assert.ok(active)
+    if (tongue.visible) {
+      // The centre of the moving lip gap must stay inside the tongue
+      // ellipsoid during extension and retraction, including partial laps.
+      const lips = mouth.geometry.attributes.position
+      const center = new T.Vector3().fromBufferAttribute(
+        lips,
+        (lips.count - 1) / 2
+      )
+      tongue.updateMatrix()
+      center.applyMatrix4(tongue.matrix.clone().invert())
+      assert.ok(center.length() < 0.8, 'Detached tongue at ' + i / 100)
+    }
+    if (before === sips) continue
+    catModel.root.updateMatrixWorld(true)
+    const tip = new T.Box3().setFromObject(tongue, true)
+    assert.ok(tongue.visible && Math.abs(tip.min.y - 0.093) < 0.006)
+    assert.ok(Math.hypot(tip.min.x - bowl.x, tip.min.z - bowl.z) < 0.12)
+  }
+  assert.equal(sips, 6)
+  assert.ok(!film.active && cat.equals(start))
+}
+console.log(
+  'Repeat visits, one catch per outing and six laps at the milk surface passed'
+)

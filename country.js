@@ -121,8 +121,10 @@ export function terrain(x, z) {
   return y
 }
 export const rope = { x: 26, y: 0.98, z: -6 }
+export const bed = { x: -2.96, z: -17.04, height: 0.085 }
+export const bowl = { x: bed.x - 0.79, z: bed.z - 0.16 }
 export const resting = (p) =>
-  p.y < 0.15 && Math.hypot(p.x + 6.32, p.z + 19.82) < 1.02
+  p.y < 0.15 && Math.hypot((p.x - bed.x) / 0.52, (p.z - bed.z) / 0.44) < 1
 export const insideCarton = (p) =>
   cartons.some(
     ([x, y, z]) =>
@@ -140,6 +142,7 @@ for (const [x, y, z] of cartons) {
     block(x, y, z + s * 0.34, 0.82, 0.44, 0.022)
   }
 }
+block(bowl.x, 0, bowl.z, 0.32, 0.11, 0.32)
 for (const z of [-10, 6]) block(13.56, 0, z, 8.15, 4, 6.17)
 for (const s of [-1, 1]) {
   block(26 + s * 1.14, 0.55, -6, 0.24, 3, 2.52)

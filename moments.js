@@ -1,15 +1,20 @@
 import { MathUtils, Vector3 } from 'three'
-import { groundAt, insideCarton } from './country.js'
+import { bowl, groundAt, insideCarton } from './country.js'
 import { gardenBlocks } from './orbit.js?moments'
+import { mouseHole } from './world.js?story'
 import { CONTACT_TIME } from './paws.js'
 
 const { sin, cos, PI, abs } = Math
 const { smoothstep, clamp } = MathUtils
+export const farewellDuration = 3.56
+const beats = [0.56, 0.78, 1.01, 1.4, 1.62, 1.86]
 const lengths = {
   mouse: 0.54,
+  farewell: farewellDuration,
+  drink: 2.45,
   yarn: 0.62,
   door: 1.04,
-  jump: 0.78,
+  jump: 1.36,
   leaves: 0.49,
   splash: 0.49,
 }
@@ -67,13 +72,69 @@ export function moments() {
       held: new Set(keys),
     }
   }
-  function frame(time, camera, cat, p, speed, step, call) {
+  // Story endings have their own timing, independent of incidental shots.
+  function farewell(time, mouse) {
+    shot = { kind: 'farewell', time, mouse, held: new Set() }
+    next = time + lengths.farewell + 2
+  }
+  function drink(time, sip) {
+    shot = { kind: 'drink', time, sip, count: 0, held: new Set() }
+  }
+  function frame(time, camera, cat, p, speed, step, call, grounded, vy) {
     if (!shot) return false
     const { kind, facing, nearby, target, origin } = shot
     const t = time - shot.time
-    if (t >= lengths[kind] || insideCarton(p)) {
+    const jumping = kind === 'jump'
+    // A short jump can touch the beam before dropping to the path.
+    if (jumping) {
+      if (grounded) shot.touchdown ??= t
+      else shot.touchdown = null
+    }
+    const sinceContact = t - (shot.touchdown ?? Infinity)
+    if (
+      t >= lengths[kind] ||
+      sinceContact >= 0.18 ||
+      (kind !== 'farewell' && insideCarton(p))
+    ) {
       cancel()
       return false
+    }
+    if (kind === 'drink') {
+      // Six laps with a short pause to swallow. Use the same contacts
+      // for tongue extension, sound and the rings on the milk.
+      const dip = smoothstep(t, 0.02, 0.45) - smoothstep(t, 1.97, 2.4)
+      let lap = 0
+      for (const beat of beats)
+        lap = Math.max(lap, 1 - smoothstep(Math.abs(t - beat), 0.012, 0.1))
+      if (t >= beats[shot.count]) {
+        shot.count++
+        shot.sip()
+      }
+      cat.root.visible = true
+      cat.root.position.set(bowl.x, 0.009, bowl.z - 0.39)
+      cat.root.rotation.y = 0
+      cat.animate(time, 0, 0, true, 0, -1, 0, { dip, lap })
+      const radius = Math.max(1, 0.86 / camera.aspect)
+      camera.position.set(bowl.x - 0.56 * radius, 0.276, bowl.z + 0.18 * radius)
+      camera.lookAt(bowl.x, 0.212, bowl.z - 0.135)
+      camera.updateMatrixWorld()
+      return true
+    }
+    if (kind === 'farewell') {
+      // Follow the dash from the stove side, then hold the opening in
+      // frame through the empty beat, peek and retreat.
+      const { x, z } = mouseHole
+      const dolly = smoothstep(t, 0.21, 2.12)
+      const focus = smoothstep(t, 0.43, 1.04)
+      const distance = (2.12 - 1.44 * dolly) * Math.max(1, 0.76 / camera.aspect)
+      camera.position.set(
+        x + distance,
+        0.46 - 0.285 * dolly,
+        z - 0.73 + 0.81 * dolly
+      )
+      camera.lookAt(MathUtils.lerp(shot.mouse.x, x + 0.06, focus), 0.144, z)
+      camera.updateMatrixWorld()
+      return true
     }
     const door = kind === 'door',
       detail = kind === 'yarn'
@@ -95,22 +156,29 @@ export function moments() {
       .addScaledVector(forward, detail ? 0.37 : target ? 0.23 : 0)
     center.y += detail ? 0.135 : target ? 0.22 : 0.29
     const eye = new Vector3()
-    const radius =
-      kind === 'jump'
-        ? 0.875
-        : (detail ? 0.55 : target ? 1.02 : 1.28) *
-          Math.max(1, 1 / camera.aspect)
+    const radius = jumping
+      ? 1.37 * Math.max(1, 0.85 / camera.aspect)
+      : (detail ? 0.55 : target ? 1.02 : 1.28) * Math.max(1, 1 / camera.aspect)
+    // Pan from beside the obstacle. Keep the horizon steady so the
+    // kitten travels through the frame instead of carrying the camera.
+    if (jumping) {
+      center.y = origin.y + 0.55 + 0.39 * (p.y - origin.y)
+      center.addScaledVector(forward, 0.09)
+    }
     function place(side) {
       if (door) {
         eye.set(-4.69, 0.42, Math.min(-17.55, p.z - 1.05))
+      } else if (jumping) {
+        eye
+          .copy(origin)
+          .lerp(p, 0.35)
+          .addScaledVector(forward, 0.36)
+          .addScaledVector(new Vector3(forward.z, 0, -forward.x), side * radius)
+        eye.y = origin.y + 1.44
       } else {
         const a = facing + side * (detail ? 1.25 : 1.54)
         eye.copy(center).addScaledVector(new Vector3(sin(a), 0, cos(a)), radius)
-        eye.y += detail
-          ? 0.14
-          : kind === 'jump'
-          ? 0.35 - 0.39 * (p.y - origin.y)
-          : 0.24
+        eye.y += detail ? 0.14 : 0.24
       }
       return (
         clear(center, eye, nearby) &&
@@ -129,18 +197,21 @@ export function moments() {
       cancel()
       return false
     }
-    const air = kind === 'jump' ? clamp((p.y - origin.y) * 2, 0, 1) : 0
+    const air = jumping && !grounded ? smoothstep(p.y - origin.y, 0, 0.48) : 0
+    const descent = jumping ? smoothstep(-(vy ?? 0), -2.7, 2.7) : 0
     const stride = Math.min(1, speed) * sin(step * 1.6) * (1 - air) * (1 - hit)
-    const landing =
-      kind === 'leaves' || kind === 'splash'
-        ? 1 - smoothstep(t, 0.055, 0.35)
-        : 0
+    const landing = jumping
+      ? smoothstep(sinceContact, 0, 0.06) - smoothstep(sinceContact, 0.06, 0.18)
+      : kind === 'leaves' || kind === 'splash'
+      ? 1 - smoothstep(t, 0.055, 0.35)
+      : 0
     cat.root.visible = true
     cat.root.position.copy(body)
     cat.root.rotation.y = facing
     cat.animate(time, 0, 0, true, call, -1, 0, {
       air,
-      stride,
+      descent,
+      stride: jumping ? stride * smoothstep(sinceContact, 0.06, 0.18) : stride,
       swat: hit,
       landing,
     })
@@ -151,6 +222,11 @@ export function moments() {
   }
   return {
     start,
+    farewell,
+    drink,
+    get drinking() {
+      return shot?.kind === 'drink'
+    },
     frame,
     cancel,
     reset() {
@@ -167,7 +243,14 @@ export function moments() {
       return keys.has(key) && (!shot || shot.held.has(key))
     },
     get rate() {
-      return !shot || shot.kind === 'door' ? 1 : 0.58
+      if (
+        !shot ||
+        shot.kind === 'door' ||
+        shot.kind === 'farewell' ||
+        shot.kind === 'drink'
+      )
+        return 1
+      return shot.kind === 'jump' ? 0.84 : 0.58
     },
   }
 }

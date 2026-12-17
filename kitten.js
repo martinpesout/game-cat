@@ -166,6 +166,14 @@ export function kitten() {
     )
   }
   brush.finish()
+  // Pitch the skeleton about its centre of mass, leaving contact shadows level.
+  const balance = new T.Group()
+  const skeleton = new T.Group()
+  balance.position.y = 0.25
+  skeleton.position.y = -0.25
+  skeleton.add(...root.children)
+  balance.add(skeleton)
+  root.add(balance)
   const shade = new T.Mesh(
     new T.PlaneGeometry(0.61, 0.93),
     new T.ShaderMaterial({
@@ -263,10 +271,15 @@ export function kitten() {
       attention = 0,
       sleep = nap,
       air = 0,
+      descent = 0,
+      dip = 0,
+      lap = 0,
       stride = 0,
       swat = 0,
       landing = 0,
     } = gesture
+    const pitch = air * (-0.37 + 0.7 * descent)
+    balance.rotation.x = pitch
     shade.visible = air < 0.05
     const ease = (a, b) => T.MathUtils.smoothstep(wash, a, b)
     const lift = ease(0, 0.52) - ease(2.56, 3.16)
@@ -289,7 +302,7 @@ export function kitten() {
         angle -
         0.48 * landing -
         1.07 * stretch -
-        air * 0.65 -
+        air * (0.95 - 0.48 * descent + 0.07 * s) -
         swing * 0.38 -
         (raised ? swat * 1.02 : 0)
       foot.rotation.x = reaching ? 0.87 : -shoulder.rotation.x
@@ -301,6 +314,10 @@ export function kitten() {
       shoulder.position.set(x, height, z - 0.04 * nap)
       shoulder.position.y +=
         0.035 * Math.max(0, swing) + 0.08 * air + (raised ? 0.035 * swat : 0)
+      if (air) {
+        shoulder.position.y = T.MathUtils.lerp(shoulder.position.y, 0.263, air)
+        foot.rotation.x -= air * (0.69 - 0.45 * descent)
+      }
       shoulder.position.z += 0.06 * stretch + (raised ? 0.08 * swat : 0)
       const contact = foot.userData.contact
       if (raised && lift > 0) {
@@ -349,9 +366,18 @@ export function kitten() {
       foot.position.z =
         -0.215 + nap * 0.13 + s * 0.034 + (0.167 - s * 0.034) * sit
       foot.position.z += 0.06 * landing
-      foot.position.z -= 0.085 * s * stride + 0.12 * air
-      foot.position.y += 0.035 * Math.max(0, -s * stride) + 0.07 * air
-      leg.rotation.x += 0.33 * s * stride + 0.45 * air
+      foot.position.z -= 0.085 * s * stride
+      foot.position.y += 0.035 * Math.max(0, -s * stride)
+      leg.rotation.x += 0.33 * s * stride
+      // Extend behind the hips at takeoff, then gather the hocks under
+      // the belly. Keep each paw on the end of its rotating lower leg.
+      const sweep = air * (0.69 - 1.36 * descent)
+      leg.rotation.x += sweep
+      leg.position.y += 0.028 * air
+      leg.position.z -= 0.035 * sin(sweep)
+      foot.position.y += 0.028 * air + 0.123 * (1 - cos(sweep))
+      foot.position.z -= 0.158 * sin(sweep)
+      foot.rotation.x = 0.68 * sweep
       foot.userData.contact.visible = !air && s * stride >= 0
       foot.position.x = s * (0.076 + 0.019 * sit)
       foot.userData.contact.position.set(
@@ -377,11 +403,31 @@ export function kitten() {
     }
     head.position.y -=
       0.044 * landing + nap * 0.182 + 0.122 * stretch + 0.074 * swat
+    head.rotation.x -= 0.75 * pitch
+    head.rotation.y *= 1 - air
+    head.rotation.z *= 1 - air
     head.rotation.x += 0.23 * stretch + 0.34 * swat - 0.32 * yawn
     head.rotation.y *= 1 - 0.91 * sleep
     head.rotation.z *= 1 - 0.92 * sleep
     head.rotation.x *= 1 - 0.85 * sleep
     head.rotation.x += nap * 0.15 - 0.092 * call
+    if (dip) {
+      head.position.y = T.MathUtils.lerp(
+        head.position.y,
+        0.29 - 0.006 * lap,
+        dip
+      )
+      head.position.z += 0.05 * dip
+      head.rotation.x = T.MathUtils.lerp(
+        head.rotation.x,
+        0.59 + 0.025 * lap,
+        dip
+      )
+      head.rotation.y *= 1 - dip
+      head.rotation.z *= 1 - dip
+      torso.rotation.x += 0.13 * dip
+      torso.position.z -= 0.014 * dip
+    }
     if (lift > 0) {
       head.rotation.x = T.MathUtils.lerp(
         head.rotation.x,
@@ -403,7 +449,7 @@ export function kitten() {
     tail.position.y -= 0.018 * settle
     tail.position.applyMatrix4(torso.matrix)
     tail.rotation.set(
-      0,
+      -air * (0.72 - 0.24 * descent),
       0.38 * sin(2.4 * t) * (1 - 0.8 * sit) * (1 - nap) -
         1.12 * sit -
         1.32 * nap,
@@ -413,14 +459,16 @@ export function kitten() {
     expression(
       t,
       Math.max(call, yawn),
-      lick,
+      Math.max(lick, lap),
       Math.max(
+        dip * 0.28,
         cheek,
         0.54 * lift,
         yawn * 0.87,
         sleep * (0.95 + 0.09 * sin(t * 1.6))
       ),
-      attention * (gesture.gaze ?? 0) * 0.42
+      attention * (gesture.gaze ?? 0) * 0.42,
+      dip
     )
   }
   animate(0, 1, 0, true)
