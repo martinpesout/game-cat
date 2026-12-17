@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { kittenFace, fibres } from './kitten-face.js?groom'
+import { kittenFace, fibres } from './kitten-face.js?gaze'
 import { coat } from './coat.js'
 import { pawModel } from './paws.js'
 
@@ -254,8 +254,20 @@ export function kitten() {
     resting = false,
     call = 0,
     wash = -1,
-    nap = 0
+    nap = 0,
+    gesture = {}
   ) {
+    const {
+      stretch = 0,
+      yawn = 0,
+      attention = 0,
+      sleep = nap,
+      air = 0,
+      stride = 0,
+      swat = 0,
+      landing = 0,
+    } = gesture
+    shade.visible = air < 0.05
     const ease = (a, b) => T.MathUtils.smoothstep(wash, a, b)
     const lift = ease(0, 0.52) - ease(2.56, 3.16)
     const lick =
@@ -272,12 +284,24 @@ export function kitten() {
       const angle = reaching
         ? -0.67 - 0.095 * sin(2 * t)
         : -0.105 * sit - 1.14 * nap
-      shoulder.rotation.x = angle
-      foot.rotation.x = reaching ? 0.87 : -angle
+      const swing = s * stride
+      shoulder.rotation.x =
+        angle -
+        0.48 * landing -
+        1.07 * stretch -
+        air * 0.65 -
+        swing * 0.38 -
+        (raised ? swat * 1.02 : 0)
+      foot.rotation.x = reaching ? 0.87 : -shoulder.rotation.x
       const height = reaching
         ? 0.263
-        : 0.033 - foot.position.y * cos(angle) + foot.position.z * sin(angle)
+        : 0.033 -
+          foot.position.y * cos(shoulder.rotation.x) +
+          foot.position.z * sin(shoulder.rotation.x)
       shoulder.position.set(x, height, z - 0.04 * nap)
+      shoulder.position.y +=
+        0.035 * Math.max(0, swing) + 0.08 * air + (raised ? 0.035 * swat : 0)
+      shoulder.position.z += 0.06 * stretch + (raised ? 0.08 * swat : 0)
       const contact = foot.userData.contact
       if (raised && lift > 0) {
         // Raise the wrist to the muzzle, then sweep it over the near ear.
@@ -286,7 +310,12 @@ export function kitten() {
         shoulder.position.z += lift * (0.062 * cheek - 0.036)
         foot.rotation.x = -shoulder.rotation.x - lift * (1.54 - 0.61 * wipe)
       }
-      contact.visible = !reaching && !(raised && lift > 0.04)
+      contact.visible =
+        !air &&
+        swing <= 0 &&
+        !(raised && swat) &&
+        !reaching &&
+        !(raised && lift > 0.04)
       contact.position.set(
         x,
         0.016,
@@ -303,20 +332,27 @@ export function kitten() {
     }
     haunchShadow.visible = settle > 0
     haunchShadow.scale.x = 0.76 * settle
-    torso.rotation.x = -0.52 * sit
-    torso.scale.y = 1 - 0.19 * nap
+    torso.rotation.x = -0.52 * sit + 0.33 * stretch + 0.17 * swat
+    torso.scale.y = 1 - 0.19 * nap - 0.1 * landing
     torso.scale.z = 1 - 0.2 * sit
-    torso.position.z = 0.107 * sit
+    torso.position.z = 0.107 * sit - 0.065 * stretch - 0.025 * swat
     torso.position.y =
       0.008 * sit - 0.018 * settle - nap * (0.072 + 0.004 * sin(t * 3))
     for (const { leg, foot, s } of hindLegs) {
-      leg.position.y = 0.156 - 0.069 * nap - 0.041 * sit - 0.034 * settle
+      leg.position.y =
+        0.156 - 0.025 * landing - 0.069 * nap - 0.041 * sit - 0.034 * settle
       leg.position.z = -0.228 + s * 0.034 + (0.065 - s * 0.034) * sit
-      leg.rotation.x = PI / 2 - 0.83 * nap - 0.76 * sit - 0.31 * settle
+      leg.rotation.x =
+        PI / 2 - 0.46 * landing - 0.83 * nap - 0.76 * sit - 0.31 * settle
       leg.scale.x = 1 + 0.34 * sit
       foot.position.y = 0.033 - 0.004 * settle
       foot.position.z =
         -0.215 + nap * 0.13 + s * 0.034 + (0.167 - s * 0.034) * sit
+      foot.position.z += 0.06 * landing
+      foot.position.z -= 0.085 * s * stride + 0.12 * air
+      foot.position.y += 0.035 * Math.max(0, -s * stride) + 0.07 * air
+      leg.rotation.x += 0.33 * s * stride + 0.45 * air
+      foot.userData.contact.visible = !air && s * stride >= 0
       foot.position.x = s * (0.076 + 0.019 * sit)
       foot.userData.contact.position.set(
         foot.position.x,
@@ -331,7 +367,20 @@ export function kitten() {
       gaze + 0.145 * cos(t * 1.6),
       0.084 * sin(t * 2.7)
     )
-    head.position.y -= nap * 0.182
+    if (attention) {
+      head.rotation.y = T.MathUtils.lerp(
+        head.rotation.y,
+        gesture.gaze,
+        attention
+      )
+      head.rotation.x += gesture.tilt * attention
+    }
+    head.position.y -=
+      0.044 * landing + nap * 0.182 + 0.122 * stretch + 0.074 * swat
+    head.rotation.x += 0.23 * stretch + 0.34 * swat - 0.32 * yawn
+    head.rotation.y *= 1 - 0.91 * sleep
+    head.rotation.z *= 1 - 0.92 * sleep
+    head.rotation.x *= 1 - 0.85 * sleep
     head.rotation.x += nap * 0.15 - 0.092 * call
     if (lift > 0) {
       head.rotation.x = T.MathUtils.lerp(
@@ -355,15 +404,23 @@ export function kitten() {
     tail.position.applyMatrix4(torso.matrix)
     tail.rotation.set(
       0,
-      0.38 * sin(2.4 * t) * (1 - 0.8 * sit) - 1.12 * sit,
+      0.38 * sin(2.4 * t) * (1 - 0.8 * sit) * (1 - nap) -
+        1.12 * sit -
+        1.32 * nap,
       -1.095 * sit - nap * 1.14,
       'YXZ'
     )
     expression(
       t,
-      call,
+      Math.max(call, yawn),
       lick,
-      Math.max(cheek, 0.54 * lift, nap * (0.95 + 0.09 * sin(t * 1.6)))
+      Math.max(
+        cheek,
+        0.54 * lift,
+        yawn * 0.87,
+        sleep * (0.95 + 0.09 * sin(t * 1.6))
+      ),
+      attention * (gesture.gaze ?? 0) * 0.42
     )
   }
   animate(0, 1, 0, true)

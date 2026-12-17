@@ -5,7 +5,7 @@ import { boxes } from './world.js?story'
 
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const { PI, sin, cos, abs } = Math
-const gardenBlocks = boxes
+export const gardenBlocks = boxes
   .filter((b) => !(b.x === 9 && Math.abs(b.z + 4) < 1))
   .concat(boundaries, ladderBlocks, {
     ...pit,
@@ -59,7 +59,18 @@ export function orbitPath(position, yaw, aspect) {
     }
     return true
   })
-  if (clear.every(Boolean)) return (t) => front - 0.44 + t * 0.52
+  if (clear.every(Boolean))
+    return (t, idle) => {
+      if (!idle) return front - 0.44 + t * 0.52
+      // Finish the first orbit facing the washing paw, then drift across the face.
+      const turn = Math.min(1, t / 16)
+      return (
+        front +
+        2 * PI * (1 - (1 - turn) ** 1.5) +
+        0.58 * sin((t - 16) * 0.24) +
+        0.7 * idle.stretch
+      )
+    }
   let best = 0,
     start = 0,
     run = 0
@@ -102,10 +113,18 @@ export function portrait(
   cat.root.position.copy(origin)
   cat.root.rotation.y = facing
   cat.root.visible = true
-  return (t, call = 0, wash = -1, orbitTime = t) => {
-    const a = angle(still ? 0 : orbitTime)
-    const nap = sleeping && wash < 0 ? MathUtils.smoothstep(t, 1.55, 3.25) : 0
-    const sit = seated ? MathUtils.smoothstep(t, 0, 0.82) * (1 - nap) : 0
+  return (t, call = 0, wash = -1, orbitTime = t, idle = null) => {
+    const a = angle(still ? 0 : orbitTime, still ? null : idle)
+    const nap = idle
+      ? idle.nap
+      : sleeping && wash < 0
+      ? MathUtils.smoothstep(t, 1.55, 3.25)
+      : 0
+    const sit = idle
+      ? idle.sit
+      : seated
+      ? MathUtils.smoothstep(t, 0, 0.82) * (1 - nap)
+      : 0
     center.y = origin.y + 0.3 - nap * 0.12
     camera.position.set(
       center.x + radius * sin(a),
@@ -124,8 +143,9 @@ export function portrait(
       MathUtils.clamp(sin(a - facing) * 0.52, -0.48, 0.48),
       true,
       call,
-      wash,
-      nap
+      idle?.wash ?? wash,
+      nap,
+      idle ?? {}
     )
   }
 }

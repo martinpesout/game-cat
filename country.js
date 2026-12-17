@@ -71,6 +71,19 @@ export const cartons = [
   [-13.1, gardenLoft.deck, -2.75],
   [15, 0, 1.98],
 ]
+// Distance from a ground decoration to the outside of the nearest carton.
+// Attic cartons must not clear the soil underneath the house.
+const groundCartons = cartons.filter(([, y]) => y === 0)
+export function cartonClearance(x, z) {
+  let distance = Infinity
+  for (const [cx, , cz] of groundCartons) {
+    const dx = abs(x - cx) - 0.41,
+      dz = abs(z - cz) - 0.35
+    if (dx < distance && dz < distance)
+      distance = Math.min(distance, Math.hypot(max(0, dx), max(0, dz)))
+  }
+  return distance
+}
 export const puddle = {
   x: path(10),
   z: 10,

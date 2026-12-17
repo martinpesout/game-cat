@@ -1,6 +1,6 @@
 import { rainAt } from './weather.js'
 import { countryside } from './mill.js'
-import { terrain, puddles, shore } from './country.js'
+import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
 import { furnishings } from './play.js'
 import { horse, hen } from './farm.js'
 import { playthings } from './playthings.js?lane'
@@ -10,8 +10,8 @@ import { pitDistance } from './pit.js?stone'
 import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?lane'
 import { villageMaterials, buildVillage } from './village.js?lane'
-import { butterflies } from './butterflies.js'
-import { plantGarden } from './plants.js?lane'
+import { butterflies } from './butterflies.js?gaze'
+import { plantGarden } from './plants.js?cartons'
 import { createChick, createBrood } from './chick.js?story'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
@@ -165,6 +165,7 @@ export async function garden(scene) {
   const groups = new Map(),
     obj = new T.Object3D()
   function add(k, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0, tint = 1) {
+    if (k === 'leaf' && cartonClearance(x, z) < Math.hypot(w, h) / 2) return
     const id = [k, Math.floor(x / 7), Math.floor(z / 7)].join()
     if (!groups.has(id)) groups.set(id, { k, items: [] })
     obj.position.set(x, y, z)
@@ -424,6 +425,7 @@ export async function garden(scene) {
     rescue: chickQuest,
     chick: chick.root,
     butterfly: flock.first,
+    butterflies: flock.roots,
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
       toys.update(dt)

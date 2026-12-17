@@ -43,10 +43,20 @@ void main(){
  c=mix(c,vec3(1.,.79,.54)*(1.+1.75*pow(mu,18.)),1.-exp(-fog));
  c+=vec3(1.,.58,.22)*pow(mu,48.)*.14;
  c*=exposure*(1.-.13*dot(q,q));
- // Reject stale samples at moving silhouettes, even when the camera is still.
- vec3 previous=texture2D(history,v).rgb;
- float change=length(previous-c)/(.14+length(c));
- c=mix(c,previous,retention*(1.-smoothstep(.06,.38,change)));
+ // One non-finite HDR sample must not persist in the ping-pong buffers.
+ // Even mix(fresh, NaN, 0.) can produce NaN, so bypass history on cuts.
+ if(any(isnan(c)) || any(isinf(c))){
+   c=texture2D(frame,uv+pixel).rgb;
+   if(any(isnan(c)) || any(isinf(c))) c=vec3(.18);
+ }
+ if(retention>0.){
+   vec3 previous=texture2D(history,v).rgb;
+   if(!any(isnan(previous)) && !any(isinf(previous))){
+     float change=length(previous-c)/(.14+length(c));
+     c=mix(c,previous,retention*(1.-smoothstep(.06,.38,change)));
+   }
+ }
+ c=clamp(c,0.,65504.);
  gl_FragColor=vec4(c,1.);
 }`
 export function renderer() {
@@ -89,7 +99,7 @@ export function renderer() {
       vertexShader:
         'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: autumnSky,
-    }),
+    })
   )
   sky.renderOrder = 100 // Let opaque scenery reject hidden sky fragments.
   scene.add(sky)
@@ -125,10 +135,12 @@ export function renderer() {
  x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);
  gl_FragColor=vec4(pow(clamp(x,0.,1.),vec3(.45,.46,.48)),1.);}`,
   })
+  let resetHistory = true
   function resize() {
+    resetHistory = true
     let scale = Math.min(
       devicePixelRatio,
-      Math.sqrt(1580000 / (innerWidth * innerHeight)),
+      Math.sqrt(1580000 / (innerWidth * innerHeight))
     )
     let w = Math.floor(innerWidth * scale),
       h = Math.floor(innerHeight * scale)
@@ -180,6 +192,9 @@ export function renderer() {
     gpu.render(quad, ortho)
   }
   return {
+    invalidateHistory() {
+      resetHistory = true
+    },
     scene,
     camera,
     canvas: gpu.domElement,
@@ -188,7 +203,8 @@ export function renderer() {
       weather.time.value = time
       weather.rain.value = rainAt(time)
       weather.clearing.value = clearingAt(time)
-      sun.intensity = 4.4 - 1.65 * weather.rain.value + 0.75 * weather.clearing.value
+      sun.intensity =
+        4.4 - 1.65 * weather.rain.value + 0.75 * weather.clearing.value
       sky.position.copy(camera.position)
       gpu.setRenderTarget(base)
       gpu.render(scene, camera)
@@ -206,7 +222,12 @@ export function renderer() {
       u.exposure.value += (desired - u.exposure.value) * 0.04
       u.orientation.value.setFromMatrix4(camera.matrixWorld)
       u.retention.value =
-        tick < 2 || mouseRunning ? 0 : prior.equals(camera.matrixWorld) ? 0.68 : 0.08
+        resetHistory || mouseRunning
+          ? 0
+          : prior.equals(camera.matrixWorld)
+          ? 0.68
+          : 0.08
+      resetHistory = mouseRunning
       prior.copy(camera.matrixWorld)
       u.history.value = back.texture
       draw(post, front)

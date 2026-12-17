@@ -527,6 +527,7 @@ import {
   lane,
   gateZ,
   cartons,
+  cartonClearance,
   insideCarton,
   puddles,
   hives,
@@ -620,6 +621,11 @@ import { hen, horse } from './farm.js'
   for (let i = 0; i < 240; i++) advance(cat, { x: 2, z: 0 }, 0, 1 / 120)
   assert.ok(cat.x < river(1) - 1.31)
   for (const [x, y, z] of cartons) {
+    if(y===0){
+      assert.equal(cartonClearance(x,z),0)
+      assert.equal(cartonClearance(x+.4,z+.34),0)
+      assert.ok(cartonClearance(x+.7,z)>.25)
+    }
     cat.set(x, y, z)
     assert.ok(insideCarton(cat))
     advance(cat, { x: 0, z: 0 }, 0, 1 / 120)
@@ -755,3 +761,77 @@ import { dozeDuration, eyelids } from './orbit.js'
   }
   console.log('Sleepy blinks, stove clearance and unchanged player pose passed')
 }
+
+import { idleRoutine } from './idle.js'
+import { moments } from './moments.js'
+{
+  const kittenAt = new T.Vector3(0, 0, 11)
+  const saved = kittenAt.clone()
+  const idle = idleRoutine(() => 0.5)
+  const insect = { position: new T.Vector3(1, 0.8, 10) }
+  const sample = (t) => idle(t, kittenAt, Math.PI, [insect], 1)
+  assert.ok(sample(6).gaze < -0.5 && sample(7).tilt < 0)
+  assert.equal(sample(14).sit, 1)
+  assert.ok(sample(18.6).wash > 0)
+  assert.equal(sample(30.6).stretch, 1)
+  assert.equal(sample(32.8).yawn, 1)
+  assert.equal(sample(46).nap, 1)
+  assert.equal(sample(46).sleep, 0)
+  assert.equal(sample(62).sleep, 1)
+  const pose = portrait(camera, catModel, kittenAt, 0, false, false)
+  for (const t of [0, 6, 12, 18.6, 29, 30.6, 32.8, 43, 47, 63]) {
+    pose(t, 0, -1, t, sample(t))
+    catModel.root.updateMatrixWorld(true)
+    catModel.root.traverse((n) =>
+      assert.ok(n.matrixWorld.elements.every(Number.isFinite))
+    )
+    if (t === 32.8) assert.ok(mouth.visible)
+  }
+  assert.ok(saved.equals(kittenAt))
+  assert.ok(!mouth.visible)
+  const film = moments()
+  for (const [kind, x, z, target] of [
+    ['mouse', 0, 10.7, new T.Vector3(0, 0, 10)],
+    ['door', -4.95, -16.13],
+    ['yarn', -6.99, -18.96, new T.Vector3(-6.99, 0.156, -19.57)],
+    ['splash', puddles[0].x, 10],
+    ['leaves', 4, 12],
+    ['jump', 1, 7.63],
+  ]) {
+    film.reset()
+    const pos = new T.Vector3(x, 0, z)
+    const input = new Set(['KeyW'])
+    film.start(kind, 0, pos, 0, target, input)
+    assert.ok(film.active && film.held('KeyW',input))
+    input.add('KeyA')
+    input.delete('KeyW')
+    assert.ok(!film.held('KeyA',input) && !film.held('KeyW',input))
+    for (let i = 0; i < 14; i++) {
+      const t = i / 30
+      if (kind === 'jump') pos.set(x, 4.05 * t - 4.75 * t * t, z - 1.4 * t)
+      if (kind === 'door') pos.z = z - 1.17 * t
+      const old = pos.clone()
+      assert.ok(
+        film.frame(t, camera, catModel, pos, 1, t * 7, 0),
+        kind + ' blocked at ' + t
+      )
+      assert.ok(old.equals(pos))
+      assert.ok(camera.matrixWorld.elements.every(Number.isFinite))
+      if (kind === 'door') assert.ok(camera.position.z < -16.45)
+    }
+    assert.ok(!film.frame(2, camera, catModel, pos, 0, 0, 0))
+    assert.ok(!film.active && film.held('KeyA',input))
+    assert.equal(film.rate, 1)
+    film.start('splash', 3, pos, 0)
+    assert.equal(film.rate, 1)
+    film.start(kind, 12, pos, 0, target)
+    assert.equal(film.frame(12, camera, catModel, pos, 0, 0, 0), false)
+    film.start('splash', 44, pos, 0)
+    assert.ok(film.rate < 1)
+    film.cancel()
+    assert.equal(film.rate, 1)
+  }
+}
+console.log(
+  'Idle sequence, butterfly gaze, six camera moments, cooldowns and cancellation passed'
+)

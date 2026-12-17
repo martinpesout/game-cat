@@ -117,7 +117,7 @@ export function fibres(parent, seed) {
         '#include <opaque_fragment>',
         `
         float fuzz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-        outgoingLight+=fuzz*vec3(.85,.45,.17)*sqrt(diffuseColor.rgb);
+        outgoingLight+=fuzz*vec3(.85,.45,.17)*sqrt(max(diffuseColor.rgb,vec3(0.)));
         #include <opaque_fragment>`
       )
     }
@@ -466,14 +466,14 @@ export function kittenFace(head) {
       })
     )
   )
-  return (t, call, lick, squint) => {
+  return (t, call, lick, squint, attention = 0) => {
     moveJaw(Math.max(call, lick * 0.76), lick)
     const blink = 1 - 0.96 * Math.max(0, cos(2.4 * t - 2.7)) ** 180
     eyes.forEach((update) => update(blink * (1 - 0.86 * squint)))
     ears.forEach(
       (ear, i) =>
         (ear.rotation.y =
-          (2 * i - 1) * (0.39 + 0.26 * Math.max(0, cos(3 * t + i * 2)) ** 18))
+          attention + (2 * i - 1) * (0.39 + 0.26 * Math.max(0, cos(3 * t + i * 2)) ** 18))
     )
   }
 }

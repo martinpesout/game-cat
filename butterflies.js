@@ -207,5 +207,5 @@ export function butterflies(scene, texture) {
     }
   }
   update(0)
-  return { update, first: flock[0].root }
+  return { update, first: flock[0].root, roots: flock.map(b => b.root) }
 }

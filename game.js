@@ -1,3 +1,5 @@
+import { moments } from './moments.js'
+import { idleRoutine } from './idle.js'
 import { resting, insideCarton, cartons, gateZ, bridgeZ } from './country.js'
 import { foley } from './foley.js?bees'
 import { profileMenu, total, rescued, finished } from './profiles.js?meadow'
@@ -16,14 +18,14 @@ import {
   dozeDelay,
   dozeDuration,
   eyelids,
-} from './orbit.js?doze'
-import { kitten } from './kitten.js?lane'
+} from './orbit.js?moments'
+import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?clouds'
-import { garden } from './garden.js?meadow'
+import { renderer } from './render.js?history'
+import { garden } from './garden.js?cartons'
 import { advance } from './physics.js?lane'
-import { route, cottageRoute } from './world.js?story'
+import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false
 const $ = (s) => document.querySelector(s)
@@ -39,6 +41,14 @@ const menu = $('main'),
   sleepSeconds = $('#sleepSeconds'),
   sleepRing = $('#sleepRing'),
   target = $('#target')
+const cinema = moments()
+const beams = boxes.filter((b) => b.mat === 'wood' && b.h === 0.35)
+function moment(kind, target) {
+  if (!view && !climb && !upstairs && !reducedMotion.matches) {
+    cinema.start(kind, time, position, yaw, target, keys)
+    if (cinema.active) drag = null
+  }
+}
 const keys = new Set(),
   velocity = new T.Vector3(),
   position = new T.Vector3(),
@@ -232,6 +242,7 @@ function updateLoftTask() {
   $('#findKey').textContent = 'Najít žebřík'
 }
 function reset(saved) {
+  cinema.reset()
   climb = null
   upstairs = null
   velocity.setScalar(0)
@@ -333,6 +344,7 @@ async function start(replay) {
       mina = kitten()
       engine.scene.add(mina.root)
     }
+    engine.invalidateHistory()
     if (fresh) reset(saved)
     loadedPlayer = book.current
     menu.hidden = true
@@ -418,6 +430,7 @@ function groom() {
   view.greet = false
 }
 $('#meow').onclick = () => {
+  if (cinema.active) return
   idle = 0
   meow()
 }
@@ -443,19 +456,20 @@ function leavePortrait() {
 }
 function showPortrait(seated, automatic = false) {
   if (!running || !floor || catchTime !== null) return
-  if (swipe) return
+  if (swipe || cinema.active) return
   if (view && view.seated === seated) return leavePortrait()
   intro = idle = 0
   velocity.setScalar(0)
   keys.clear()
   drag = null
   controls.classList.add('viewing')
-  $('#cameraKey').textContent = seated ? 'Zpět do hry' : 'Posadit Mínu'
+  $('#cameraKey').textContent = 'Zpět do hry'
   const sleeping = seated && resting(position)
   view = {
     seated,
     sleeping,
     automatic,
+    routine: !seated ? idleRoutine() : null,
     elapsed: 0,
     orbitTime: 0,
     greet: seated && !sleeping,
@@ -472,8 +486,13 @@ function showPortrait(seated, automatic = false) {
   if (!automatic) transition()
 }
 $('#groom').onclick = groom
-$('#portrait').onclick = () => showPortrait(true)
+function togglePortrait() {
+  if (view?.routine) leavePortrait()
+  else showPortrait(true)
+}
+$('#portrait').onclick = togglePortrait
 function jump() {
+  if (cinema.active) return
   leavePortrait()
   setSneak(false)
   const room = atLadder(position)
@@ -486,16 +505,42 @@ function jump() {
     return
   }
   if (floor) {
+    if (
+      beams.some(
+        (b) =>
+          Math.abs(position.x - b.x) < b.w / 2 &&
+          Math.abs(position.z - b.z) < 1.55 &&
+          (position.z - b.z) * Math.cos(yaw) > 0
+      )
+    )
+      moment('jump')
     vy = 4.05
     floor = false
     tone(310)
   }
 }
+const movementKeys = new Set([
+  'KeyW',
+  'KeyS',
+  'KeyA',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ShiftLeft',
+  'ShiftRight',
+])
 onkeydown = (e) => {
   if ($('#profiles').open) return
   if (!running) {
     if (e.code === 'Enter' && document.activeElement === document.body)
       play.click()
+    return
+  }
+  if (cinema.active && !['Escape', 'KeyP'].includes(e.code)) {
+    e.preventDefault()
+    if (movementKeys.has(e.code)) keys.add(e.code)
     return
   }
   if (climb && !['Escape', 'KeyP'].includes(e.code)) return
@@ -512,7 +557,7 @@ onkeydown = (e) => {
     return
   }
   if (e.code === 'KeyC') {
-    if (!e.repeat) showPortrait(true)
+    if (!e.repeat) togglePortrait()
     return
   }
   idle = 0
@@ -534,7 +579,7 @@ onkeydown = (e) => {
     return
   }
   keys.add(e.code)
-  if (e.code === 'Escape' || e.code === 'KeyP') stop()
+  if (e.code === 'Escape' || e.code === 'KeyP') return stop()
   if (e.code === 'KeyM') {
     const d = destinationPoint().clone().sub(position)
     yaw = Math.atan2(-d.x, -d.z)
@@ -547,11 +592,12 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => keys.delete(e.code)
 function look(x, y) {
+  if (cinema.active) return
   yaw -= x
   pitch = T.MathUtils.clamp(pitch - y, -1.23, 1.19)
 }
 onpointerdown = (e) => {
-  if (!running || e.target.closest('button')) return
+  if (!running || cinema.active || e.target.closest('button')) return
   leavePortrait()
   intro = 0
   if (
@@ -570,7 +616,7 @@ onpointerdown = (e) => {
 }
 onpointermove = (e) => {
   if (!running) return
-  if (intro > 0 || climb) return
+  if (intro > 0 || climb || cinema.active) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
     look(e.movementX * 0.0022, e.movementY * 0.0022)
@@ -601,7 +647,7 @@ $('#go').onlostpointercapture = () => keys.delete('KeyW')
 $('#jump').onpointerdown = jump
 $('#swat').onpointerdown = swat
 $('#stealth').onpointerdown = () => {
-  if (!climb) setSneak(!sneak)
+  if (!climb && !cinema.active) setSneak(!sneak)
 }
 function setSneak(value) {
   sneak = value
@@ -610,7 +656,14 @@ function setSneak(value) {
   $('#stealth').setAttribute('aria-pressed', String(value))
 }
 function swat() {
-  if (!running || climb || catchTime !== null || time < nextSwipe) return
+  if (
+    !running ||
+    cinema.active ||
+    climb ||
+    catchTime !== null ||
+    time < nextSwipe
+  )
+    return
   leavePortrait()
   idle = 0
   if (
@@ -620,6 +673,7 @@ function swat() {
     !['pass', 'yarn'].includes(mind.mode) &&
     world.mouse.position.distanceTo(position) < 0.87
   ) {
+    moment('mouse', world.mouse.position)
     paws.catchMouse(world.mouse.position)
     catchTime = time
     nextSwipe = time + 0.48
@@ -633,6 +687,7 @@ function swat() {
         .clone()
         .add(new T.Vector3(-Math.sin(yaw) * 0.65, 0, -Math.cos(yaw) * 0.65))
   )
+  if (item?.yarn) moment('yarn', item.p)
   swipe = { item, yaw, at: time + CONTACT_TIME }
   nextSwipe = time + 0.48
 }
@@ -683,7 +738,7 @@ function peep(distance) {
     osc.stop(start + 0.13)
   }
 }
-const key = (k) => Number(keys.has(k))
+const key = (k) => Number(cinema.held(k, keys))
 function climbStep(dt) {
   const { smoothstep, lerp } = T.MathUtils
   climb.elapsed += dt
@@ -732,11 +787,7 @@ function move(dt) {
     .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
   velocity.lerp(
     wish.multiplyScalar(
-      sneak
-        ? 0.52
-        : keys.has('ShiftLeft') || keys.has('ShiftRight')
-        ? 2.12
-        : 1.17
+      sneak ? 0.52 : key('ShiftLeft') || key('ShiftRight') ? 2.12 : 1.17
     ),
     1 - Math.exp(-dt * 13)
   )
@@ -746,6 +797,7 @@ function move(dt) {
   if (result.landed) {
     for (const pile of world.toys.piles)
       if (!pile.opened && pile.p.distanceTo(position) < 0.68) {
+        moment('leaves')
         pile.opened = true
         rustle()
       }
@@ -853,6 +905,7 @@ function playStory(dt, speed) {
       return
     }
     if (dist < 0.78 && time >= nextSwipe) {
+      moment('mouse', mouse.position)
       paws.catchMouse(mouse.position)
       catchTime = time
       nextSwipe = time + 0.48
@@ -959,11 +1012,13 @@ function localHint() {
 }
 function frame(now) {
   if (!running) return
-  const dt = Math.max(0, Math.min(0.09, (now - last) / 1000))
+  if (reducedMotion.matches) cinema.cancel()
+  const dt = Math.max(0, Math.min(0.09, (now - last) / 1000)) * cinema.rate
   last = now
   const byStove = resting(position)
   if (
     !view &&
+    !cinema.active &&
     !intro &&
     !climb &&
     floor &&
@@ -1009,8 +1064,18 @@ function frame(now) {
     const wash = view.washAt == null ? -1 : view.elapsed - view.washAt
     if (wash >= 3.16) view.washAt = null
     if (view.washAt == null) view.orbitTime += dt
-    effects.update(position, view.sleeping && view.washAt == null)
-    view.pose(view.elapsed, jawOpening(), wash, view.orbitTime)
+    const gesture = view.routine?.(
+      view.elapsed,
+      position,
+      yaw + Math.PI,
+      world.butterflies,
+      dt
+    )
+    effects.update(
+      position,
+      (view.sleeping && view.washAt == null) || gesture?.sleep >= 0.98
+    )
+    view.pose(view.elapsed, jawOpening(), wash, view.orbitTime, gesture)
     time += dt
     const { distance, leap } = moveMouse(dt)
     world.update(time, dt, distance, leap, position, 0)
@@ -1040,7 +1105,20 @@ function frame(now) {
   if (between && !squeezing && !muted && Math.abs(position.x - ox) > 0.0001)
     boards.squeeze()
   squeezing = between
-  const splash = world.props.water.walk(position, yaw, floor && !climb, velocity)
+  const splash = world.props.water.walk(
+    position,
+    yaw,
+    floor && !climb,
+    velocity
+  )
+  if (
+    oz > -16.12 &&
+    position.z <= -16.12 &&
+    Math.abs(position.x + 4.95) < 0.61 &&
+    floor
+  )
+    moment('door')
+  if (splash === 'splash') moment('splash')
   if (splash) effects.effect(splash)
   effects.update(position, drowsy)
   ambience.move(upstairs ? -19 : position.z, position, yaw)
@@ -1077,7 +1155,20 @@ function frame(now) {
     saveProgress()
   const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, speed)
-  engine.render(distance > 0 || catchTime !== null, time)
+  const cut = cinema.frame(
+    time,
+    camera,
+    mina,
+    position,
+    speed,
+    step,
+    jawOpening()
+  )
+  if (cut) {
+    hud.hidden = true
+    paws.rig.visible = false
+  }
+  engine.render(cut || distance > 0 || catchTime !== null, time)
   const destination = destinationPoint()
   const pt = destination.clone()
   pt.y += 0.56

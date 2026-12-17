@@ -1,3 +1,4 @@
+import { cartonClearance } from './country.js?cartons'
 import { villageGrove } from './grove.js?lane'
 import * as T from 'three'
 import { boxes, trees, random } from './world.js'
@@ -350,7 +351,10 @@ export function plantGarden(scene, surface) {
       wind.value = t
     },
     meadow(items) {
-      for (const [x, z, size, a, t, y = 0] of items)
+      for (const [x, z, height, a, t, y = 0] of items) {
+        // Allow for blade spread, bend and the strongest wind gust.
+        const size = Math.min(height, (cartonClearance(x, z) - 0.05) / 1.5)
+        if (size < 0.02) continue
         put(
           'grass',
           vec(x, y - 0.004, z),
@@ -362,6 +366,7 @@ export function plantGarden(scene, surface) {
           0,
           0.54 + t * 0.67,
         )
+      }
       flush()
     },
   }
