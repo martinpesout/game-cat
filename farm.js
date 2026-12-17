@@ -464,7 +464,8 @@ export function horse(scene) {
       shadow(leg, 0.34, 0.43).position.z = toe
     }
   for (const node of [tail, head, neck]) batchDetail(node)
-  return (t, p) => {
+  return (t, p, show) => {
+    if (show && !show(body, 3.5)) return
     const near = p
       ? 1 -
         T.MathUtils.smoothstep(Math.hypot(p.x - 32.1, p.z - 2.83), 3.35, 5.75)
@@ -637,7 +638,7 @@ export function hen(scene) {
   }
   batchDetail(body)
   let step = 0
-  return (t, dt, p) => {
+  return (t, dt, p, show) => {
     const rush = p && root.position.distanceTo(p) < 1.55
     const speed = rush
       ? 1.75
@@ -647,6 +648,7 @@ export function hen(scene) {
     const x = 13.27 + 2.67 * sin(a),
       z = -2.82 + 1.84 * cos(a)
     root.position.set(x, terrain(x, z), z)
+    if (show && !show(root, 1.2)) return
     root.rotation.y = Math.atan2(2.67 * cos(a), -1.84 * sin(a))
     const gait = step * 19,
       walk = Math.min(1, speed * 2)

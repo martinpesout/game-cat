@@ -835,3 +835,54 @@ import { moments } from './moments.js'
 console.log(
   'Idle sequence, butterfly gaze, six camera moments, cooldowns and cancellation passed'
 )
+
+import { visibility, horizons } from './visibility.js'
+{
+  const eye = new T.PerspectiveCamera(60, 1, 0.035, 80)
+  eye.position.set(0, 1, 0)
+  const view = visibility([
+    { mat: 'lime', x: 0, y: 1.5, z: -4, w: 4, h: 3, d: 0.3 },
+  ])
+  const pool = { visible: false }
+  const stream = { surface: { visible: false }, chute: {} }
+  const animal = new T.Group()
+  animal.position.set(0, 1, -8)
+  const prepare = (first = false) => view.prepare(eye, first, pool, stream)
+  prepare(true)
+  assert.ok(view.show(animal, 0.4)) // Keep all casters in the shadow pass.
+  prepare()
+  assert.equal(view.show(animal, 0.4), false)
+  animal.position.x = 3.9
+  assert.ok(view.show(animal, 0.4) && animal.visible) // Partly past the wall.
+  animal.position.set(0, 1, 8)
+  assert.equal(view.show(animal, 0.4), false)
+  eye.lookAt(animal.position)
+  prepare()
+  assert.ok(view.show(animal, 0.4) && animal.visible)
+
+  // An animal above the top edge may still appear in the puddle.
+  eye.lookAt(0, -5, 8)
+  animal.position.set(0, 5, 8)
+  prepare()
+  assert.equal(view.show(animal, 0.4), false)
+  const mirror = new T.Mesh(new T.PlaneGeometry(1, 1))
+  mirror.rotation.x = -Math.PI / 2
+  mirror.position.z = 1.4
+  view.prepare(eye, false, mirror, stream)
+  assert.ok(mirror.visible && view.show(animal, 0.4))
+
+  const bank = new T.PlaneGeometry(4, 8, 4, 8)
+  bank.rotateX(-Math.PI / 2)
+  bank.translate(24, 0, 0)
+  const hidden = horizons(bank)
+  const water = new T.Box3(
+    new T.Vector3(18, -0.24, -1),
+    new T.Vector3(20, -0.24, 1)
+  )
+  assert.ok(hidden(water, new T.Vector3(40, 0.4, 0)))
+  assert.ok(!hidden(water, new T.Vector3(40, 4, 0)))
+  assert.ok(!hidden(water, new T.Vector3(21, 0.4, 0)))
+  for (let i = 20; i < 25; i++) bank.attributes.position.setY(i, -1)
+  assert.ok(!hidden(water, new T.Vector3(40, 0.4, 0)))
+  console.log('Shadow pass, wall edges, returning animals and water horizon passed')
+}

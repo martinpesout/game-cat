@@ -1,3 +1,4 @@
+import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
 import { countryside } from './mill.js'
 import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
@@ -162,11 +163,16 @@ export async function garden(scene) {
   const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry(),
     ball = new T.SphereGeometry(1, 12, 9)
+  const view = visibility(boxes)
   const groups = new Map(),
     obj = new T.Object3D()
   function add(k, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0, tint = 1) {
     if (k === 'leaf' && cartonClearance(x, z) < Math.hypot(w, h) / 2) return
-    const id = [k, Math.floor(x / 7), Math.floor(z / 7)].join()
+    // Oak boards use the original instance index to select the grain.
+    const simple =
+      !village.shapes[k] && !['apple', 'pumpkin', 'picket', 'post'].includes(k)
+    const tile = simple && mats[k]?.transparent === false ? 14 : 7
+    const id = [k, Math.floor(x / tile), Math.floor(z / tile)].join()
     if (!groups.has(id)) groups.set(id, { k, items: [] })
     obj.position.set(x, y, z)
     obj.rotation.set(rx, ry, rz, 'YXZ')
@@ -188,6 +194,7 @@ export async function garden(scene) {
       })
       mesh.receiveShadow = true
       mesh.castShadow = k !== 'leaf' && k !== 'art' && k !== 'baleShade'
+      view.track(mesh)
       scene.add(mesh)
     }
     groups.clear()
@@ -213,7 +220,7 @@ export async function garden(scene) {
   const toys = playthings(scene, mats, village.shapes)
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
-  const plants = plantGarden(scene, surface)
+  const plants = plantGarden(scene, surface, view)
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
   const props = furnishings(scene, add, mats, mill)
   const mare = horse(scene),
@@ -418,6 +425,25 @@ export async function garden(scene) {
     r() * 5,
     r() * 30 - 15,
   ])
+  // The cinematic camera can move after the simulation step. Resolve
+  // visibility once its final transform is known, before any reflection pass.
+  const hidden = horizons(lawn.geometry)
+  let frame
+  scene.userData.prepareView = (camera, first) => {
+    if (!frame) return
+    const { t, dt, distance, jump, player, speed } = frame
+    frame = null
+    view.prepare(camera, first, pool, mill.water, hidden)
+    mare(t, player, view.show)
+    chicken(t, dt, player, view.show)
+    animate(t, dt, distance, jump, view.pose(mouse, 1))
+    if (player) brood.update(t, dt, player, speed, view.show)
+    else {
+      chick.update(t)
+      other.root.visible = false
+    }
+    flock.update(t, view.show)
+  }
   return {
     mouse,
     toys,
@@ -447,19 +473,11 @@ export async function garden(scene) {
       }
       props.update(t, dt)
       mill.update(t, dt, player)
-      mare(t, player)
-      chicken(t, dt, player)
+      frame = { t, dt, distance, jump, player, speed }
       shade.visible = mouse.visible
       fire(t)
       bonfire(t)
       dust(t)
-      animate(t, dt, distance, jump)
-      if (player) brood.update(t, dt, player, speed)
-      else {
-        chick.update(t)
-        other.root.visible = false
-      }
-      flock.update(t)
       plants.update(t)
       shade.rotation.y = mouse.rotation.y
       shade.material.uniforms.strength = 0.65 - 0.53 * jump

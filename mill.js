@@ -124,7 +124,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
       )
   }
   plants.meadow(meadow)
-  const updateStream = stream(scene, add, mats, shapes, textures)
+  const water = stream(scene, add, mats, shapes, textures)
   for (let s of [-1, 1]) {
     add('timber', 19.75, -0.08, -2 + s * 0.84, 4.35, 0.24, 0.14)
     for (let i = 0; i < 5; i++) {
@@ -405,6 +405,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
   fence(54, -9.3, 0, 2.04, 10)
   const fly = apiary(scene, add, mats, shapes, textures, plants)
   return {
+    water,
     ring() {
       elapsed = 0
     },
@@ -421,7 +422,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
         pivot.rotation.x += board.velocity * dt
       }
       fly(t, player)
-      updateStream(t, player)
+      water.update(t, player)
       wheel.rotation.x = -0.36 * t
       elapsed += dt
       bell.rotation.x = 0.72 * sin(7 * elapsed) * Math.exp(-elapsed * 0.73)

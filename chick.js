@@ -243,7 +243,7 @@ export function createBrood(birds) {
     })
   }
   reset()
-  function update(t, dt, cat, speed) {
+  function update(t, dt, cat, speed, show) {
     states.forEach((state, i) => {
       const { p } = state,
         other = states[1 - i].p
@@ -310,6 +310,7 @@ export function createBrood(birds) {
         altitude = 4 * 0.52 * u * (1 - u)
       p.y = 0.009 + altitude
       birds[i].root.rotation.y = state.heading
+      if (show && !show(birds[i].root, 1)) return
       birds[i].pose(
         t + i * 0.63,
         Math.min(1, pace * 2),

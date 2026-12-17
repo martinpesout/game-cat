@@ -97,7 +97,7 @@ function grassGeometry(count) {
   return g
 }
 
-export function plantGarden(scene, surface) {
+export function plantGarden(scene, surface, view) {
   const r = random(874),
     wind = { value: 0 }
   const bark = surface(0xb49978, 6)
@@ -197,8 +197,12 @@ export function plantGarden(scene, surface) {
         far.position.copy(mesh.position)
         lod.addLevel(mesh, 0)
         lod.addLevel(far, 8, 0.12)
+        view?.track(lod, mesh, 0.2)
         scene.add(lod)
-      } else scene.add(mesh)
+      } else {
+        view?.track(mesh, mesh, 0.2)
+        scene.add(mesh)
+      }
     }
     groups.clear()
   }

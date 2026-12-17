@@ -169,7 +169,7 @@ export function butterflies(scene, texture) {
       beat: 4.7 + r() * 1.8,
     })
   }
-  function update(t) {
+  function update(t, show) {
     for (const {
       root,
       x,
@@ -190,6 +190,7 @@ export function butterflies(scene, texture) {
       const rise =
         0.22 * sin(2.34 * a) + 0.11 * sin(4.5 * a) + 0.013 * power * cos(flap)
       root.position.set(x + span * sin(a), height + rise, z + 0.667 * cos(b))
+      if (show && !show(root, 0.35)) continue
       const pitch = -Math.atan2(
         0.51 * cos(2.34 * a) + 0.49 * cos(4.5 * a),
         Math.hypot(dx, dz),

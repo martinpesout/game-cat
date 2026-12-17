@@ -206,6 +206,7 @@ export function renderer() {
       sun.intensity =
         4.4 - 1.65 * weather.rain.value + 0.75 * weather.clearing.value
       sky.position.copy(camera.position)
+      scene.userData.prepareView?.(camera, gpu.shadowMap.autoUpdate)
       gpu.setRenderTarget(base)
       gpu.render(scene, camera)
       gpu.shadowMap.autoUpdate = false

@@ -233,13 +233,14 @@ export function createMouse() {
   const tail = makeTail(root)
   let phase = 0,
     run = 0
-  function animate(t, dt, distance, jump) {
+  function animate(t, dt, distance, jump, pose = true) {
     phase = (phase + (tau * distance) / 0.51) % (tau * 2)
     run = lerp(
       run,
       clamp(distance / Math.max(0.001, dt * 2.7), 0, 1),
       1 - Math.exp(-dt * 22),
     )
+    if (!pose) return
     const stride = run * (1 - jump),
       idle = 1 - run
     const bob = 0.014 * stride * (1 + sin(phase)) + 0.003 * idle * sin(5 * t)

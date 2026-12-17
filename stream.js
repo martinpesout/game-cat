@@ -186,8 +186,23 @@ export function stream(scene, add, mats, shapes, textures) {
       )
     }
   }
-  return (t, p) => {
+  // Keep the bends separate so a low bank can screen each reach.
+  surface.updateMatrix()
+  chute.updateMatrix()
+  chute.geometry.computeBoundingBox()
+  const bounds = [chute.geometry.boundingBox.clone().applyMatrix4(chute.matrix)]
+  const stride = water.parameters.widthSegments + 1
+  const vertex = new T.Vector3()
+  for (let row = 0; row < water.parameters.heightSegments; row += 20) {
+    const box = new T.Box3()
+    const end = Math.min(wp.count, (row + 21) * stride)
+    for (let i = row * stride; i < end; i++)
+      box.expandByPoint(vertex.fromBufferAttribute(wp, i))
+    bounds.push(box.applyMatrix4(surface.matrix))
+  }
+  function update(t, p) {
     surface.visible = chute.visible = p.x > 7.5
     surface.material.uniforms.phase.value = t
   }
+  return { surface, chute, bounds, update }
 }
