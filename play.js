@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cartons, puddle, rope } from './country.js'
+import { cartons, puddles, poolRadius, terrain, rope } from './country.js'
 import { turned } from './mill.js'
 import { random } from './world.js'
 const { sin, cos, PI } = Math
@@ -204,30 +204,94 @@ export function furnishings(scene, add, mats, mill) {
     },
   }
 }
-export function inPuddle(p) {
-  return (
-    p.y < 0.06 &&
-    ((p.x - puddle.x) / puddle.rx) ** 2 + ((p.z - puddle.z) / puddle.rz) ** 2 <
-      1
+function waterAt(p) {
+  return puddles.find(
+    (pool) =>
+      Math.abs(p.x - pool.x) < pool.rx * 1.15 &&
+      Math.abs(p.y - pool.y) < 0.06 &&
+      poolRadius(pool, p.x, p.z) < 1
   )
 }
+export function inPuddle(p) {
+  return !!waterAt(p)
+}
 function wetPaws(scene, r) {
-  const drops = [],
-    prints = [],
+  const prints = [],
     rings = []
-  const bead = new T.SphereGeometry(1, 6, 5)
-  const clear = new T.MeshStandardMaterial({
-    color: 0xc2e1df,
+  const bead = new T.SphereGeometry(1, 8, 6)
+  // At grazing angles a drop reflects more of the bright sky.
+  const clear = new T.ShaderMaterial({
     transparent: true,
-    opacity: 0.59,
-    roughness: 0.07,
     depthWrite: false,
+    vertexShader: `
+      varying vec3 n, view;
+      void main(){
+        mat3 basis=mat3(instanceMatrix);
+        vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+        n=normalMatrix*basis*(normal/scale2);
+        vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
+        view=-mv.xyz;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader: `
+      varying vec3 n, view;
+      void main(){
+        vec3 normal=normalize(n), eye=normalize(view);
+        vec3 reflected=reflect(-eye,normal);
+        float edge=pow(1.-clamp(dot(normal,eye),0.,1.),2.);
+        float glint=pow(max(0.,dot(reflected,normalize(vec3(-.4,.75,.6)))),12.);
+        vec3 tint=mix(vec3(.085,.108,.107),vec3(.88,.96,1.),smoothstep(-.4,.55,reflected.y));
+        gl_FragColor=vec4(tint+vec3(2.,1.72,1.23)*glint,.14+.65*edge+.54*glint);
+      }`,
   })
-  for (let i = 0; i < 32; i++) {
-    const m = new T.Mesh(bead, clear)
-    m.visible = false
-    scene.add(m)
-    drops.push({ m, v: new T.Vector3() })
+  // Each jet breaks into beads. Batch the entire spray into one draw call.
+  const drops = Array.from({ length: 160 }, () => ({
+    position: new T.Vector3(),
+    velocity: new T.Vector3(),
+    radius: 0,
+  }))
+  const spray = new T.InstancedMesh(
+    new T.SphereGeometry(1, 12, 8),
+    clear,
+    drops.length
+  )
+  spray.name = 'Puddle spray'
+  spray.frustumCulled = false
+  spray.visible = false
+  spray.renderOrder = 2
+  scene.add(spray)
+  const pose = new T.Object3D(),
+    up = new T.Vector3(0, 1, 0),
+    axis = new T.Vector3()
+  function scatter(p, yaw, side, jump, level, motion) {
+    const jets = jump ? 32 : 6,
+      beads = jump ? 5 : 3
+    let index = 0
+    for (let i = 0; i < jets; i++) {
+      const paw = jump ? (i % 2 ? 1 : -1) : side
+      const angle =
+        yaw + (i % 4 === 0 ? 2 * PI * r() : (r() - 0.5) * 1.82 - paw * 0.17)
+      const reach = jump ? 1.05 + r() * 1.25 : 0.55 + r() * 0.65
+      const lift = jump ? 2.15 + r() * 1.32 : 0.85 + r() * 1.1
+      for (let j = 0; j < beads; j++) {
+        while (index < drops.length && !jump && drops[index].radius) index++
+        if (index === drops.length) return
+        const drop = drops[index++]
+        const scale = 1 - j * 0.105
+        const a = angle + 0.14 * (r() - 0.5)
+        drop.position.set(
+          p.x + 0.072 * paw * cos(yaw) - 0.09 * sin(yaw),
+          level,
+          p.z - 0.072 * paw * sin(yaw) - 0.09 * cos(yaw)
+        )
+        drop.velocity.set(
+          -sin(a) * reach * scale + motion.x * 0.64,
+          lift * scale + 0.15 * r(),
+          -cos(a) * reach * scale + motion.z * 0.64
+        )
+        drop.radius = (0.002 + 0.005 * r()) * (jump ? 1 : 0.78)
+      }
+    }
   }
   for (let i = 0; i < 3; i++) {
     const ring = new T.Mesh(
@@ -237,6 +301,7 @@ function wetPaws(scene, r) {
     ring.rotation.x = -PI / 2
     ring.visible = false
     scene.add(ring)
+    ring.userData.bank = new Float32Array(45)
     rings.push(ring)
   }
   for (let i = 0; i < 12; i++) {
@@ -264,13 +329,18 @@ function wetPaws(scene, r) {
   let remaining = 0,
     step = 0,
     ripple = 0,
-    inside = false
-  function walk(p, yaw, floor) {
+    inside = false,
+    airborne = false
+  function walk(p, yaw, floor, motion = { x: 0, z: 0 }) {
     if (!floor) {
+      airborne = true
       inside = false
       return false
     }
-    const wet = inPuddle(p)
+    const pool = waterAt(p),
+      wet = !!pool,
+      jump = airborne
+    airborne = false
     if ((wet === inside || !wet) && last.distanceTo(p) < 0.224) return false
     last.copy(p)
     const s = step++ % 2 ? 1 : -1
@@ -278,46 +348,82 @@ function wetPaws(scene, r) {
     if (wet) {
       remaining = 10
       const ring = rings[ripple++ % 3]
-      ring.position.set(p.x, 0.016, p.z)
+      ring.position.set(p.x, pool.y + pool.depth + 0.004, p.z)
+      // Measure the shoreline once along each spoke of the new wave.
+      const { bank } = ring.userData
+      for (let i = 0; i < bank.length; i++) {
+        const a = (i * PI) / 22,
+          u = cos(a),
+          v = sin(a)
+        let radius = 0.36
+        while (
+          radius > 0 &&
+          poolRadius(pool, p.x + u * radius, p.z - v * radius) > 1
+        )
+          radius -= 0.01
+        bank[i] = Math.max(0, radius)
+      }
+      ring.userData.jump = jump
       ring.visible = true
       ring.scale.setScalar(0.024)
-      for (const { m, v } of drops) {
-        if (m.visible) continue
-        m.visible = true
-        m.position.set(p.x + s * 0.05, 0.024, p.z)
-        const a = 6.28 * r(),
-          size = 0.004 + 0.009 * r()
-        v.set(cos(a) * r(), 0.45 + r() * 1.33, sin(a) * r())
-        m.scale.set(size, size * 1.64, size)
-      }
-      return true
+      scatter(p, yaw, s, jump, pool.y + pool.depth + 0.01, motion)
+      return jump ? 'splash' : 'water'
     }
-    if (remaining && p.y < 0.02) {
+    if (remaining && Math.abs(p.y - terrain(p.x, p.z)) < 0.02) {
       const mark = prints[step % prints.length]
       mark.age = 0
       mark.strength = remaining-- * 0.057
       mark.paw.visible = true
-      mark.paw.rotation.y = yaw
-      mark.paw.position.set(
-        p.x + cos(yaw) * s * 0.073,
-        0.018,
-        p.z - sin(yaw) * s * 0.073
-      )
+      const x = p.x + cos(yaw) * s * 0.073,
+        z = p.z - sin(yaw) * s * 0.073
+      const normal = new T.Vector3(
+        terrain(x - 0.05, z) - terrain(x + 0.05, z),
+        0.1,
+        terrain(x, z - 0.05) - terrain(x, z + 0.05)
+      ).normalize()
+      mark.paw.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), normal)
+      mark.paw.rotateY(yaw)
+      mark.paw.position.set(x, terrain(x, z) + (x > 9 ? 0.021 : 0.012), z)
     }
     return false
   }
   function update(dt) {
-    for (const { m, v } of drops)
-      if (m.visible) {
-        v.y -= 9.81 * dt
-        m.position.addScaledVector(v, dt)
-        if (m.position.y <= 0) m.visible = false
+    spray.count = 0
+    for (const drop of drops) {
+      if (!drop.radius) continue
+      const { position, velocity, radius } = drop
+      position.addScaledVector(velocity, dt)
+      position.y -= 4.905 * dt * dt
+      velocity.y -= 9.81 * dt
+      if (position.y <= terrain(position.x, position.z) + 0.014) {
+        drop.radius = 0
+        continue
       }
+      pose.position.copy(position)
+      pose.quaternion.setFromUnitVectors(up, axis.copy(velocity).normalize())
+      pose.scale.set(radius, radius * (1 + velocity.lengthSq() * 0.1), radius)
+      pose.updateMatrix()
+      spray.setMatrixAt(spray.count++, pose.matrix)
+    }
+    spray.visible = spray.count > 0
+    if (spray.visible) spray.instanceMatrix.needsUpdate = true
     for (const ring of rings)
       if (ring.visible) {
-        ring.scale.addScalar(dt * 0.37)
+        const { bank, jump } = ring.userData
+        ring.scale.addScalar(dt * (jump ? 0.58 : 0.37))
         ring.material.opacity = Math.max(0, 0.35 - ring.scale.x)
         ring.visible = ring.material.opacity > 0
+        // Clip the expanding wave to the irregular bank.
+        const vertices = ring.geometry.attributes.position
+        for (let i = 0; i < bank.length; i++) {
+          const a = (i * PI) / 22
+          const radius = Math.min(1, bank[i] / ring.scale.x)
+          const u = cos(a) * radius,
+            v = sin(a) * radius
+          vertices.setXY(i, u * 0.94, v * 0.94)
+          vertices.setXY(i + bank.length, u, v)
+        }
+        vertices.needsUpdate = true
       }
     for (const mark of prints)
       if (mark.paw.visible) {
@@ -328,10 +434,12 @@ function wetPaws(scene, r) {
   }
   function reset() {
     remaining = 0
+    airborne = false
     inside = false
     for (const mark of prints) mark.paw.visible = false
     for (const ring of rings) ring.visible = false
-    for (const { m } of drops) m.visible = false
+    for (const drop of drops) drop.radius = 0
+    spray.visible = false
   }
   return { walk, update, reset }
 }

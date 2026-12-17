@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { autumnSky, cloudMap, rainAt, clearingAt } from './weather.js'
 const vertexShader = `
 varying vec2 v;
 void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
@@ -27,7 +28,7 @@ void main(){
  ao+=smoothstep(.007,.08,dif)*(1.-smoothstep(.12,.48,dif));
  bloom+=max(texture2D(frame,uv+dir*pixel*(2.+float(i)*1.6)).rgb-1.,0.);
  }
- c=c*(1.-ao*.032)+bloom*.023;
+ c=c*(1.-ao*.032*(1.-smoothstep(36.,50.,z)))+bloom*.023;
  float mu=max(0.,dot(normalize(ray),sun));
  float travel=min(z,42.),stepSize=travel/14.;
  float fog=0.;
@@ -78,14 +79,19 @@ export function renderer() {
     new T.SphereGeometry(58, 32, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
-      uniforms: { sun: { value: direction } },
+      uniforms: {
+        sun: { value: direction },
+        clouds: { value: cloudMap() },
+        time: { value: 0 },
+        rain: { value: 0 },
+        clearing: { value: 0 },
+      },
       vertexShader:
         'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 p;uniform vec3 sun;void main(){
- vec3 d=normalize(p);float a=max(dot(d,sun),0.);
- gl_FragColor=vec4(mix(vec3(1.7,1.32,.81),vec3(.39,.62,.94),smoothstep(.03,.78,d.y))+vec3(1.,.69,.24)*(3.*pow(a,24.)+18.*pow(a,1700.)),1.);}`,
+      fragmentShader: autumnSky,
     }),
   )
+  sky.renderOrder = 100 // Let opaque scenery reject hidden sky fragments.
   scene.add(sky)
   const target = () => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
   let base = target(),
@@ -177,7 +183,12 @@ export function renderer() {
     scene,
     camera,
     canvas: gpu.domElement,
-    render(mouseRunning = false) {
+    render(mouseRunning = false, time = 0) {
+      const weather = sky.material.uniforms
+      weather.time.value = time
+      weather.rain.value = rainAt(time)
+      weather.clearing.value = clearingAt(time)
+      sun.intensity = 4.4 - 1.65 * weather.rain.value + 0.75 * weather.clearing.value
       sky.position.copy(camera.position)
       gpu.setRenderTarget(base)
       gpu.render(scene, camera)

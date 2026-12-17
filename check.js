@@ -528,11 +528,41 @@ import {
   gateZ,
   cartons,
   insideCarton,
-  puddle,
+  puddles,
+  hives,
+  terrain,
   river,
   resting,
 } from './country.js'
-import { furnishings } from './play.js'
+import { furnishings, inPuddle } from './play.js'
+import { beeVolume, brookVolume } from './foley.js'
+import { rainAt, cloudMap, clearingAt } from './weather.js'
+for (const file of ['bees', 'brook', 'splash'])
+  assert.ok(statSync('assets/' + file + '.mp3').size > 0)
+for (const [x, z] of hives) {
+  assert.ok(beeVolume({ x, z: z + 1 }) > beeVolume({ x, z: z + 4 }))
+  assert.equal(beeVolume({ x, z: z + 8 }), 0)
+}
+assert.equal(brookVolume({ x: 0, z: 0 }), 0)
+assert.ok(
+  brookVolume({ x: river(-2), z: -2 }) >
+    brookVolume({ x: river(-2) + 3, z: -2 })
+)
+assert.equal(rainAt(0), 0)
+assert.ok(rainAt(30) > 0.99)
+assert.equal(cloudMap().image.data.length, 256 * 256)
+let clearSeconds = 0
+for (let frame = 1; frame <= 300 * 30; frame++) {
+  const t = frame / 30
+  const clear = clearingAt(t)
+  assert.equal(clear * rainAt(t), 0)
+  assert.ok(Math.abs(clear - clearingAt(t - 1 / 30)) < 0.011)
+  if (clear === 1) clearSeconds += 1 / 30
+}
+assert.ok(clearSeconds > 20 && clearSeconds < 90)
+console.log(
+  'Hive and brook sound falloff, splash recording and autumn weather passed'
+)
 import { hen, horse } from './farm.js'
 {
   const cat = new T.Vector3(7, 0, gateZ)
@@ -604,12 +634,43 @@ import { hen, horse } from './farm.js'
       vy = advance(cat, { x: 0, z: i < 86 ? dir * 1.17 : 0 }, vy, 1 / 120).vy
     assert.equal(insideCarton(cat), dir === -1)
   }
-  cat.set(puddle.x, 0, puddle.z)
-  assert.ok(props.water.walk(cat, 0, true))
-  assert.ok(!props.water.walk(cat, 0, true))
-  cat.z -= 1
-  props.water.walk(cat, 0, true)
-  props.update(1, 0.02)
+  assert.equal(puddles.length, 3)
+  for (const pool of puddles) {
+    props.water.reset()
+    cat.set(pool.x, pool.y, pool.z)
+    assert.equal(terrain(cat.x, cat.z), pool.y)
+    assert.ok(inPuddle(cat))
+    assert.equal(props.water.walk(cat, 0, true), 'water')
+    assert.ok(!props.water.walk(cat, 0, true))
+    let jumpSpeed = 4.05
+    const hits = []
+    for (let i = 0; i < 130; i++) {
+      const result = advance(cat, { x: 0, z: 0 }, jumpSpeed, 1 / 120)
+      jumpSpeed = result.vy
+      const hit = props.water.walk(cat, 0, result.floor)
+      if (hit) hits.push(hit)
+      props.update(i / 120, 1 / 120)
+    }
+    assert.deepEqual(hits, ['splash'])
+    const spray = scene.getObjectByName('Puddle spray')
+    assert.ok(spray.visible && spray.count > 60)
+    const matrix = new T.Matrix4()
+    let visibleAhead = 0
+    for (let i = 0; i < spray.count; i++) {
+      spray.getMatrixAt(i, matrix)
+      const { x, y, z } = new T.Vector3().setFromMatrixPosition(matrix).sub(cat)
+      if (z < -0.15 && Math.abs(x) < -z && Math.abs(y - 0.39) < -0.6 * z)
+        visibleAhead++
+    }
+    assert.ok(visibleAhead > 10)
+    for (let i = 0; i < 60; i++) props.water.update(1 / 60)
+    assert.equal(spray.visible, false)
+    cat.z -= 1
+    cat.y = terrain(cat.x, cat.z)
+    assert.ok(!inPuddle(cat))
+    assert.ok(!props.water.walk(cat, 0, true))
+    props.update(1, 0.02)
+  }
   assert.equal(props.nearest(cat.set(-3.31, 0, -19.35), 0).name, 'cup')
   assert.equal(props.nearest(cat.set(-4.34, 0, -20.88), 0).name, 'curtain')
   assert.ok(resting(cat.set(-6.3, 0, -19.45)))

@@ -1,5 +1,6 @@
+import { rainAt } from './weather.js'
 import { countryside } from './mill.js'
-import { terrain, puddle } from './country.js'
+import { terrain, puddles, shore } from './country.js'
 import { furnishings } from './play.js'
 import { horse, hen } from './farm.js'
 import { playthings } from './playthings.js?lane'
@@ -337,20 +338,40 @@ export async function garden(scene) {
   road.position.y = 0.008
   road.receiveShadow = true
   scene.add(road)
-  const pool = new Reflector(new T.CircleGeometry(1, 48), {
+  const surfaceShape = new T.CircleGeometry(1, 80)
+  const rim = surfaceShape.attributes.position
+  for (let i = 1; i < rim.count; i++) {
+    const x = rim.getX(i),
+      y = rim.getY(i)
+    const scale = shore(Math.atan2(-y, x))
+    rim.setXY(i, x * scale, y * scale)
+  }
+  // Share one reflection pass. Other pools keep a dark wet sheen.
+  const sheen = new T.MeshStandardMaterial({
+    color: 0x645444,
+    roughness: 0.075,
+    transparent: true,
+    opacity: 0.58,
+  })
+  const pools = puddles.map(({ x, y, z, rx, rz, depth }) => {
+    const patch = new T.Mesh(surfaceShape, sheen)
+    patch.position.set(x, y + depth, z)
+    patch.scale.set(rx, rz, 1)
+    patch.rotation.x = -pi / 2
+    scene.add(patch)
+    return patch
+  })
+  const pool = new Reflector(surfaceShape, {
     textureWidth: 384,
     textureHeight: 256,
     color: 0x746952,
     clipBias: 0.001,
   })
-  pool.position.set(puddle.x, 0.011, puddle.z)
-  pool.scale.set(puddle.rx, puddle.rz, 1)
   pool.rotation.x = -pi / 2
   pool.material.transparent = true
-  pool.material.opacity = 0.4
   pool.material.fragmentShader = pool.material.fragmentShader.replace(
     'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-    'vec4( blendOverlay( base.rgb, color ), 0.39 )'
+    'vec4( mix(blendOverlay(base.rgb,color), vec3(.12,.15,.16), .19), .62 )'
   )
   scene.add(pool)
   const leaves = new T.InstancedMesh(plane, mats.leaf, 165)
@@ -391,7 +412,7 @@ export async function garden(scene) {
   )
   shower.frustumCulled = false
   scene.add(shower)
-  const clouds = Array.from({ length: 900 }, () => [
+  const rainSeeds = Array.from({ length: 900 }, () => [
     r() * 18 - 9,
     r() * 5,
     r() * 30 - 15,
@@ -406,7 +427,22 @@ export async function garden(scene) {
     resetBrood: brood.reset,
     update(t, dt, distance, jump, player, speed = 0) {
       toys.update(dt)
-      pool.visible = player.x <= 7.5
+      let nearest = null,
+        range = 10
+      for (const patch of pools) {
+        const d = patch.position.distanceTo(player)
+        patch.visible = true
+        if (d < range) {
+          nearest = patch
+          range = d
+        }
+      }
+      pool.visible = !!nearest
+      if (nearest) {
+        nearest.visible = false
+        pool.position.copy(nearest.position)
+        pool.scale.copy(nearest.scale)
+      }
       props.update(t, dt)
       mill.update(t, dt, player)
       mare(t, player)
@@ -426,10 +462,13 @@ export async function garden(scene) {
       shade.rotation.y = mouse.rotation.y
       shade.material.uniforms.strength = 0.65 - 0.53 * jump
       shade.position.set(mouse.position.x, 0.018, mouse.position.z)
-      shower.material.opacity = 0.13 * Math.max(0, Math.sin(t * 0.12 - 2))
+      shower.material.opacity = 0.13 * rainAt(t)
       shower.visible = shower.material.opacity > 0.001
       if (shower.visible) {
-        clouds.forEach(([x, h, z], i) => {
+        rainSeeds.forEach(([seedX, h, z], i) => {
+          // Recycle drops behind the player along the extended lane.
+          const x =
+            seedX + 18 * Math.round((Math.max(0, player.x - 1) - seedX) / 18)
           const y = 5 - ((h + t * 4) % 5)
           drops.set(
             [x + y * 0.12, y, z, x + y * 0.12 + 0.011, y + 0.095, z],

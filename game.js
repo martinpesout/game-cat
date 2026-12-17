@@ -1,5 +1,5 @@
 import { resting, insideCarton, cartons, gateZ, bridgeZ } from './country.js'
-import { foley } from './foley.js?purr'
+import { foley } from './foley.js?bees'
 import { profileMenu, total, rescued, finished } from './profiles.js?meadow'
 import { mouseMind } from './adventure.js?roam'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
@@ -20,7 +20,7 @@ import {
 import { kitten } from './kitten.js?lane'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?lane'
+import { renderer } from './render.js?clouds'
 import { garden } from './garden.js?meadow'
 import { advance } from './physics.js?lane'
 import { route, cottageRoute } from './world.js?story'
@@ -778,7 +778,7 @@ function opening(dt) {
   mina.root.visible = blend < 0.64
   mina.animate(t, 0, 0, false, jawOpening())
   world.update(t, dt, 0, 0, position, 0)
-  engine.render(true)
+  engine.render(true, time)
   intro = Math.max(0, intro - dt)
 }
 function moveMouse(dt) {
@@ -1014,7 +1014,7 @@ function frame(now) {
     time += dt
     const { distance, leap } = moveMouse(dt)
     world.update(time, dt, distance, leap, position, 0)
-    engine.render(true)
+    engine.render(true, time)
     requestAnimationFrame(frame)
     return
   }
@@ -1040,8 +1040,8 @@ function frame(now) {
   if (between && !squeezing && !muted && Math.abs(position.x - ox) > 0.0001)
     boards.squeeze()
   squeezing = between
-  if (world.props.water.walk(position, yaw, floor && !climb))
-    effects.effect('water')
+  const splash = world.props.water.walk(position, yaw, floor && !climb, velocity)
+  if (splash) effects.effect(splash)
   effects.update(position, drowsy)
   ambience.move(upstairs ? -19 : position.z, position, yaw)
   const { camera } = engine,
@@ -1077,7 +1077,7 @@ function frame(now) {
     saveProgress()
   const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, speed)
-  engine.render(distance > 0 || catchTime !== null)
+  engine.render(distance > 0 || catchTime !== null, time)
   const destination = destinationPoint()
   const pt = destination.clone()
   pt.y += 0.56

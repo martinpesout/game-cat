@@ -26,7 +26,7 @@ export const lane = (x) =>
       2.6 * ease((x - 22) / 10) -
       3.3 * ease((x - 31) / 10) +
       4.2 * ease((x - 42) / 11)
-export function terrain(x, z) {
+function naturalGround(x, z) {
   const hills =
     ease((x - 21) / 5) *
     (0.64 +
@@ -71,7 +71,42 @@ export const cartons = [
   [-13.1, gardenLoft.deck, -2.75],
   [15, 0, 1.98],
 ]
-export const puddle = { x: path(10), z: 10, rx: 0.76, rz: 0.38 }
+export const puddle = {
+  x: path(10),
+  z: 10,
+  y: 0,
+  rx: 0.76,
+  rz: 0.38,
+  depth: 0.013,
+}
+function lanePool(x, offset, rx, rz) {
+  const z = lane(x) + offset
+  return { x, z, y: naturalGround(x, z) - 0.025, rx, rz, depth: 0.023 }
+}
+export const puddles = [
+  puddle,
+  lanePool(43.9, 0.08, 1.06, 0.65),
+  lanePool(51.5, -0.07, 0.8, 0.51),
+]
+export function shore(a) {
+  return 1 + 0.059 * sin(3 * a) + 0.045 * cos(5 * a) + 0.022 * sin(9 * a)
+}
+export function poolRadius(pool, x, z) {
+  const u = (x - pool.x) / pool.rx,
+    v = (z - pool.z) / pool.rz
+  return Math.hypot(u, v) / shore(Math.atan2(v, u))
+}
+export function terrain(x, z) {
+  const y = naturalGround(x, z)
+  if (x < 41 || Math.abs(z) > 5) return y
+  // A level basin keeps the water horizontal even on the sloping lane.
+  for (const pool of puddles) {
+    if (Math.abs(x - pool.x) > 2.8) continue
+    const radius = poolRadius(pool, x, z)
+    if (radius < 2.4) return pool.y + (y - pool.y) * ease((radius - 1.3) / 1.1)
+  }
+  return y
+}
 export const rope = { x: 26, y: 0.98, z: -6 }
 export const resting = (p) =>
   p.y < 0.15 && Math.hypot(p.x + 6.32, p.z + 19.82) < 1.02
