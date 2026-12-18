@@ -1,5 +1,5 @@
 import { actions, groundAction } from './action.js'
-import { byBells, playBells } from './bells.js'
+import { byBells, playBells } from './bells.js?cs4'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
   tree,
@@ -13,9 +13,9 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide } from './guide.js?action'
-import { album } from './album.js?action'
-import { badges, collect, count, stories } from './memories.js?bells'
+import { gameGuide } from './guide.js?cs4'
+import { album } from './album.js?cs4'
+import { badges, collect, count, stories } from './memories.js?cs3'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {

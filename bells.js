@@ -208,7 +208,7 @@ export function playBells(ctx, bells, start, muted, earned, leave) {
     bells.ring(n)
     if (!muted) sound(ctx, n, bus)
   }, earned)
-  const intro = !start && !muted ? new Audio('assets/guide/melody.mp3?v=side') : null
+  const intro = !start && !muted ? new Audio('assets/guide/melody.mp3?v=JOb88R-v4-cs4') : null
   let speaking = !!intro, speechTime = 0
   function skip() {
     intro?.pause()

@@ -1,5 +1,5 @@
-import { badges, stories, count } from './memories.js?bells'
-import { narrator, lines } from './guide.js?action'
+import { badges, stories, count } from './memories.js?cs3'
+import { narrator, lines } from './guide.js?cs4'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')

@@ -6,6 +6,8 @@ Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížko
 
 Značka v hranatých závorkách určuje přednes následujícího úseku. Pro každou nahrávku použij jen odstavec pod názvem souboru. Do deníku a hlasu zařízení patří české znění bez značek.
 
+Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneticky jako „zvoňičky“, aby zaznělo měkké ň. V textu pro děti ponech správný pravopis.
+
 ## intro.mp3
 
 [warmly] Vítej u nás na Moravě! Dneska se na svět podíváš očima koťátka. Jmenuje se Mína. [encouragingly] Zkus s ní chytit myšku, nebo doveď ztracené kuřátko domů. [mischievously] A klidně se cestou pořádně vyřádi v listí! [warmly] Za svoje lumpárny získáš obrázky do knížky.
@@ -112,7 +114,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## yarn.mp3
 
-[playfully] Najdi v chaloupce klubíčko a rozkutálej ho tlapkou.
+[playfully] Kdepak se v chaloupce schovalo klubíčko? Až ho objevíš, rozkutálej ho tlapkou.
 
 ## pile.mp3
 
@@ -144,7 +146,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## nuts.mp3
 
-[warmly] Najdi tři oříšky na ořešáku za lávkou, naproti zvoničce. [playfully] U každého hrábni tlapkou.
+[warmly] Za lávkou naproti zvoničce roste ořešák. Hledej na něm tři oříšky. [playfully] U každého hrábni tlapkou.
 
 ## summit.mp3
 

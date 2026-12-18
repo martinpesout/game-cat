@@ -8,7 +8,7 @@ export const badges = [
   [
     'yarn',
     'Klubíčko na útěku',
-    'Najdi v chaloupce klubíčko a rozkutálej ho tlapkou.',
+    'Kdepak se v chaloupce schovalo klubíčko? Až ho objevíš, rozkutálej ho tlapkou.',
   ],
   [
     'pile',
@@ -48,7 +48,7 @@ export const badges = [
   [
     'nuts',
     'Kamarádka veverek',
-    'Najdi tři oříšky na ořešáku za lávkou, naproti zvoničce. U každého hrábni tlapkou.',
+    'Za lávkou naproti zvoničce roste ořešák. Hledej na něm tři oříšky. U každého hrábni tlapkou.',
     3,
   ],
   [
