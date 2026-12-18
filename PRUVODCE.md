@@ -44,7 +44,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## ladder.mp3
 
-[curious] Kam asi vede ten žebřík? [encouragingly] Zkus u něj skočit a Mína vyšplhá nahoru.
+[curious] Kam asi vede ten žebřík? [encouragingly] Přijď až k němu a místo skoku můžeš vyšplhat nahoru.
 
 ## stamp.mp3
 
@@ -60,11 +60,11 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## keys.mp3
 
-[slowly and clearly] Šipkou nahoru jdeš dopředu. Myší se rozhlížej. Mezerníkem skočíš. Kliknutím hrábneš tlapkou. Písmenem kvé zamňoukáš. Iks zapne plížení. Knížku otevřeš písmenem jé.
+[patiently] Šipkou nahoru jdeš dopředu. Myší se rozhlížej. Mezerníkem Mína skočí. [warmly] U jablíčka ho zmáčkni a Mína do něj šťouchne. [patiently] Kliknutím hrábneš tlapkou. Písmenem kvé zamňoukáš. Iks zapne plížení. Knížku otevřeš klávesou jot.
 
 ## touch.mp3
 
-[patiently] Drž šipku a Mína půjde dopředu. Tažením prstu se rozhlédni. Dole najdeš tlačítka pro skok, tlapku a mňoukání.
+[patiently] Drž šipku a Mína půjde dopředu. Tažením prstu se rozhlédni. [warmly] Tlačítkem vpravo dole Mína skočí. Když má něco na dosah, objeví se tam tlapka. Zkus na ni ťuknout!
 
 ## mouse.mp3
 
@@ -76,7 +76,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## leaves.mp3
 
-[curious] Pod listím něco šustí. [playfully] Skoč do hromádky nebo do ní hrábni tlapkou.
+[curious] Copak to v listí šustí? [playfully] Rozběhni se a skoč do hromádky. Nebo se u ní zastav a rozhrábni ji tlapkou.
 
 ## sneak.mp3
 

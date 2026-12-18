@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?bells" />
+  <link rel="stylesheet" href="style.css?action" />
   <script type="importmap">
     {
       "imports": {
@@ -83,7 +83,7 @@
       <button id="touchSenses" aria-label="Kočičí smysly"><svg><use href="#paw"/></svg></button>
       <div id="treePad" hidden><button data-code="KeyA">←</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button></div>
       <div id="touch">
-        <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
+        <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump"><svg aria-hidden="true"><use href="#paw"/></svg><span>Skok</span></button>
       </div>
     </div>
     <aside id="controls" aria-label="Ovládání hry" hidden>
@@ -91,7 +91,7 @@
       <div><kbd>Myš</kbd> Rozhlížení</div>
       <div><kbd>Shift</kbd> Běh</div>
       <div><kbd>Mezerník</kbd> <span id="jumpKey">Skok</span></div>
-      <div><kbd>F</kbd> / klik · Hrábnout</div>
+      <div><kbd>Klik</kbd> Hrábnout</div>
       <div><kbd>X</kbd> <span id="sneakKey">Plížit se</span></div>
       <div><kbd>M</kbd> Kočičí smysly</div>
       <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
@@ -133,7 +133,7 @@
         <div><kbd>Shift</kbd>Běh</div>
         <div><kbd>C</kbd>Mína</div>
         <div><kbd>Q</kbd>Mňau</div>
-        <div><kbd>Mezerník</kbd>Skok</div>
+        <div><kbd>Mezerník</kbd>Skok / akce</div>
       </footer>
     </main>
     <dialog id="profiles" aria-labelledby="profileHeading">
@@ -217,6 +217,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?west"></script>
+    <script type="module" src="game.js?action"></script>
   </body>
 </html>

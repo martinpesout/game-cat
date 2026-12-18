@@ -1440,3 +1440,29 @@ import { lesson, tunes, byBells, rack } from './bells.js'
   assert.equal(complete.round, 0)
   console.log('Bell tower approach, repeat, full retries, five tunes and free play passed')
 }
+
+import { actions, groundAction } from './action.js'
+{
+  const pile = { leaves: true, p: new T.Vector3(0, 0, -0.75) }
+  const action = (options) => groundAction({
+    position: new T.Vector3(), velocity: new T.Vector3(), ...options,
+  })
+  assert.equal(action({}), 'jump')
+  assert.equal(action({ item: pile }), 'leaves')
+  assert.equal(action({ item: pile, velocity: new T.Vector3(0, 0, -1.17) }), 'leap')
+  assert.equal(action({ item: pile, velocity: new T.Vector3(0, 0, 2) }), 'leaves')
+  assert.equal(action({ item: pile, velocity: new T.Vector3(0, 0, -0.52) }), 'leaves')
+  assert.equal(action({ item: {}, beam: true }), 'jump')
+  assert.equal(action({ item: {}, inBox: true }), 'jump')
+  assert.equal(action({ item: {}, ladder: 'down' }), 'down')
+  assert.equal(action({ item: {}, tree: true }), 'tree')
+  assert.equal(action({ item: {}, mouse: true }), 'mouse')
+  assert.equal(action({ item: {} }), 'apple')
+  assert.equal(action({ item: { yarn: true } }), 'yarn')
+  assert.equal(action({ bells: true }), 'melody')
+  for (const name of ['cup', 'bell', 'milk']) {
+    assert.equal(action({ item: { name } }), name)
+    assert.ok(actions[name].paw)
+  }
+  console.log('Shared Space and touch action priorities passed')
+}

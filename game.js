@@ -1,3 +1,4 @@
+import { actions, groundAction } from './action.js'
 import { byBells, playBells } from './bells.js'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -12,8 +13,8 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide } from './guide.js?bells'
-import { album } from './album.js?bells'
+import { gameGuide } from './guide.js?action'
+import { album } from './album.js?action'
 import { badges, collect, count, stories } from './memories.js?bells'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
@@ -794,8 +795,7 @@ let climbTree = climber(),
 function treeControls(on) {
   $('#treePad').hidden = !on
   controls.classList.toggle('climbing', on)
-  $('#jumpKey').textContent = on ? 'Na větev' : 'Skok'
-  $('#jump').textContent = 'Skok'
+  showAction(on ? 'branch' : 'jump')
   $('#cameraKey').textContent = on ? 'Pohled' : 'Posadit Mínu'
 }
 function mount() {
@@ -811,14 +811,15 @@ function mount() {
   rustle()
   engine.invalidateHistory()
 }
+function reachableNut() {
+  const i = nutLanes.indexOf(climbTree.lane)
+  return i >= 0 && !(book.current.album?.nuts & (1 << i)) &&
+    position.distanceTo(nuts[i]) <= 0.78 ? i : -1
+}
 function strikeNut() {
   if (climbTree.flight || world.friend.busy || nutSwipe) return
-  const i = nutLanes.indexOf(climbTree.lane)
-  if (
-    i < 0 ||
-    position.distanceTo(nuts[i]) > 0.78 ||
-    book.current.album?.nuts & (1 << i)
-  ) {
+  const i = reachableNut()
+  if (i < 0) {
     treeSense = time + 4
     return
   }
@@ -872,7 +873,9 @@ function treeFrame(dt) {
   }
   const mask = book.current.album?.nuts ?? 0
   const missing = bit >= 0 && !(mask & (1 << bit))
-  const reach = missing && position.distanceTo(nuts[bit]) <= 0.78
+  const action = currentAction()
+  const reach = action === 'nut'
+  showAction(action)
   const t = c.flight ? c.flight.age / c.flight.seconds : 1
   const grip = Math.floor(Math.abs(c.phase) / Math.PI)
   if (grip !== lastGrip && !c.flight) {
@@ -980,7 +983,7 @@ function treeFrame(dt) {
         ? 'Veverka si nese oříšek…'
         : 'Veverka už běží…'
       : reach
-      ? (touch ? 'Tlapka' : 'F') + ' · Pošťouchni oříšek'
+      ? (touch ? 'Tlapka' : 'Mezerník') + ' · Pošťouchni oříšek'
       : missing
       ? (touch ? '↑' : 'W') + ' · Blíž k oříšku'
       : (option ? jumpKey + ' · Přeskoč na vedlejší větev   ' : '') +
@@ -1006,9 +1009,49 @@ function treeFrame(dt) {
   if (time >= saveAt) saveProgress()
 }
 
-function jump() {
-  if (cinema.active || bellGame) return
+let displayedAction
+function showAction(name) {
+  if (displayedAction === name) return
+  displayedAction = name
+  const { label, touch } = actions[name]
+  $('#jumpKey').textContent = label
+  $('#jump span').textContent = touch
+  $('#jump').classList.toggle('pawAction', !!actions[name].paw)
+  $('#jump').setAttribute('aria-label', label)
+}
+function mouseInReach() {
+  const active = index < route.length
+    ? !via && mind.ready && mind.mode !== 'pass'
+    : visitor.catchable
+  return active && world.mouse.position.distanceTo(position) < 0.87
+}
+function nearestItem() {
+  return world.props.nearest(position, yaw) ?? world.toys.nearest(position, yaw)
+}
+function currentAction() {
+  if (climbTree.active)
+    return reachableNut() >= 0 && !world.friend.busy ? 'nut' : 'branch'
+  if (!floor || climb || catchTime !== null) return 'jump'
+  return groundAction({
+    ladder: atLadder(position) && (upstairs ? 'down' : 'up'),
+    inBox: insideCarton(position),
+    beam: position.y < 0.1 && beams.some(b =>
+      Math.abs(position.x - b.x) < b.w / 2 + 0.1 &&
+      Math.abs(position.z - b.z) < 0.98 &&
+      (position.z - b.z) * Math.cos(yaw) > 0.1
+    ),
+    tree: nearTree(position),
+    bells: byBells(position),
+    mouse: mouseInReach(),
+    item: nearestItem(),
+    position, velocity,
+  })
+}
+function act() {
+  if (!running || cinema.active || bellGame || climb || journal.dialog.open) return
   leavePortrait()
+  const action = currentAction()
+  if (actions[action].paw) return swat()
   setSneak(false)
   if (climbTree.active) {
     if (!nutSwipe) {
@@ -1017,10 +1060,12 @@ function jump() {
     }
     return
   }
-  if (floor && !swipe && catchTime === null && nearTree(position))
-    return mount()
-  const room = atLadder(position)
-  if (floor && !climb && catchTime === null && room) {
+  if (action === 'tree') {
+    if (!swipe) mount()
+    return
+  }
+  if (action === 'up' || action === 'down') {
+    const room = atLadder(position)
     if (upstairs) boards.stop()
     climb = { room, elapsed: 0, start: position.clone(), yaw, pitch }
     velocity.setScalar(0)
@@ -1106,11 +1151,8 @@ onkeydown = (e) => {
   if (view && e.repeat) return
   leavePortrait()
   if (climbTree.active && e.code === 'KeyX') return
-  if (e.code === 'KeyF' || e.code === 'KeyX') {
-    if (!e.repeat) {
-      if (e.code === 'KeyF') swat()
-      else setSneak(!sneak)
-    }
+  if (e.code === 'KeyX') {
+    if (!e.repeat) setSneak(!sneak)
     return
   }
   keys.add(e.code)
@@ -1118,7 +1160,7 @@ onkeydown = (e) => {
   if (e.code === 'KeyM' && !e.repeat) sense()
   if (e.code === 'Space') {
     e.preventDefault()
-    if (!e.repeat) jump()
+    if (!e.repeat) act()
   }
 }
 onkeyup = (e) => keys.delete(e.code)
@@ -1196,8 +1238,7 @@ $('#go').onpointerdown = (e) => {
   keys.add('KeyW')
 }
 $('#go').onlostpointercapture = () => keys.delete('KeyW')
-$('#jump').onpointerdown = jump
-$('#swat').onpointerdown = swat
+$('#jump').onpointerdown = act
 $('#stealth').onpointerdown = () => {
   if (!climb && !cinema.active) setSneak(!sneak)
 }
@@ -1220,13 +1261,7 @@ function swat() {
   idle = 0
   if (climbTree.active) return strikeNut()
   if (floor && !swipe && byBells(position)) return startBells()
-  if (
-    index < route.length &&
-    !via &&
-    mind.ready &&
-    mind.mode !== 'pass' &&
-    world.mouse.position.distanceTo(position) < 0.87
-  ) {
+  if (index < route.length && mouseInReach()) {
     moment('mouse', world.mouse.position)
     paws.catchMouse(world.mouse.position)
     catchTime = time
@@ -1234,8 +1269,7 @@ function swat() {
     return
   }
   if (index === route.length && catchVisitor(0.87)) return
-  const item =
-    world.props.nearest(position, yaw) ?? world.toys.nearest(position, yaw)
+  const item = nearestItem()
   if (item?.name === 'milk' && floor) {
     velocity.setScalar(0)
     drag = null
@@ -1522,7 +1556,6 @@ function playStory(dt, speed) {
 function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
-  const paw = touch ? 'Tlapka' : 'F'
   if (focus?.story === 2) return 'Ořešák roste za lávkou, naproti zvoničce.'
   if (!focus && exploring() && time < 9 && position.z > 12)
     return 'Vlevo pípá kuřátko. Na cestě si hraje myška.'
@@ -1551,18 +1584,7 @@ function storyHint() {
   if (mind.hidden && !completed())
     return position.distanceTo(mind.anchor) > 1.06
       ? 'Kde se hýbe listí? Zastav se a počkej, až myška vykoukne.'
-      : 'Hrábni tlapkou · ' + paw + ' nebo skoč do hromádky.'
-  const item = world.toys.nearest(position, yaw)
-  if (item)
-    return (
-      (item.leaves
-        ? 'Rozhrábni listí'
-        : item.yarn
-        ? 'Rozkutálej klubíčko'
-        : 'Pošťouchni jablko') +
-      ' · ' +
-      paw
-    )
+      : 'Otoč se k hromádce listí.'
   if (mind.mode === 'shy' && position.distanceTo(world.mouse.position) < 4)
     return sneak
       ? 'Tiše se přibliž k myšce.'
@@ -1576,19 +1598,7 @@ function storyHint() {
 }
 function localHint() {
   const touch = matchMedia('(pointer:coarse)').matches
-  const paw = touch ? 'Tlapka' : 'F'
   const { x, y, z } = position
-  const prop = world.props.nearest(position, yaw)
-  if (prop)
-    return (
-      {
-        cup: 'Cinkni do hrnečku',
-        milk: 'Napij se mlíčka',
-        bell: 'Zatáhni za provaz',
-      }[prop.name] +
-      ' · ' +
-      paw
-    )
   if (resting(position))
     return 'Lehni si do pelíšku · ' + (touch ? 'Mína' : 'C')
   if (insideCarton(position))
@@ -1599,7 +1609,7 @@ function localHint() {
     return 'Vedle zavřené branky se protáhneš mezi plaňkami.'
   if (x > 9.5) {
     if (Math.hypot(x - 26, z + 6) < 3.3)
-      return 'Ve zvoničce zatáhni za provaz · ' + paw
+      return 'Uvnitř zvoničky najdeš provaz. Z boku visí zvonečky.'
     if (x > 29) return 'Potichu… u ohrady se pase kůň.'
     if (x > 21.8) return 'Z cesty odboč ke zvoničce, nebo pokračuj za koníkem.'
     if (x > 16) return 'Od lávky uvidíš mlýnské kolo.'
@@ -1866,12 +1876,8 @@ function frame(now) {
   const nearby = floor && catchTime === null && atLadder(position)
   const blocked = cut || climb || upstairs || !floor || catchTime !== null
   companion.update(dt, blocked ? null : spokenHint(nearby, barrier), blocked)
-  $('#jumpKey').textContent = nearby
-    ? upstairs
-      ? 'Sestoupit'
-      : 'Vylézt'
-    : 'Skok'
-  $('#jump').textContent = nearby ? (upstairs ? 'Dolů' : 'Nahoru') : 'Skok'
+  const actionName = currentAction()
+  showAction(actionName)
   const byEntrance =
     position.z < -17 &&
     position.x < -4.3 &&
@@ -1936,17 +1942,12 @@ function frame(now) {
     hint.hidden = false
     hint.textContent = 'Nakoukni za kuřátkem do kurníku.'
   }
-  if (floor && byBells(position)) {
+  if (floor && !climb && !cut && (actions[actionName].paw ||
+      actionName === 'tree' || actionName === 'leap')) {
+    const { label, touch } = actions[actionName]
     hint.hidden = false
-    hint.textContent = "Zahraj si na zvonečky · " +
-      (matchMedia('(pointer:coarse)').matches ? 'Tlapka' : 'F')
-  }
-  if (inCoop(position)) hint.hidden = true
-  if (floor && nearTree(position)) {
-    hint.hidden = false
-    hint.textContent =
-      (matchMedia('(pointer:coarse)').matches ? 'Skok' : 'Mezerník') +
-      ' · Vyšplhej k veverce'
+    hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +
+      ' · ' + label
   }
   requestAnimationFrame(frame)
 }

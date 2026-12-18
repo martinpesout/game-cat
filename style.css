@@ -646,3 +646,8 @@ footer svg {
   #melody strong {display:inline;margin-left:10px}
   #melody .musicActions {bottom:1%}
 }
+#touch #jump {flex-direction:column;gap:2px;min-width:44px;min-height:44px}
+#jump svg {display:none;width:38%;height:38%}
+#jump.pawAction {background:#ffe0a2;color:#482908;border-color:#fff1cf}
+#jump.pawAction svg {display:block}
+#jump.pawAction span {font-size:.84em}

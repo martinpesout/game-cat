@@ -9,19 +9,19 @@ The game serves local assets and Three.js r185. No external runtime services.
 The game opens as **Host** (guest) every time. Guest progress lasts only until the page closes, reloads or another player starts. Choose **Profily** on the title or pause screen to add a nickname, rename the current player or switch players. Each profile saves one adventure in this browser on this device. The last grounded position, view, route, score and chick escort are saved automatically. Movable objects and the mouse's evasive movements reset when loading a save. Clearing site data removes all profiles.
 
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
-Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
+Space jumps in the open or performs the nearby action shown on screen. Stop to paw at a leaf pile or move toward it to jump. Left click still swipes freely.
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. Press M or tap the paw to sense nearby discoveries, follow an animal or find a way down from the attic. The glow lasts six seconds. Looking around cancels the turn.
 
 During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue, squirrel supplies and badges. Pick **Ukázat cestu** for a short hint about any adventure.
-The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. The third story is independent too. At the walnut tree across the footbridge opposite the bell tower press Space to grip the trunk. W and S climb or descend, A and D move around the trunk. Press Space beside a marked fork, then W to walk along it. F or click near each walnut to call the squirrel. Space crosses between the lower two boughs, S returns to the trunk and continues down. C changes the view, M highlights the way. On touch screens use the arrows, Skok and Tlapka.
+The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. The third story is independent too. At the walnut tree across the footbridge opposite the bell tower press Space to grip the trunk. W and S climb or descend, A and D move around the trunk. Press Space beside a marked fork, then W to walk along it. Press Space or click near each walnut to call the squirrel. Space crosses between the lower two boughs, S returns to the trunk and continues down. C changes the view, M highlights the way. On touch screens use the arrows and the bottom-right action button.
 
 Named profiles keep collected nuts and the summit badge, and resume at the last safe ground position if saved in the tree. The squirrel chapter uses the same recorded Czech guide as the other adventures, with device speech as a fallback in the journal.
 
 ## Around the village
 
-Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press F to ring the bell.
-Under the shingled canopy on the bridge side of the bell tower, press F or tap the paw to play **Mína muzikantka**. Echo the lit bells with 1–5 or touch. A wrong note replays the current tune from the beginning and keeps earlier rounds complete. Space repeats the example and Escape returns to the village. Each of five tunes colors part of the badge. Finishing unlocks free play. Named profiles resume at the next tune.
-Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use F near the cup or curtains and C by the stove to rest. Standing still by the stove for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
+Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press Space to ring the bell.
+Under the shingled canopy on the bridge side of the bell tower, press Space or tap the paw to play **Mína muzikantka**. Echo the lit bells with 1–5 or touch. A wrong note replays the current tune from the beginning and keeps earlier rounds complete. Space repeats the example and Escape returns to the village. Each of five tunes colors part of the badge. Finishing unlocks free play. Named profiles resume at the next tune.
+Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use Space near the cup or milk bowl and C by the bed to rest. Standing still in the bed for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
 
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
 After the last point, Mína can keep exploring. Pause to resume or choose **Začít příběh znovu** to replay the story. Named profiles remember where Mína last stood in free play.
@@ -38,7 +38,7 @@ Press C or tap Mína to sit and watch the camera orbit. Press C again, tap the s
 
 Short camera shots can accompany a catch, a leap over a beam, entering the cottage, batting the wool or landing in leaves or water. Once a shot starts, it plays to the end. You can release a movement key to stop or pause and resume the shot. New directions take effect when the camera returns. Reduced motion disables the automatic orbit and these shots.
 Press E or tap Umýt to watch Mína lick a paw and wash her face. Press Q or tap Mňau to meow. Press P or Escape to pause. On a touchscreen drag to turn, hold ↑ to move
-and tap Skok to jump. There is no timer or failure condition.
+and tap the bottom-right button to jump or interact. There is no timer or failure condition.
 
 ## Rendering
 

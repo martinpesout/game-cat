@@ -17,19 +17,19 @@ export const lines = {
   cottage: 'Myška vběhla do chaloupky. Dveře jsou otevřené, pojď za ní.',
   goodbye: 'Vidíš ta ouška v dírce? Myška už je doma. To byla ale honička!',
   gate: 'Branka je zavřená. Ale vedle ní jsou dvě volné plaňky. Tudy se Mína protáhne.',
-  ladder: 'Kam asi vede ten žebřík? Zkus u něj skočit a Mína vyšplhá nahoru.',
+  ladder: 'Kam asi vede ten žebřík? Přijď až k němu a místo skoku můžeš vyšplhat nahoru.',
   stamp:
     'Do knížky přibyl první odznáček! Schválně se někdy podívej, co se vybarvilo.',
   finished:
     'Všechna dobrodružství jsou za námi. A teď? Celá vesnice je tvoje! Co takhle prozkoumat cestu za potokem?',
   welcome:
     'Vítej na zahradě! Tohle je Mína. Pojď se s ní projít. Na cestě čeká myška a vlevo pod jabloní pípá kuřátko. Začni, kde chceš. V knížce vyber zelenou tlapku pod obrázkem. Zlatá stopa ti pak ukáže cestu.',
-  keys: 'Šipkou nahoru jdeš dopředu. Myší se rozhlížej. Mezerníkem skočíš. Kliknutím hrábneš tlapkou. Písmenem kvé zamňoukáš. Iks zapne plížení. Knížku otevřeš písmenem jé.',
+  keys: 'Šipkou nahoru jdeš dopředu. Myší se rozhlížej. Mezerníkem Mína skočí. U jablíčka ho zmáčkni a Mína do něj šťouchne. Kliknutím hrábneš tlapkou. Písmenem kvé zamňoukáš. Iks zapne plížení. Knížku otevřeš klávesou jot.',
   touch:
-    'Drž šipku a Mína půjde dopředu. Tažením prstu se rozhlédni. Dole najdeš tlačítka pro skok, tlapku a mňoukání.',
+    'Drž šipku a Mína půjde dopředu. Tažením prstu se rozhlédni. Tlačítkem vpravo dole Mína skočí. Když má něco na dosah, objeví se tam tlapka. Zkus na ni ťuknout!',
   mouse: 'Vidíš myšku? Pojď blíž, až na ni Mína dosáhne tlapkou.',
   follow: 'Myška se rozběhla! Sleduj stopu s tlapkou a běž za ní.',
-  leaves: 'Pod listím něco šustí. Skoč do hromádky nebo do ní hrábni tlapkou.',
+  leaves: 'Copak to v listí šustí? Rozběhni se a skoč do hromádky. Nebo se u ní zastav a rozhrábni ji tlapkou.',
   sneak:
     'Teď pěkně potichu. Zkus se k myšce připlížit. Když se lekne, chvilku počkej.',
   mouseHome:
@@ -47,7 +47,7 @@ const recording = (id) =>
   'assets/guide/' +
   id +
   '.mp3?v=JOb88R-v4' +
-  ({ nuts: '-meadow', finished: '-walnut', melody: '-side', badges: '-cs2', box: '-cs2' }[id] || '')
+  ({ keys: '-action', touch: '-action', ladder: '-action', leaves: '-action', nuts: '-meadow', finished: '-walnut', melody: '-side', badges: '-cs2', box: '-cs2' }[id] || '')
 
 export function narrator(status, muted, music) {
   let clip, utterance

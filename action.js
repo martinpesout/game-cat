@@ -1,0 +1,34 @@
+// The keyboard, touch button and prompts all use the same choice.
+const paw = label => ({ label, touch: 'Tlapka', paw: true })
+export const actions = {
+  jump: { label: 'Skok', touch: 'Skok' },
+  up: { label: 'Vylézt na půdu', touch: 'Nahoru' },
+  down: { label: 'Sestoupit', touch: 'Dolů' },
+  tree: { label: 'Vyšplhat na strom', touch: 'Nahoru' },
+  branch: { label: 'Skok na větev', touch: 'Skok' },
+  nut: paw('Pošťouchnout oříšek'),
+  mouse: paw('Chytit myšku'),
+  leaves: paw('Rozhrábnout listí'),
+  leap: { label: 'Skočit do listí', touch: 'Skok' },
+  yarn: paw('Rozkutálet klubíčko'),
+  apple: paw('Pošťouchnout jablko'),
+  milk: paw('Napít se'),
+  bell: paw('Zatáhnout za provaz'),
+  cup: paw('Cinknout do hrnečku'),
+  melody: paw('Zahrát na zvonečky'),
+}
+
+export function groundAction({ ladder, inBox, beam, tree, bells, mouse, item, position, velocity }) {
+  if (inBox || beam) return 'jump'
+  if (ladder) return ladder
+  if (tree) return 'tree'
+  if (bells) return 'melody'
+  if (mouse) return 'mouse'
+  if (!item) return 'jump'
+  if (item.leaves) {
+    const dx = item.p.x - position.x, dz = item.p.z - position.z
+    const toward = dx * velocity.x + dz * velocity.z
+    return toward > 0.6 * Math.hypot(dx, dz) ? 'leap' : 'leaves'
+  }
+  return item.name ?? (item.yarn ? 'yarn' : 'apple')
+}
