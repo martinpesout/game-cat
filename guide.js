@@ -39,13 +39,15 @@ export const lines = {
 
 const recording = (id) => 'assets/guide/' + id + '.mp3?v=JOb88R'
 
-export function narrator(status, muted) {
+export function narrator(status, muted, music) {
   let clip, utterance
   function stop() {
+    if (clip || utterance) music.duck(false)
     clip?.pause()
     clip = null
-    if (utterance) window.speechSynthesis?.cancel()
+    const cancel = !!utterance
     utterance = null
+    if (cancel) window.speechSynthesis?.cancel()
     status.textContent = ''
   }
   function speak(id) {
@@ -55,10 +57,12 @@ export function narrator(status, muted) {
       return
     }
     function fallback() {
+      clip = null
       const synth = window.speechSynthesis
       const voices = synth?.getVoices() ?? []
       const cs = voices.filter((v) => /^cs\b/i.test(v.lang))
       if (!synth || (voices.length && !cs.length)) {
+        music.duck(false)
         status.textContent = 'Český hlas není na tomto zařízení dostupný.'
         return
       }
@@ -68,17 +72,25 @@ export function narrator(status, muted) {
         line.voice =
           cs.find((v) => /Jakub|Pavel|Antonín|\bMale\b/i.test(v.name)) ?? cs[0]
       line.rate = 0.91
-      line.onerror = () => {
-        if (utterance === line)
+      line.onend = line.onerror = (event) => {
+        if (utterance !== line) return
+        utterance = null
+        music.duck(false)
+        if (event.type === 'error')
           status.textContent = 'Hlas se nepodařilo přehrát.'
       }
       synth.speak(line)
     }
     if (!Object.hasOwn(lines, id)) return
     const audio = (clip = new Audio(recording(id)))
-    audio.play().catch(() => {
+    music.duck(true)
+    audio.onended = () => {
+      if (clip === audio) stop()
+    }
+    audio.onerror = () => {
       if (clip === audio) fallback()
-    })
+    }
+    audio.play().catch(audio.onerror)
   }
   return { speak, stop }
 }

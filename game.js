@@ -1,6 +1,6 @@
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
-import { gameGuide } from './guide.js?senses'
-import { album } from './album.js?senses'
+import { gameGuide } from './guide.js?journal-audio'
+import { album } from './album.js?journal-audio'
 import { badges, collect, count, stories } from './memories.js'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
@@ -24,7 +24,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?senses'
+} from './music.js?journal-audio'
 import {
   portrait,
   idleDelay,
@@ -334,7 +334,7 @@ function rememberPose() {
   safePose[3] = yaw
   safePose[4] = pitch
 }
-const journal = album(() => muted)
+const journal = album(() => muted, music)
 let noticeTimer
 function discover(id, location) {
   const player = book.current
@@ -375,17 +375,17 @@ function openAlbum() {
   drag = null
   companion.enable(false)
   effects.enable(false)
-  music.pause()
+  music.journal(true)
   ambience.pause()
   playingWithLock = false
   document.exitPointerLock?.()
   journal.open(book.current, save, (choice) => {
     last = performance.now()
     captureMouse()
+    music.journal(false)
     if (!muted) {
       effects.enable(true)
       companion.enable(true)
-      music.play()
       ambience.play(upstairs ? -19 : position.z, position, yaw)
     }
     if (choice !== undefined) sense(choice)
@@ -1297,6 +1297,7 @@ function spokenHint(nearby, barrier) {
 
 function frame(now) {
   if (!running) return
+  music.update(now)
   if (journal.dialog.open) {
     requestAnimationFrame(frame)
     return

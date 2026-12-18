@@ -4,9 +4,10 @@ export function soundtrack(player, loft) {
   let track = 0,
     active = false
   let mix = 0, level = 1
+  let journalGain = 1, fade = null
   function volume() {
-    player.volume = 0.24 * (1 - mix) * level
-    loft.volume = 0.29 * mix * level
+    player.volume = 0.24 * (1 - mix) * level * journalGain
+    loft.volume = 0.29 * mix * level * journalGain
   }
   volume()
   function start(track) {
@@ -27,6 +28,16 @@ export function soundtrack(player, loft) {
   }
   return {
     play,
+    journal(open, now = performance.now()) {
+      fade = { start: now, from: journalGain, to: open ? 0.75 : 1 }
+    },
+    update(now) {
+      if (!fade) return
+      const t = Math.max(0, Math.min(1, (now - fade.start) / 450))
+      journalGain = fade.from + (fade.to - fade.from) * t * t * (3 - 2 * t)
+      if (t === 1) fade = null
+      volume()
+    },
     duck(speaking) {
       level = speaking ? 0.28 : 1
       volume()

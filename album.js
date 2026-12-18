@@ -1,10 +1,10 @@
 import { badges, stories, count } from './memories.js'
-import { narrator, lines } from './guide.js'
+import { narrator, lines } from './guide.js?journal-audio'
 
-export function album(muted) {
+export function album(muted, music) {
   const dialog = document.querySelector('#album')
   const $ = (s) => dialog.querySelector(s)
-  const guide = narrator($('#voiceStatus'), muted)
+  const guide = narrator($('#voiceStatus'), muted, music)
   let player
   function read(button, id) {
     button.onclick = () => guide.speak(id)

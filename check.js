@@ -1133,7 +1133,44 @@ import { puddleIndex } from './play.js'
   )
 }
 
-import { gameGuide } from './guide.js'
+import { gameGuide, narrator } from './guide.js'
+{
+  const originalAudio = globalThis.Audio
+  let voice
+  globalThis.Audio = class {
+    constructor() { voice = this }
+    async play() {}
+    pause() {}
+  }
+  const reader = narrator({}, () => false, songs)
+  songs.play()
+  for (const mix of [0, 1]) {
+    songs.blend(mix)
+    const track = mix ? loftPlayer : player
+    const full = track.volume
+    songs.journal(true, 0)
+    songs.update(225)
+    assert.ok(track.volume < full && track.volume > full * 0.75)
+    songs.update(450)
+    assert.equal(track.volume, full * 0.75)
+    reader.speak('welcome')
+    assert.ok(track.volume < full * 0.25)
+    voice.onended()
+    assert.equal(track.volume, full * 0.75)
+    reader.speak('welcome')
+    reader.stop()
+    songs.journal(false, 500)
+    songs.update(950)
+    assert.equal(track.volume, full)
+    assert.equal(track.paused, false)
+  }
+  songs.blend(0)
+  songs.pause()
+  if (originalAudio) globalThis.Audio = originalAudio
+  else delete globalThis.Audio
+  console.log('Journal music fades and narration in garden and loft passed')
+}
+
 {
   const clips = []
   const guide = gameGuide(songs, (src) => {
