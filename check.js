@@ -1398,8 +1398,9 @@ import { lesson, tunes, byBells, rack } from './bells.js'
   for (let i = 0; i < 80; i++) advance(path, { x: 1.5, z: 0 }, 0, 1 / 60)
   assert.ok(path.x < rack.x - 0.16 && byBells(path))
   assert.ok(!byBells(new T.Vector3(26, 0.55, -6)))
-  const heard = [], won = []
-  const game = lesson(0, n => heard.push(n), i => won.push(i))
+  const heard = [], won = [], rewards = []
+  const visit = start => lesson(start, n => heard.push(n), i => won.push(i), final => rewards.push(final))
+  let game = visit(0)
   function listen() {
     heard.length = 0
     for (let i = 0; i < 100 && game.phase !== 'play'; i++) game.update(0.1)
@@ -1429,16 +1430,60 @@ import { lesson, tunes, byBells, rack } from './bells.js'
     assert.equal(game.step, 0)
     for (const n of melody) game.hit(n)
   }
-  assert.equal(game.phase, 'free')
+  assert.equal(game.phase, 'complete')
+  assert.deepEqual(rewards, [false, false, false, false, true])
+  game.replay()
+  assert.equal(game.phase, 'complete')
+  assert.equal(lesson(3).round, 3)
+  function expectFreePlay() {
+    heard.length = 0
+    for (let i = 0; i < 120; i++) game.update(0.1)
+    assert.equal(game.phase, 'free')
+    assert.deepEqual(heard, [])
+  }
+  expectFreePlay()
+  game.replay()
+  expectFreePlay()
+  game = visit(5)
+  function listenBonus() {
+    heard.length = 0
+    for (let i = 0; i < 100 && game.phase !== 'play'; i++) game.update(0.1)
+    assert.equal(game.phase, 'play')
+    assert.ok(game.bonus)
+    assert.equal(heard.length, 5)
+    assert.ok(heard.every(n => Number.isInteger(n) && n >= 1 && n <= 5))
+    assert.ok(new Set(heard).size >= 3)
+    return heard.slice()
+  }
+  let notes = listenBonus()
+  for (let i = 0; i < 50; i++) {
+    game.hit(notes[0] % 5 + 1)
+    assert.equal(game.phase, 'retry')
+    assert.deepEqual(listenBonus(), notes)
+    game.replay()
+    assert.deepEqual(listenBonus(), notes)
+    notes.forEach(n => game.hit(n))
+    assert.equal(game.phase, 'won')
+    assert.equal(rewards.at(-1), false)
+    expectFreePlay()
+    if (i % 2) game = visit(5)
+    else game.replay()
+    const next = listenBonus()
+    assert.notDeepEqual(next, notes)
+    notes = next
+  }
+  assert.equal(rewards.length, 55)
+  game.free()
   game.hit(2)
   assert.equal(heard.at(-1), 2)
   assert.deepEqual(won, [0, 1, 2, 3, 4])
-  assert.equal(lesson(3).round, 3)
-  const complete = lesson(5)
-  assert.equal(complete.phase, 'free')
-  complete.replay()
-  assert.equal(complete.round, 0)
-  console.log('Bell tower approach, repeat, full retries, five tunes and free play passed')
+  game.replay()
+  listenBonus()
+  game.free()
+  game.restart()
+  assert.equal(game.round, 0)
+  listen()
+  console.log('Bell tower, rewards, fifty bonus rounds, retries and free play passed')
 }
 
 import { actions, groundAction } from './action.js'

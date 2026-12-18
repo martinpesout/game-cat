@@ -1,5 +1,5 @@
 import { actions, groundAction } from './action.js'
-import { byBells, playBells } from './bells.js?cs4'
+import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
   tree,

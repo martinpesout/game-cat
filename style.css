@@ -651,3 +651,28 @@ footer svg {
 #jump.pawAction {background:#ffe0a2;color:#482908;border-color:#fff1cf}
 #jump.pawAction svg {display:block}
 #jump.pawAction span {font-size:.84em}
+#melody .phrase.success {
+  background:linear-gradient(140deg,#385332,#163731);
+  box-shadow:0 0 0 2px #ffe0a2,0 0 34px #ffbd5099;
+}
+#melody .success .notes {color:#ffdc81;text-shadow:0 0 10px #ffb930}
+#melody .complete {padding-left:clamp(72px,13vh,126px)}
+#melody .complete::before {
+  content:"";position:absolute;left:8px;top:50%;transform:translateY(-50%);
+  width:clamp(56px,11vh,106px);aspect-ratio:1;
+  background:url(assets/melody.svg) center/contain no-repeat;
+}
+#melody .musicActions button:disabled {cursor:default;transform:none}
+@media (prefers-reduced-motion:no-preference) {
+  #melody .success .notes {animation:bellStars .65s ease-out}
+  @keyframes bellStars {
+    from {opacity:0;transform:scale(.6)}
+    52% {transform:scale(1.35)}
+    to {opacity:1;transform:scale(1)}
+  }
+}
+@media (max-width:560px) {
+  #melody .musicActions {gap:6px;flex-wrap:wrap}
+  #melody .musicActions button {padding:0 10px;font-size:13px}
+  #melody .complete strong {font-size:clamp(16px,5.2vw,24px)}
+}

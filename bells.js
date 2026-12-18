@@ -10,36 +10,73 @@ export function byBells(p) {
     p.distanceTo(rack) < 1.4
 }
 
-export function lesson(start, ring, earned) {
-  let round = Math.min(start, tunes.length - 1)
+// Allow repeated notes, but keep at least three distinct pitches and avoid
+// giving the same challenge twice in a row, even across visits.
+let previous = ''
+function challenge() {
+  const notes = []
+  for (let i = 0; i < 5; i++) {
+    const choices = [1, 2, 3, 4, 5].filter(n => {
+      if (n === notes[i - 1] && n === notes[i - 2]) return false
+      if (new Set([...notes, n]).size + 4 - i < 3) return false
+      return i < 4 || notes.join('') + n !== previous
+    })
+    notes.push(choices[Math.floor(Math.random() * choices.length)])
+  }
+  previous = notes.join('')
+  return notes
+}
+
+export function lesson(start, ring, earned, reward = () => {}) {
+  const returning = start >= tunes.length
+  let round = Math.min(start, tunes.length)
+  let melody = tunes[round] ?? challenge()
   let phase, step, wait
-  function replay() {
-    if (phase === 'free') round = 0
+  function listen() {
     phase = 'listen'
     step = 0
     wait = 0.52
   }
-  replay()
-  if (start >= tunes.length) {
-    phase = 'free'
-    step = tunes[round].length
-  }
+  listen()
   return {
     get round() { return round },
     get phase() { return phase },
     get step() { return step },
-    replay,
+    get length() { return melody.length },
+    get returning() { return returning },
+    get bonus() { return round === tunes.length },
+    replay() {
+      if (phase === 'won' || phase === 'complete') return
+      if (phase === 'free') {
+        if (!returning) return
+        melody = challenge()
+      }
+      listen()
+    },
+    free() {
+      if (round !== tunes.length) return
+      phase = 'free'
+      step = 0
+    },
+    restart() {
+      if (phase !== 'free') return
+      round = 0
+      melody = tunes[0]
+      listen()
+    },
     update(dt) {
       if (phase === 'play' || phase === 'free') return
       wait -= dt
       if (wait > 0) return
       if (phase === 'retry') {
-        replay()
-      } else if (phase === 'won') {
-        round++
-        replay()
-      } else if (step < tunes[round].length) {
-        ring(tunes[round][step++])
+        listen()
+      } else if (phase === 'won' || phase === 'complete') {
+        if (round < tunes.length) round++
+        if (round === tunes.length) return this.free()
+        melody = tunes[round]
+        listen()
+      } else if (step < melody.length) {
+        ring(melody[step++])
         wait = 0.73
       } else {
         phase = 'play'
@@ -50,17 +87,18 @@ export function lesson(start, ring, earned) {
       if (phase !== 'play' && phase !== 'free') return
       ring(n)
       if (phase === 'free') return
-      const next = tunes[round][step]
-      if (n !== next) {
+      if (n !== melody[step]) {
         phase = 'retry'
         step = 0
         wait = 1.1
         return
       }
-      if (++step < tunes[round].length) return
-      phase = round === tunes.length - 1 ? 'free' : 'won'
-      wait = 1.36
-      earned(round)
+      if (++step < melody.length) return
+      const complete = round === tunes.length - 1
+      phase = complete ? 'complete' : 'won'
+      wait = complete ? 3.2 : 1.65
+      if (round < tunes.length) earned(round)
+      reward(complete)
     },
   }
 }
@@ -194,11 +232,31 @@ function sound(ctx, n, bus) {
   }
 }
 
+// A soft rising chord, distinct from the five metallic notes to copy.
+function celebrate(ctx, bus, complete) {
+  const tones = complete ? [523.25, 659.26, 783.99, 1046.5, 1318.51, 1567.98] :
+    [783.99, 1046.5, 1318.51]
+  tones.forEach((frequency, i) => {
+    const t = ctx.currentTime + 0.24 + i * (complete ? 0.14 : 0.085)
+    const end = t + (complete ? 1.35 : 0.78)
+    const o = ctx.createOscillator(), gain = ctx.createGain()
+    o.frequency.value = frequency
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.linearRampToValueAtTime(0.055, t + 0.024)
+    gain.gain.exponentialRampToValueAtTime(0.0001, end)
+    o.connect(gain).connect(bus)
+    o.start(t)
+    o.stop(end)
+  })
+}
+
 export function playBells(ctx, bells, start, muted, earned, leave) {
   const dialog = document.querySelector('#melody')
   const buttons = [...dialog.querySelectorAll('.keys button')]
   const text = dialog.querySelector('strong')
   const repeat = dialog.querySelector('.repeat')
+  const mode = dialog.querySelector('.mode')
+  const phrase = dialog.querySelector('.phrase')
   const bus = ctx.createGain()
   bus.connect(ctx.destination)
   let flash = 0, glow = 0, last = ''
@@ -207,7 +265,9 @@ export function playBells(ctx, bells, start, muted, earned, leave) {
     glow = 0.41
     bells.ring(n)
     if (!muted) sound(ctx, n, bus)
-  }, earned)
+  }, earned, complete => {
+    if (!muted) celebrate(ctx, bus, complete)
+  })
   const intro = !start && !muted ? new Audio('assets/guide/melody.mp3?v=JOb88R-v4-cs4') : null
   let speaking = !!intro, speechTime = 0
   function skip() {
@@ -231,6 +291,11 @@ export function playBells(ctx, bells, start, muted, earned, leave) {
   }
   buttons.forEach((b, i) => { b.onclick = () => game.hit(i + 1) })
   repeat.onclick = replay
+  mode.onclick = () => {
+    if (game.phase === 'free') game.restart()
+    else game.free()
+    flash = 0
+  }
   dialog.querySelector('.back').onclick = close
   dialog.oncancel = e => { e.preventDefault(); close() }
   function keydown(e) {
@@ -264,17 +329,31 @@ export function playBells(ctx, bells, start, muted, earned, leave) {
       const key = [speaking, phase, round, step, lit].join()
       if (key === last) return
       last = key
-      const done = phase === 'free'
-      const listening = phase === 'listen'
-      text.textContent = speaking ? 'Mína muzikantka' : done ? 'Bravo! Teď hraj podle sebe.' :
-        listening ? 'Poslouchej a dívej se…' : phase === 'won' ? 'Krásně! ✓' :
+      const free = phase === 'free'
+      const complete = phase === 'complete'
+      const won = phase === 'won' || complete
+      phrase.classList.toggle('success', won)
+      phrase.classList.toggle('complete', complete)
+      text.textContent = speaking ? 'Mína muzikantka' :
+        complete ? 'Zvládla jsi všech pět melodií!' :
+        won ? 'Správně! ✓' :
+        free ? 'Hraj podle sebe' :
+        phase === 'listen' ? 'Poslouchej a dívej se…' :
         phase === 'retry' ? 'Zkusíme to od začátku!' : 'Teď ty!'
-      dialog.querySelector('small').textContent = 'Melodie ' + (round + 1) + ' / ' + tunes.length
-      dialog.querySelector('.notes').textContent = '● '.repeat(step) + '○ '.repeat(tunes[round].length - step)
-      repeat.textContent = speaking ? 'Začít' : done ? 'Zahrát znovu' : '↻ Poslechnout znovu'
+      dialog.querySelector('small').textContent = complete ? 'Mína muzikantka' :
+        free ? 'Volné hraní' : game.bonus ? 'Výzva · 5 tónů' :
+        'Melodie ' + (round + 1) + ' / ' + tunes.length
+      dialog.querySelector('.notes').textContent = free ? '' : won ? '✦ ★ ✦' :
+        '● '.repeat(step) + '○ '.repeat(game.length - step)
+      repeat.hidden = (free && !game.returning) || complete || (won && game.bonus)
+      repeat.disabled = won
+      repeat.textContent = speaking ? 'Začít' : free ? 'Nová výzva' :
+        won ? 'Další melodie…' : '↻ Poslechnout znovu'
+      mode.hidden = !game.bonus || won
+      mode.textContent = free ? 'Od začátku' : 'Hrát volně'
       buttons.forEach((b, i) => {
         b.classList.toggle('lit', lit === i + 1)
-        b.disabled = phase !== 'play' && !done
+        b.disabled = phase !== 'play' && !free
       })
     },
   }
