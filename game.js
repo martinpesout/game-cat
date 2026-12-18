@@ -1,3 +1,4 @@
+import { byBells, playBells } from './bells.js'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
   tree,
@@ -10,10 +11,10 @@ import {
   angle,
   wrap,
 } from './walnut.js'
-import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
-import { gameGuide } from './guide.js?cs2'
-import { album } from './album.js?cs2'
-import { badges, collect, count, stories } from './memories.js?cs2'
+import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
+import { gameGuide } from './guide.js?bells'
+import { album } from './album.js?bells'
+import { badges, collect, count, stories } from './memories.js?bells'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
@@ -48,7 +49,7 @@ import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?history'
-import { garden } from './garden.js?forks'
+import { garden } from './garden.js?west'
 import { advance } from './physics.js?walnut'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
@@ -413,6 +414,43 @@ function captureMouse() {
     document.body.requestPointerLock?.()?.catch(() => {})
 }
 
+let bellGame = null
+function startBells() {
+  leavePortrait()
+  endSenses()
+  velocity.setScalar(0)
+  keys.clear()
+  drag = null
+  playingWithLock = false
+  document.exitPointerLock?.()
+  companion.enable(false)
+  effects.enable(false)
+  music.pause()
+  ambience.pause()
+  controls.hidden = hud.hidden = pause.hidden = true
+  paws.rig.visible = mina.root.visible = false
+  engine.invalidateHistory()
+  transition()
+  const progress = count(book.current, badges.find(b => b[0] === 'melody'))
+  bellGame = playBells(audio, world.bells, progress, muted,
+    round => discover('melody', round),
+    () => {
+      bellGame = null
+      world.bells.update(2, true)
+      engine.invalidateHistory()
+      controls.hidden = hud.hidden = pause.hidden = false
+      last = performance.now()
+      if (!muted) {
+        effects.enable(true)
+        companion.enable(true)
+        music.play()
+        ambience.play(position.z, position, yaw)
+      }
+      if (document.hasFocus()) captureMouse()
+      transition()
+    })
+}
+
 function openAlbum() {
   if (!running || journal.dialog.open || cinema.active || climb) return
   const save = { index, rescued: !world.rescue.active, chick: world.rescue }
@@ -516,6 +554,7 @@ function reset(saved) {
   celebrationUntil = 0
 }
 function stop() {
+  bellGame?.close()
   companion.enable(false)
   effects?.enable(false)
   if (!running) return
@@ -628,7 +667,7 @@ $('#full').onclick = () =>
     : document.documentElement.requestFullscreen?.()
 pause.onclick = () => stop()
 document.onpointerlockchange = () => {
-  if (journal.dialog.open) {
+  if (bellGame || journal.dialog.open) {
     if (document.pointerLockElement) document.exitPointerLock?.()
     return
   }
@@ -968,7 +1007,7 @@ function treeFrame(dt) {
 }
 
 function jump() {
-  if (cinema.active) return
+  if (cinema.active || bellGame) return
   leavePortrait()
   setSneak(false)
   if (climbTree.active) {
@@ -1020,6 +1059,7 @@ const movementKeys = new Set([
   'ShiftRight',
 ])
 onkeydown = (e) => {
+  if (bellGame) return bellGame.keydown(e)
   if ($('#profiles').open || journal.dialog.open) return
   if (e.code === 'Escape' && e.repeat) return
   if (running && (e.code === 'KeyJ' || e.code === 'Tab')) {
@@ -1095,6 +1135,7 @@ function look(x, y) {
 }
 onpointerdown = (e) => {
   if (
+    bellGame ||
     !running ||
     journal.dialog.open ||
     cinema.active ||
@@ -1119,7 +1160,7 @@ onpointerdown = (e) => {
   }
 }
 onpointermove = (e) => {
-  if (!running || journal.dialog.open) return
+  if (!running || bellGame || journal.dialog.open) return
   if (intro > 0 || climb || cinema.active) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
@@ -1178,6 +1219,7 @@ function swat() {
   leavePortrait()
   idle = 0
   if (climbTree.active) return strikeNut()
+  if (floor && !swipe && byBells(position)) return startBells()
   if (
     index < route.length &&
     !via &&
@@ -1587,6 +1629,15 @@ function spokenHint(nearby, barrier) {
 function frame(now) {
   if (!running) return
   music.update(now)
+  if (bellGame) {
+    const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
+    last = now
+    bellGame.frame(engine.camera, dt, reducedMotion.matches)
+    world.update(time, 0, 0, 0, position, 0)
+    engine.render(true, time)
+    requestAnimationFrame(frame)
+    return
+  }
   if (journal.dialog.open) {
     requestAnimationFrame(frame)
     return
@@ -1884,6 +1935,11 @@ function frame(now) {
   ) {
     hint.hidden = false
     hint.textContent = 'Nakoukni za kuřátkem do kurníku.'
+  }
+  if (floor && byBells(position)) {
+    hint.hidden = false
+    hint.textContent = "Zahraj si na zvonečky · " +
+      (matchMedia('(pointer:coarse)').matches ? 'Tlapka' : 'F')
   }
   if (inCoop(position)) hint.hidden = true
   if (floor && nearTree(position)) {

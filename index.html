@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?walnut-icon" />
+  <link rel="stylesheet" href="style.css?bells" />
   <script type="importmap">
     {
       "imports": {
@@ -148,6 +148,20 @@
       <button id="rename">Přejmenovat můj profil</button>
       <small>Host hraje bez ukládání. U profilů se postup ukládá jen v tomto prohlížeči. Po smazání dat webu se profily ztratí.</small>
     </dialog>
+    <dialog id="melody" aria-label="Mína muzikantka">
+      <div class="phrase" aria-live="polite">
+        <small></small><strong></strong><div class="notes"></div>
+      </div>
+      <div class="keys">
+        <button><span>1</span></button><button><span>2</span></button>
+        <button><span>3</span></button><button><span>4</span></button>
+        <button><span>5</span></button>
+      </div>
+      <div class="musicActions">
+        <button class="repeat" autofocus>Začít</button>
+        <button class="back">Zpět do hry</button>
+      </div>
+    </dialog>
     <dialog id="album" aria-labelledby="bookTitle">
       <div class="binding">
         <header><h2 id="bookTitle">Míniny vzpomínky</h2><span id="owner"></span>
@@ -203,6 +217,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?forks-cs2"></script>
+    <script type="module" src="game.js?west"></script>
   </body>
 </html>

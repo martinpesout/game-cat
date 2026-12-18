@@ -276,6 +276,21 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
     add('iron', 26 + s * 1.31, 2.14, -6, 0.022, 0.78, 0.316)
     add('lime', 26 + s * 1.35, 1.65, -6, 0.28, 0.095, 0.66)
   }
+  // Devotional print on the rear wall, with a recessed oak frame and gilt slip.
+  const print = new T.MeshStandardMaterial({
+    map: textures[17], roughness: 0.76, emissiveMap: textures[17],
+    emissive: 0x362919,
+  })
+  mesh(scene, new T.PlaneGeometry(0.52, 0.78), print, 26, 1.78, -6.984)
+  add('timber', 26, 1.78, -7.002, 0.604, 0.864, 0.032)
+  for (const s of [-1, 1]) {
+    add('timber', 26 + s * 0.281, 1.78, -6.977, 0.046, 0.864, 0.052)
+    add('timber', 26, 1.78 + s * 0.411, -6.977, 0.516, 0.046, 0.052)
+    add('ochre', 26 + s * 0.259, 1.78, -6.967, 0.013, 0.787, 0.016)
+    add('ochre', 26, 1.78 + s * 0.389, -6.967, 0.505, 0.013, 0.016)
+    add('plank', 26 + s * 0.294, 1.78, -6.95, 0.01, 0.858, 0.009, 0, 0, 0, 0.56)
+    add('plank', 26, 1.78 + s * 0.424, -6.95, 0.578, 0.01, 0.009, 0, 0, 0, 0.56)
+  }
   // Timber soffit, fascia and drip edge around an open central well.
   for (const s of [-1, 1]) {
     for (const [y, d, w, h, mat] of [

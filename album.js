@@ -1,5 +1,5 @@
-import { badges, stories, count } from './memories.js?cs2'
-import { narrator, lines } from './guide.js?cs2'
+import { badges, stories, count } from './memories.js?bells'
+import { narrator, lines } from './guide.js?bells'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -16,6 +16,7 @@ export function album(muted, music) {
   }
   function icon(element, i) {
     element.classList.toggle('walnutArt', badges[i][0] === 'nuts')
+    element.classList.toggle('melodyArt', badges[i][0] === 'melody')
     element.classList.toggle('summitArt', badges[i][0] === 'summit')
     element.style.backgroundPosition =
       (i % 3) * 50 + '% ' + Math.floor(i / 3) * 50 + '%'

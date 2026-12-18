@@ -1389,3 +1389,54 @@ import { squirrel } from './squirrel.js'
   assert.ok(kitten.z < coop.z - 0.45)
   console.log('Coop ramp, roof, wall, and return passed')
 }
+
+import { lesson, tunes, byBells, rack } from './bells.js'
+{
+  const path = new T.Vector3(rack.x - 0.8, 0.55, rack.z)
+  assert.ok(byBells(path))
+  assert.ok(!byBells(new T.Vector3(25.12, 0.55, -3.8)))
+  for (let i = 0; i < 80; i++) advance(path, { x: 1.5, z: 0 }, 0, 1 / 60)
+  assert.ok(path.x < rack.x - 0.16 && byBells(path))
+  assert.ok(!byBells(new T.Vector3(26, 0.55, -6)))
+  const heard = [], won = []
+  const game = lesson(0, n => heard.push(n), i => won.push(i))
+  function listen() {
+    heard.length = 0
+    for (let i = 0; i < 100 && game.phase !== 'play'; i++) game.update(0.1)
+    assert.equal(game.phase, 'play')
+    assert.deepEqual(heard, tunes[game.round])
+  }
+  game.hit(3)
+  assert.equal(heard.length, 0)
+  listen()
+  game.hit(1)
+  game.hit(5)
+  assert.equal(game.step, 0)
+  assert.equal(game.phase, 'retry')
+  game.hit(3)
+  assert.deepEqual(won, [])
+  listen()
+  game.replay()
+  for (const [round, melody] of tunes.entries()) {
+    listen()
+    for (const n of melody.slice(0, -1)) game.hit(n)
+    game.hit(melody.at(-1) % 5 + 1)
+    assert.equal(game.step, 0)
+    assert.equal(game.phase, 'retry')
+    assert.equal(won.length, round)
+    listen()
+    assert.equal(game.round, round)
+    assert.equal(game.step, 0)
+    for (const n of melody) game.hit(n)
+  }
+  assert.equal(game.phase, 'free')
+  game.hit(2)
+  assert.equal(heard.at(-1), 2)
+  assert.deepEqual(won, [0, 1, 2, 3, 4])
+  assert.equal(lesson(3).round, 3)
+  const complete = lesson(5)
+  assert.equal(complete.phase, 'free')
+  complete.replay()
+  assert.equal(complete.round, 0)
+  console.log('Bell tower approach, repeat, full retries, five tunes and free play passed')
+}

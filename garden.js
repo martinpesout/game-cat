@@ -1,7 +1,8 @@
+import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
-import { countryside } from './mill.js'
+import { countryside } from './mill.js?madonna'
 import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
 import { furnishings } from './play.js'
 import { horse, hen } from './farm.js'
@@ -51,6 +52,7 @@ export async function garden(scene, voices = {}) {
         'house2.jpg',
         'house3.jpg',
         'oak.jpg',
+        'madonna.webp',
       ].map((file) => file && loadTexture(file))
     ),
     fetch('assets/gi.bin').then((res) => res.arrayBuffer()),
@@ -224,6 +226,7 @@ export async function garden(scene, voices = {}) {
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
+  const bells = instrument(scene, add, textures[16])
   const props = furnishings(scene, add, mats, mill)
   const mare = horse(scene),
     chicken = hen(scene, voices.hen)
@@ -436,6 +439,7 @@ export async function garden(scene, voices = {}) {
     const { t, dt, distance, jump, player, speed } = frame
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
+    view.show(bells.root, 0.75)
     friend.update(t,dt,player,view.show)
     mare(t, player, view.show)
     chicken(t, dt, player, view.show)
@@ -449,6 +453,7 @@ export async function garden(scene, voices = {}) {
   }
   return {
     friend,
+    bells,
     mouse,
     toys,
     props,

@@ -1,3 +1,4 @@
+import { tunes } from './bells.js'
 import { route } from './world.js?story'
 import { rescued, total } from './profiles.js?meadow'
 import { cartons, puddles, leafSites } from './country.js'
@@ -49,6 +50,12 @@ export const badges = [
     'Kamarádka veverek',
     'Najdi tři oříšky na ořešáku za lávkou, naproti zvoničce. U každého hrábni tlapkou.',
     3,
+  ],
+  [
+    'melody',
+    'Mína muzikantka',
+    'Na boku zvoničky pod malou stříškou visí pět zvonečků. Poslechni si melodii a zahraj ji stejně. Zmáčkni čísla nebo ťukni na zvonečky.',
+    tunes.length,
   ],
   ['summit', 'Mistryně šplhání', 'Vyšplhej po kmeni ořešáku až do koruny.'],
 ]

@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 40 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 41 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -97,6 +97,10 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 ## chickHome.mp3
 
 [delighted] Kuřátko je doma! [amused] Celou cestu mi pípalo do ouška.
+
+## melody.mp3
+
+[warmly] Na boku zvoničky pod malou stříškou visí pět zvonečků. [encouragingly] Poslechni si melodii a zahraj ji stejně. Zmáčkni čísla nebo ťukni na zvonečky.
 
 ## badges.mp3
 

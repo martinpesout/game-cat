@@ -20,6 +20,7 @@ Named profiles keep collected nuts and the summit badge, and resume at the last 
 ## Around the village
 
 Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press F to ring the bell.
+Under the shingled canopy on the bridge side of the bell tower, press F or tap the paw to play **Mína muzikantka**. Echo the lit bells with 1–5 or touch. A wrong note replays the current tune from the beginning and keeps earlier rounds complete. Space repeats the example and Escape returns to the village. Each of five tunes colors part of the badge. Finishing unlocks free play. Named profiles resume at the next tune.
 Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use F near the cup or curtains and C by the stove to rest. Standing still by the stove for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
 
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.

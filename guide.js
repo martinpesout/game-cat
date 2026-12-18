@@ -1,4 +1,4 @@
-import { badges } from './memories.js?cs2'
+import { badges } from './memories.js?bells'
 
 export const lines = {
   treeStart: 'Slyšíš to šustění? Vyskoč na kmen a podívej se, kdo tam bydlí!',
@@ -47,7 +47,7 @@ const recording = (id) =>
   'assets/guide/' +
   id +
   '.mp3?v=JOb88R-v4' +
-  ({ nuts: '-meadow', finished: '-walnut', badges: '-cs2', box: '-cs2' }[id] || '')
+  ({ nuts: '-meadow', finished: '-walnut', melody: '-side', badges: '-cs2', box: '-cs2' }[id] || '')
 
 export function narrator(status, muted, music) {
   let clip, utterance

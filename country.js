@@ -127,7 +127,7 @@ export function terrain(x, z) {
   }
   return y
 }
-export const rope = { x: 26, y: 0.98, z: -6 }
+export const rope = { x: 26.24, y: 0.98, z: -6 }
 export const bed = { x: -2.96, z: -17.04, height: 0.085 }
 export const bowl = { x: bed.x - 0.79, z: bed.z - 0.16 }
 export const resting = (p) =>
@@ -157,4 +157,7 @@ for (const s of [-1, 1]) {
   block(26 + s * 0.86, 0.55, -4.86, 0.8, 3, 0.24)
   block(19.75, 0, -2 + s * 1.02, 4.14, 1.04, 0.1)
 }
+// The hanging bells project from the west wall, towards the footbridge.
+export const chimes = { x: 24.54, y: 0.96, z: -6 }
+block(chimes.x + 0.045, 0.55, chimes.z, 0.29, 0.94, 1.04)
 block(26, 0.55, -7.14, 2.5, 3, 0.24)

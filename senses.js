@@ -1,3 +1,4 @@
+import { rack, tunes } from './bells.js'
 import { Vector3 } from 'three'
 import { bed, bowl, cartons, puddles, rope, gateZ, bridgeZ } from './country.js'
 import { lofts } from './loft.js?hay'
@@ -31,6 +32,12 @@ export function discoveries(player, toys, origin) {
     add('box', loft ? loft.foot : new Vector3(x, y, z), i)
   })
   lofts.forEach((room, i) => add('loft', room.foot, i))
+  for (let i = 0; i < tunes.length; i++) {
+    if (!(player.album?.melody & (1 << i))) {
+      add('melody', rack, i)
+      break
+    }
+  }
   add('bell', new Vector3(rope.x, rope.y, rope.z))
   add('milk', new Vector3(bowl.x, 0.1, bowl.z))
   add('bed', new Vector3(bed.x, bed.height, bed.z))

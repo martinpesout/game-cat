@@ -595,3 +595,54 @@ footer svg {
 }
 @media(max-width:480px){.tallies{gap:4px}.tallies span::before{width:18px}}
 #controls.climbing div:nth-child(3),#controls.climbing div:nth-child(6),#controls.climbing div:nth-child(9){display:none}
+
+#stamps .melodyArt,#badgeArt.melodyArt {background:url(assets/melody.svg) center/contain no-repeat!important}
+#melody {
+  margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;background:transparent;color:#fff4d8;text-align:center;
+  --span:min(88vw,127vh);
+}
+#melody::backdrop {
+  background:linear-gradient(#1b1009b8,transparent 34%,transparent 61%,#1b100994);
+}
+#melody .phrase {
+  position:absolute;top:3%;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:95vw;line-height:1.15;text-shadow:0 2px 6px #241308;
+  padding:1.3vh 4vw;border-radius:22px;background:#28180ee6;
+}
+#melody small {font:bold clamp(12px,2vh,17px) Arial;color:#ffdc91;letter-spacing:.07em}
+#melody strong {display:block;font:bold clamp(19px,4vh,36px) Georgia,serif;margin:.5vh 0}
+#melody .notes {color:#ffd47d;font-size:clamp(16px,3.3vh,28px)}
+#melody .keys {
+  display:flex;position:absolute;left:50%;top:50%;
+  transform:translate(-50%,calc(var(--span) * -.114));width:var(--span)
+}
+#melody .keys button {
+  width:20%;height:calc(var(--span) * .22 + 40px);padding:0;
+  align-items:flex-end;background:transparent;border:0;backdrop-filter:none;
+  border-radius:12px;transition:none;transform:none;
+}
+#melody .keys span {
+  display:grid;place-items:center;width:clamp(36px,7vh,60px);aspect-ratio:1;
+  background:#44281d;border:2px solid #e8bb76;color:#ffe8b9;
+  box-shadow:0 3px 7px #26120075;border-radius:50%;
+  font:bold clamp(21px,4vh,32px) Georgia,serif;
+}
+#melody .keys button:disabled {cursor:default;opacity:1}
+#melody .keys .lit span {
+  background:#ffe298;color:#41220a;box-shadow:0 0 25px 6px #ffc44d;border-color:white;
+}
+#melody .musicActions {
+  position:absolute;bottom:4%;display:flex;justify-content:center;gap:12px;width:100%;
+}
+#melody .musicActions button {
+  width:auto;height:clamp(38px,7vh,52px);font:bold clamp(14px,2.4vh,19px) Georgia,serif;
+  padding:0 1em;background:#361f16e8;
+}
+#melody .musicActions .repeat {background:#ffdf9a;color:#402315}
+@media (max-height:430px) {
+  #melody .phrase {top:1%;padding:4px 14px}
+  #melody .notes {display:inline;margin-left:10px}
+  #melody strong {display:inline;margin-left:10px}
+  #melody .musicActions {bottom:1%}
+}
