@@ -1,3 +1,5 @@
+import { coop } from './coop.js'
+import { tree, limbs, radial, radius } from './walnut.js'
 import { cartonClearance } from './country.js?cartons'
 import { villageGrove } from './grove.js?lane'
 import * as T from 'three'
@@ -98,8 +100,9 @@ function grassGeometry(count) {
 }
 
 export function plantGarden(scene, surface, view) {
-  const r = random(874),
-    wind = { value: 0 }
+  const orchardRandom = random(874)
+  let r = orchardRandom
+  const wind = { value: 0 }
   const bark = surface(0xb49978, 6)
   bark.bumpMap = bark.map
   bark.bumpScale = 0.057
@@ -163,8 +166,14 @@ export function plantGarden(scene, surface, view) {
   const groups = new Map(),
     obj = new T.Object3D()
   const outer = new Set(['bough', 'ochre', 'russet'])
+  let walnutCrown = false
   function put(key, p, w, h, d, yaw, pitch, roll, tint = 1) {
     obj.position.copy(p)
+    // Keep the original seeded crown and RNG sequence above the climbable forks.
+    if (walnutCrown) {
+      if (p.y < 1.6) return
+      obj.position.y += tree.y + 3.18
+    }
     obj.rotation.set(pitch, yaw, roll, 'YXZ')
     obj.scale.set(w, h, d)
     obj.updateMatrix()
@@ -233,11 +242,40 @@ export function plantGarden(scene, surface, view) {
       end.x = -8.7 + 0.15 * (end.x + 8.7)
     return end
   }
-  for (const [x, z, h] of trees) {
+  // Keep the trunk and scaffold limbs in one continuous sweep per axis.
+  // Batch by tree so an unseen crown can be culled with its trunk.
+  const vertices = [], uv = [], indices = [], shades = []
+  const woodBark = surface(0xb49978, 6)
+  woodBark.bumpMap = woodBark.map
+  woodBark.bumpScale = 0.057
+  woodBark.vertexColors = true
+  function flushWood() {
+    const shell = new T.BufferGeometry()
+    shell.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+    shell.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    shell.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+    shell.setIndex(indices)
+    shell.computeVertexNormals()
+    const mesh = new T.Mesh(shell, woodBark)
+    mesh.castShadow = mesh.receiveShadow = true
+    view?.track(mesh, shell)
+    scene.add(mesh)
+    vertices.length = uv.length = indices.length = shades.length = 0
+  }
+  function sweep(points, width, steps, rings) {
+    if (walnutCrown) {
+      for (const p of points) p.y += tree.y + 3.18
+    }
+    const curve = new T.CatmullRomCurve3(points)
+    wood(u => curve.getPoint(u), width, steps, rings)
+  }
+  for (const [x, z, h] of [...trees, [tree.x, tree.z, 6.1]]) {
+    walnutCrown = x === tree.x && z === tree.z
+    if (walnutCrown) r = random(2245)
     const base = vec(x, 0, z),
       lean = r() * tau
     const fork = offset(base, lean, 0.1, 1.12 + r() * 0.43)
-    limb(base, fork, 0.264)
+    r() // Preserve the seeded foliage sequence when replacing instanced wood.
     for (let j = 0; j < 8; j++) {
       const a = j * 2.4
       limb(
@@ -249,8 +287,17 @@ export function plantGarden(scene, surface, view) {
     const autumn = r() * 0.84
     const crotch = offset(fork, lean + 1, 0.18 + 0.12 * r(), 0.65 + 0.31 * r())
     const leader = offset(crotch, lean - 1, 0.28 + r() * 0.26, 0.84)
-    limb(fork, crotch, 0.19)
-    limb(crotch, leader, 0.137)
+    r()
+    r()
+    const crownBase = base.clone()
+    crownBase.y -= 0.1
+    const tip = leader.clone().add(leader.clone().sub(crotch).multiplyScalar(0.58))
+    sweep(
+      [crownBase, fork.clone(), crotch.clone(), leader.clone(), tip],
+      u => 0.246 - 0.188 * u + 0.094 * (1 - u) ** 9 +
+        0.023 * Math.exp(-(((u - 0.29) / 0.12) ** 2)) - 0.055 * u ** 12,
+      32, 24,
+    )
     for (let i = 0; i < 10; i++) {
       const a = lean + i * 2.4 + r() * 0.51,
         spread = i < 7 ? 1 : 0.48
@@ -273,12 +320,22 @@ export function plantGarden(scene, surface, view) {
       const bend = offset(
         origin.clone().lerp(elbow, 0.48),
         a + 1.57,
-        0.14,
-        0.12,
+        0.11,
+        0.063,
       )
-      limb(origin, bend, 0.116)
-      limb(bend, elbow, 0.089)
-      limb(elbow, upper, 0.068)
+      r()
+      r()
+      r()
+      // The lower edge of the collar curves up out of the parent wood.
+      const socket = origin.clone()
+      socket.y -= 0.13
+      const thickness = 1 - i * 0.032
+      sweep(
+        [socket, bend, elbow.clone(), upper.clone()],
+        u => thickness * (0.108 - 0.058 * u + 0.054 * Math.exp(-8 * u) -
+          0.048 * u ** 18),
+        18, 12,
+      )
       for (let j = 0; j < 6; j++) {
         const az = a + 2.4 * j
         const start = elbow.clone().lerp(upper, 0.35 + 0.65 * r())
@@ -310,7 +367,136 @@ export function plantGarden(scene, surface, view) {
         }
       }
     }
+    if (!walnutCrown) flushWood()
   }
+  walnutCrown = false
+  r = orchardRandom
+  function wood(path, width, steps, rings, trunk = false) {
+    const from = vertices.length / 3
+    let across = vec(1, 0, 0)
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps,
+        p = path(u)
+      const axis = path(Math.min(1, u + 0.001))
+        .sub(path(Math.max(0, u - 0.001)))
+        .normalize()
+      const other = axis.clone().cross(across).normalize()
+      across = other.clone().cross(axis)
+      for (let j = 0; j <= rings; j++) {
+        const a = (tau * j) / rings
+        let size =
+          width(u) *
+          (1 + 0.026 * sin(9 * a + u * 5) + 0.013 * sin(17 * a - 6 * u))
+        let shade = 1
+        if (trunk) {
+          const h = p.y - tree.y
+          // Raise the bark lip around a recessed, asymmetric knot in the actual trunk.
+          const da = a + PI / 2 - 0.64
+          const x = sin(da) * radius(h),
+            y = h - 4.38
+          if (cos(da) > 0 && Math.abs(y) < 0.39) {
+            const r = Math.hypot(
+              (x + 0.017 * sin(17 * y) + 0.03 * y) / 0.127,
+              y / 0.209,
+            )
+            const rim = Math.exp(-((r - 1.09) ** 2) / 0.031)
+            const depth = 1 - T.MathUtils.smoothstep(r, 0.55, 1)
+            size += 0.034 * rim - 0.181 * depth
+            shade = 1 - 0.995 * depth + rim * 0.38
+          }
+          // Root buttresses grow from the same continuous bark surface.
+          const flare = Math.max(0, 1 - h / 0.86)
+          const ridge =
+            (0.5 + 0.5 * cos(8 * a + 0.75 * sin(3 * a) + 0.63 * h)) ** 4
+          size += Math.min(0.83, (0.095 + 0.49 * ridge) * flare ** 3)
+          shade *= 0.64 + 0.36 * T.MathUtils.smoothstep(h, -0.05, 0.34)
+        }
+        shades.push(shade, shade, shade)
+        const v = p
+          .clone()
+          .addScaledVector(across, size * cos(a))
+          .addScaledVector(other, size * sin(a))
+        vertices.push(v.x, v.y, v.z)
+        uv.push(
+          (j / rings) * (rings > 32 ? 2 : 1),
+          trunk ? u * 6 : (u * steps) / 13,
+        )
+        const k = from + i * (rings + 1) + j,
+          l = k + rings + 1
+        if (i < steps && j < rings) indices.push(k, k + 1, l, l, k + 1, l + 1)
+      }
+    }
+  }
+  wood(
+    (u) => radial(0, 0, u * 6.35 - 0.35),
+    (u) => radius(u * 6.35 - 0.35) * (1 - T.MathUtils.smoothstep(u, 0.75, 0.937)) + 0.001,
+    200,
+    96,
+    true,
+  )
+  const seed = random(193)
+  for (const b of limbs) {
+    const path = (u) => {
+      const p = b.point(u * b.length)
+      p.y -= b.width(u * b.length) + 0.11 * Math.exp(-12 * u)
+      return p
+    }
+    wood(path, (u) => b.width(u * b.length) + 0.086 * Math.exp(-8 * u) - 0.098 * u ** 36, 32, 30)
+    for (let j = 0; j < 7; j++) {
+      const a = b.a + (j % 2 ? 1 : -1) * (0.5 + seed())
+      const base = path(j === 0 ? 1 : 0.54 + 0.46 * seed())
+      const end = offset(base, a, 0.8 + seed() * 0.5, 0.34 + seed() * 0.77)
+      wood(
+        (u) =>
+          base
+            .clone()
+            .lerp(end, u)
+            .add(vec(0, -0.11 * sin(PI * u), 0)),
+        (u) => 0.016 + (j === 0 ? 0.092 : 0.046) * (1 - u),
+        12,
+        12,
+      )
+      for (let k = 0; k < 6; k++) {
+        const along = 0.66 + seed() * 0.34
+        const stem = base.clone().lerp(end, along)
+        stem.y -= 0.11 * sin(PI * along)
+        const tip = offset(
+          stem,
+          a + seed() * 3 - 1.5,
+          0.34 + seed() * 0.33,
+          seed() * 0.49,
+        )
+        const axis = tip.clone().sub(stem)
+        const rot = new T.Euler().setFromQuaternion(
+          new T.Quaternion().setFromUnitVectors(up, axis.clone().normalize()),
+          'YXZ',
+        )
+        put(
+          'stem',
+          stem.clone().lerp(tip, 0.5),
+          0.012,
+          axis.length() + 0.025,
+          0.012,
+          rot.y,
+          rot.x,
+          rot.z,
+        )
+        for (let l = 0; l < 3; l++)
+          put(
+            seed() < 0.24 ? 'red' : 'gold',
+            tip,
+            0.72,
+            0.56,
+            0.63,
+            a + l * 2.1,
+            seed() * 1.7,
+            seed() - 0.5,
+            0.72 + seed() * 0.27,
+          )
+      }
+    }
+  }
+  flushWood()
   for (const { mat, x, z } of boxes) {
     if (mat !== 'hedge') continue
     const height = 0.84 + 0.27 * r()
@@ -357,6 +543,7 @@ export function plantGarden(scene, surface, view) {
     meadow(items) {
       for (const [x, z, height, a, t, y = 0] of items) {
         // Allow for blade spread, bend and the strongest wind gust.
+        if (Math.abs(x - coop.x) < 0.8 && Math.abs(z - coop.z) < 0.62) continue
         const size = Math.min(height, (cartonClearance(x, z) - 0.05) / 1.5)
         if (size < 0.02) continue
         put(

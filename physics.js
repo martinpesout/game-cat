@@ -1,11 +1,13 @@
+import { coopWalls, coopFloor } from './coop.js'
+import { tree, radius } from './walnut.js'
 import { meadowEnd, accessible, groundAt, boundaries } from './country.js'
 import { pit, pitDistance } from './pit.js?stone'
 import * as T from 'three'
 import { boxes } from './world.js?story'
 import { loftAt, ladderBlocks } from './loft.js?hay'
 const obstacles = boxes
-  .filter((b) => b.solid && !['rail', 'picket'].includes(b.mat))
-  .concat(ladderBlocks, boundaries)
+  .filter((b) => b.solid && !['rail', 'picket', 'coop'].includes(b.mat))
+  .concat(ladderBlocks, boundaries, coopWalls)
 
 const headroom = (room, z) =>
   room.height + room.rise - 0.75 - (room.rise / 3) * Math.abs(z - room.z)
@@ -37,6 +39,13 @@ export function advance(position, velocity, vy, dt) {
     if (!upstairs && !accessible(position.x, position.z)) position[a] = old
     if (upstairs && position.y > headroom(upstairs, position.z))
       position[a] = old
+    if (
+      Math.abs(position.x - tree.x) < 0.72 &&
+      Math.hypot(position.x - tree.x, position.z - tree.z) <
+        radius(position.y - tree.y) + 0.14 &&
+      Math.abs(position[a] - tree[a]) < Math.abs(old - tree[a])
+    )
+      position[a] = old
     if (pitDistance(position.x, position.z) < pit.radius + 0.18)
       position[a] = old
     // The short passage joins the fence to the open kitchen door.
@@ -57,7 +66,9 @@ export function advance(position, velocity, vy, dt) {
     )
       position[a] = old
   }
-  let ground = upstairs ? upstairs.deck : groundAt(position.x, position.z)
+  let ground = upstairs
+    ? upstairs.deck
+    : coopFloor(position.x, position.z) || groundAt(position.x, position.z)
   for (const b of near)
     if (hits(b) && position.y + 0.01 >= b.y + b.h / 2)
       ground = Math.max(ground, b.y + b.h / 2)

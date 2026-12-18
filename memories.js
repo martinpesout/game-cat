@@ -24,7 +24,7 @@ export const badges = [
   [
     'box',
     'Královna krabic',
-    'Schovej se ve všech krabicích. Hledej i na půdách.',
+    'Zkus se schovat ve všech krabicích. Hledej i na půdách.',
     cartons.length,
   ],
   [
@@ -44,12 +44,23 @@ export const badges = [
     'Vyšplhej po žebříku na obě půdy. Jeden žebřík najdeš venku.',
     2,
   ],
+  [
+    'nuts',
+    'Kamarádka veverek',
+    'Najdi tři oříšky na ořešáku za lávkou, naproti zvoničce. U každého hrábni tlapkou.',
+    3,
+  ],
+  ['summit', 'Mistryně šplhání', 'Vyšplhej po kmeni ořešáku až do koruny.'],
 ]
 export function stories(save) {
   const n = save?.index ?? 0
   const catches = route.slice(0, n).filter((s) => s[2] !== 'pass').length
   const chick = rescued(save) ? 2 : save?.chick?.called ? 1 : 0
   const mode = route[n]?.[2]
+  const found = count(
+    save ?? {},
+    badges.find((b) => b[0] === 'nuts')
+  )
   return [
     [
       'Myší honěná',
@@ -66,6 +77,7 @@ export function stories(save) {
         : 'mouse',
     ],
     ['Ztracené kuřátko', chick, 2, ['chick', 'escort', 'chickHome'][chick]],
+    ['Veverčiny zásoby', found, 3, found === 3 ? 'nutHome' : 'nuts'],
   ]
 }
 // A location counts only once, even after replaying a story.

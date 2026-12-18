@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?senses" />
+  <link rel="stylesheet" href="style.css?walnut-icon" />
   <script type="importmap">
     {
       "imports": {
@@ -57,6 +57,7 @@
           <span class="tallies" aria-live="polite">
             <span class="mouseCount" title="Myší honěná"></span>
             <span class="chickCount" title="Ztracené kuřátko"></span>
+            <span class="nutCount" title="Veverčiny zásoby"></span>
             <span class="badgeCount" title="Odznáčky"></span>
           </span>
         </span>
@@ -80,6 +81,7 @@
       </div>
       <div id="newBadge" hidden role="status"></div>
       <button id="touchSenses" aria-label="Kočičí smysly"><svg><use href="#paw"/></svg></button>
+      <div id="treePad" hidden><button data-code="KeyA">←</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button></div>
       <div id="touch">
         <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
       </div>
@@ -201,6 +203,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?voice-v4"></script>
+    <script type="module" src="game.js?forks-cs2"></script>
   </body>
 </html>

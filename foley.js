@@ -87,6 +87,25 @@ export function foley(audio) {
   const henGain = audio.createGain()
   henGain.gain.value = 0
   henGain.connect(bus)
+  let chickClip, squirrelClip, nextPeep = 0, nextChitter = 0
+  load('chick.mp3').then(buffer => { chickClip = buffer })
+  load('squirrel.mp3').then(buffer => { squirrelClip = buffer })
+  // Short phrases separated at the quiet gaps in the recording.
+  const calls = [[0, 0.45], [0.435, 0.68], [1.09, 0.54], [1.6, 0.4]]
+  function peep(distance, settled = false) {
+    if (!enabled || !chickClip || distance >= 10 || audio.currentTime < nextPeep) return
+    const [offset, duration] = calls[Math.floor(Math.random() * calls.length)]
+    const gain = (settled ? 0.054 : 0.115) * (1 - distance / 10) / (1 + distance * 0.23)
+    sample(chickClip, offset, duration, 0.97 + Math.random() * 0.06, gain)
+    nextPeep = audio.currentTime + 0.8
+  }
+  function chitter(distance, reaction) {
+    if (!enabled || !squirrelClip || distance >= 7 || audio.currentTime < nextChitter) return
+    const rate = reaction === 'hop' ? 1.07 : 0.96 + Math.random() * 0.07
+    sample(squirrelClip, 0, squirrelClip.duration, rate, 0.18 * henVolume(distance))
+    nextChitter = audio.currentTime + 0.65
+  }
+
   let henClip, enabled = false, nearby = false, cluck = 0, alarm = 0
   let nextCall = 0, nextAlarm = 0, level = 0
   load('hen.mp3').then(buffer => { henClip = buffer })
@@ -189,6 +208,8 @@ export function foley(audio) {
     effect,
     pawstep,
     hen,
+    peep,
+    chitter,
     update,
     enable(on) {
       enabled = on

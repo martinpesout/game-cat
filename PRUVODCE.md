@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 33 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 40 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -52,7 +52,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## finished.mp3
 
-[proudly] Obě dobrodružství jsou za námi. [playfully] A teď? Celá vesnice je tvoje! [curious] Co takhle prozkoumat cestu za potokem?
+[proudly] Všechna dobrodružství jsou za námi. [playfully] A teď? Celá vesnice je tvoje! [curious] Co takhle prozkoumat cestu za potokem?
 
 ## welcome.mp3
 
@@ -100,7 +100,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## badges.mp3
 
-[warmly] Vyber si obrázek. Povím ti, co s Mínou vyzkoušet. [encouragingly] Až se ti to povede, obrázek se vybarví.
+[warmly] Tak si vyber obrázek. Povím ti, co s Mínou vyzkoušet. [encouragingly] Až se ti to povede, obrázek se vybarví.
 
 ## apple.mp3
 
@@ -120,7 +120,7 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 ## box.mp3
 
-[mischievously] Schovej se ve všech krabicích. [softly] Hledej i na půdách.
+[mischievously] Zkus se schovat ve všech krabicích. [softly] Hledej i na půdách.
 
 ## bell.mp3
 
@@ -137,3 +137,31 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 ## loft.mp3
 
 [encouragingly] Vyšplhej po žebříku na obě půdy. [playfully] Jeden žebřík najdeš venku.
+
+## nuts.mp3
+
+[warmly] Najdi tři oříšky na ořešáku za lávkou, naproti zvoničce. [playfully] U každého hrábni tlapkou.
+
+## summit.mp3
+
+[encouragingly] Vyšplhej po kmeni ořešáku až do koruny.
+
+## nutHome.mp3
+
+[delighted] Veverka už má všechny tři oříšky. [warmly] Zkus se za ní ještě někdy vyšplhat!
+
+## treeStart.mp3
+
+[curious] Slyšíš to šustění? [playfully] Vyskoč na kmen a podívej se, kdo tam bydlí!
+
+## treeClimb.mp3
+
+[gently] Šipkou nahoru šplháš výš. [patiently] Šipkou dolů zase slezeš.
+
+## treeJump.mp3
+
+[encouragingly] Vidíš zlatou tlapku? Teď můžeš skočit na větev.
+
+## treeNut.mp3
+
+[delighted] Tady je oříšek! [gently] Pošťouchni ho tlapkou a veverka si pro něj přijde.

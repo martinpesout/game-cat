@@ -1,6 +1,12 @@
-import { badges } from './memories.js'
+import { badges } from './memories.js?cs2'
 
 export const lines = {
+  treeStart: 'Slyšíš to šustění? Vyskoč na kmen a podívej se, kdo tam bydlí!',
+  treeClimb: 'Šipkou nahoru šplháš výš. Šipkou dolů zase slezeš.',
+  treeJump: 'Vidíš zlatou tlapku? Teď můžeš skočit na větev.',
+  treeNut: 'Tady je oříšek! Pošťouchni ho tlapkou a veverka si pro něj přijde.',
+  nutHome:
+    'Veverka už má všechny tři oříšky. Zkus se za ní ještě někdy vyšplhat!',
   intro:
     'Vítej u nás na Moravě! Dneska se na svět podíváš očima koťátka. Jmenuje se Mína. Zkus s ní chytit myšku, nebo doveď ztracené kuřátko domů. A klidně se cestou pořádně vyřádi v listí! Za svoje lumpárny získáš obrázky do knížky.',
   callChick: 'Tady je to malé pískle! Zkus na něj jemně zamňoukat.',
@@ -15,7 +21,7 @@ export const lines = {
   stamp:
     'Do knížky přibyl první odznáček! Schválně se někdy podívej, co se vybarvilo.',
   finished:
-    'Obě dobrodružství jsou za námi. A teď? Celá vesnice je tvoje! Co takhle prozkoumat cestu za potokem?',
+    'Všechna dobrodružství jsou za námi. A teď? Celá vesnice je tvoje! Co takhle prozkoumat cestu za potokem?',
   welcome:
     'Vítej na zahradě! Tohle je Mína. Pojď se s ní projít. Na cestě čeká myška a vlevo pod jabloní pípá kuřátko. Začni, kde chceš. V knížce vyber zelenou tlapku pod obrázkem. Zlatá stopa ti pak ukáže cestu.',
   keys: 'Šipkou nahoru jdeš dopředu. Myší se rozhlížej. Mezerníkem skočíš. Kliknutím hrábneš tlapkou. Písmenem kvé zamňoukáš. Iks zapne plížení. Knížku otevřeš písmenem jé.',
@@ -33,11 +39,15 @@ export const lines = {
     'Kuřátko už ti věří. Jdi pomalu vedle něj až ke kurníku. Když se lekne, zastav.',
   chickHome: 'Kuřátko je doma! Celou cestu mi pípalo do ouška.',
   badges:
-    'Vyber si obrázek. Povím ti, co s Mínou vyzkoušet. Až se ti to povede, obrázek se vybarví.',
+    'Tak si vyber obrázek. Povím ti, co s Mínou vyzkoušet. Až se ti to povede, obrázek se vybarví.',
   ...Object.fromEntries(badges.map(([id, , hint]) => [id, hint])),
 }
 
-const recording = (id) => 'assets/guide/' + id + '.mp3?v=JOb88R-v4'
+const recording = (id) =>
+  'assets/guide/' +
+  id +
+  '.mp3?v=JOb88R-v4' +
+  ({ nuts: '-meadow', finished: '-walnut', badges: '-cs2', box: '-cs2' }[id] || '')
 
 export function narrator(status, muted, music) {
   let clip, utterance
@@ -121,7 +131,14 @@ export function gameGuide(music, makeClip = (src) => new Audio(src)) {
     }
     play()
   }
-  const priority = ['stamp', 'firstCatch', 'rescued', 'goodbye', 'finished']
+  const priority = [
+    'stamp',
+    'firstCatch',
+    'rescued',
+    'goodbye',
+    'nutHome',
+    'finished',
+  ]
   return {
     reset(newGame) {
       clip?.pause()

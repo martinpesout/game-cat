@@ -223,7 +223,7 @@ function clear(x, z) {
     !(Math.abs(x - 5.48) < 0.96 && Math.abs(z - 8.35) < 0.48)
   )
 }
-export function createBrood(birds) {
+export function createBrood(birds, peep) {
   const starts = [
     [1.15, 11.05],
     [0.3, 12.28],
@@ -256,6 +256,7 @@ export function createBrood(birds) {
       const launch =
         !state.cool && cat.y < 1 && (d < 0.93 || (d < 1.56 && speed > 0.9))
       if (launch) {
+        peep?.(d)
         state.air = 0.61
         state.cool = 2.25
         state.decision = 0

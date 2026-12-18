@@ -1,5 +1,5 @@
-import { badges, stories, count } from './memories.js'
-import { narrator, lines } from './guide.js?voice-v4'
+import { badges, stories, count } from './memories.js?cs2'
+import { narrator, lines } from './guide.js?cs2'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -15,6 +15,8 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('walnutArt', badges[i][0] === 'nuts')
+    element.classList.toggle('summitArt', badges[i][0] === 'summit')
     element.style.backgroundPosition =
       (i % 3) * 50 + '% ' + Math.floor(i / 3) * 50 + '%'
   }
@@ -73,25 +75,27 @@ export function album(muted, music) {
       $('#owner').textContent = p.guest ? 'Host · bez ukládání' : p.name
       $('#closeAlbum').textContent = 'Zpět do hry ×'
       $('#tales').replaceChildren(
-        ...stories(save).map(([name, n, total, id], i) => {
-          const leaf = $('template').content.firstElementChild.cloneNode(true)
-          leaf.querySelector('h3').textContent = name
-          leaf.querySelector('p').textContent = lines[id]
-          leaf.querySelector('small').textContent =
-            n === total
-              ? '✓ Splněno'
-              : (i ? 'Kroky' : 'Chycení') + ' · ' + n + ' / ' + total
-          paint(leaf.querySelector('.picture'), n, total)
-          read(leaf.querySelector('.listen'), id)
-          const track = leaf.querySelector('.track')
-          track.hidden = n === total
-          track.querySelector('span').textContent = 'Ukázat cestu'
-          track.onclick = () => {
-            trail = i
-            close()
+        ...stories({ ...save, album: p.album }).map(
+          ([name, n, total, id], i) => {
+            const leaf = $('template').content.firstElementChild.cloneNode(true)
+            leaf.querySelector('h3').textContent = name
+            leaf.querySelector('p').textContent = lines[id]
+            leaf.querySelector('small').textContent =
+              n === total
+                ? '✓ Splněno'
+                : ['Chycení', 'Kroky', 'Oříšky'][i] + ' · ' + n + ' / ' + total
+            paint(leaf.querySelector('.picture'), n, total)
+            read(leaf.querySelector('.listen'), id)
+            const track = leaf.querySelector('.track')
+            track.hidden = n === total
+            track.querySelector('span').textContent = 'Ukázat cestu'
+            track.onclick = () => {
+              trail = i
+              close()
+            }
+            return leaf
           }
-          return leaf
-        })
+        )
       )
       let earned = 0
       $('#stamps').replaceChildren(

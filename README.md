@@ -12,8 +12,10 @@ Click or press a movement key to skip the opening camera move. Hold Shift to run
 Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. Press M or tap the paw to sense nearby discoveries, follow an animal or find a way down from the attic. The glow lasts six seconds. Looking around cancels the turn.
 
-During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue and badges. Pick **Ukázat cestu** for a short hint about either adventure.
-The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. You can finish the two stories in either order. Named profiles remember both.
+During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue, squirrel supplies and badges. Pick **Ukázat cestu** for a short hint about any adventure.
+The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. The third story is independent too. At the walnut tree across the footbridge opposite the bell tower press Space to grip the trunk. W and S climb or descend, A and D move around the trunk. Press Space beside a marked fork, then W to walk along it. F or click near each walnut to call the squirrel. Space crosses between the lower two boughs, S returns to the trunk and continues down. C changes the view, M highlights the way. On touch screens use the arrows, Skok and Tlapka.
+
+Named profiles keep collected nuts and the summit badge, and resume at the last safe ground position if saved in the tree. The squirrel chapter uses the same recorded Czech guide as the other adventures, with device speech as a fallback in the journal.
 
 ## Around the village
 
@@ -22,7 +24,7 @@ Jump into a carton near the house, the mill or in either attic and jump again to
 
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
 After the last point, Mína can keep exploring. Pause to resume or choose **Začít příběh znovu** to replay the story. Named profiles remember where Mína last stood in free play.
-Two other chicks still freely explore the garden.
+Follow the rescued chick up the ramp and through the small opening of the coop to visit its straw nest. Two other chicks still freely explore the garden.
 The soundtrack alternates between two tracks.
 
 Both attics are optional detours. Find the outdoor ladder against the green-shuttered gable on the left between the second and third hedges. In the cottage, turn left beyond the door and approach the ladder by the stove.

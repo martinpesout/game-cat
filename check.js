@@ -1,3 +1,4 @@
+import {coop,inCoop} from './coop.js'
 import { boxes, route, cottages } from './world.js'
 import { strict as assert } from 'node:assert'
 import { statSync } from 'node:fs'
@@ -112,9 +113,10 @@ const plants = plantGarden(gardenScene, () => new T.MeshStandardMaterial())
 plants.meadow([[1, 2, 0.14, 0.8, 0.42]])
 plants.update(1)
 gardenScene.traverse((mesh) => {
-  if (!mesh.isInstancedMesh) return
-  assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+  if (!mesh.isMesh) return
+  if (mesh.isInstancedMesh) assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
   assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+  assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite))
 })
 console.log('Chick foraging loop and plant batches passed')
 
@@ -395,7 +397,7 @@ import { cottageRoute } from './world.js'
     if (tick(1)) rescued++
   }
   assert.equal(rescued, 1)
-  assert.ok(!quest.active && quest.home.distanceTo(quest.p) < 0.08)
+  assert.ok(!quest.active && inCoop(quest.p))
   quest.reset()
   assert.ok(quest.p.equals(waiting) && !quest.called)
   const catches = (stops) =>
@@ -502,13 +504,16 @@ import { profiles, progress } from './profiles.js'
   q.start(second.current.save.chick)
   assert.ok(q.active && q.called && q.p.x === -2.3)
   q.complete()
-  assert.ok(!q.active && q.p.equals(q.home))
+  assert.ok(!q.active && inCoop(q.p))
   second.save({
     index: route.length,
     points: 13,
     pose: [-6, 0, -19, 0, 0],
   })
   assert.ok(load().players[1].won)
+  assert.match(progress(load().players[1]), /🐿️ 0\/3/)
+  for(let i=0;i<3;i++)collect(second.current,'nuts',i)
+  second.save(second.current.save)
   assert.match(progress(load().players[1]), /Dohráno/)
   let conflict = false
   const older = profiles(storage, () => {
@@ -1272,4 +1277,115 @@ import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
   console.log(
     'Senses, opening markers, discoveries, legacy badges and turn direction passed'
   )
+}
+
+import { climber, limbs, nuts, radial, top, tree, nearTree } from './walnut.js'
+import { squirrel } from './squirrel.js'
+{
+  const approach = radial(0, 1.65, 0)
+  for (let i = 0; i < 180; i++) advance(approach, { x: 0, z: -1 }, 0, 1 / 90)
+  assert.ok(nearTree(approach) && approach.distanceTo(tree) > 0.55)
+  const c = climber(),
+    p = radial(-1.22, 0.84, 0)
+  function walk(seconds, forward = 0, side = 0) {
+    for (let i = 0; i < Math.round(seconds * 60); i++)
+      c.move(p, 1 / 60, forward, side)
+  }
+  assert.ok(nearTree(p))
+  c.start(p)
+  walk(0.6)
+  assert.ok(!c.jump(p))
+  walk(1.09, 1)
+  const grip = p.clone()
+  walk(0.7)
+  assert.ok(grip.distanceTo(p) < 0.0001)
+  assert.ok(c.jump(p))
+  walk(0.6)
+  walk(2, 1)
+  assert.equal(c.lane, 0)
+  assert.ok(p.distanceTo(nuts[0]) < 0.78)
+  assert.ok(c.jump(p))
+  walk(0.6)
+  assert.equal(c.lane, 3)
+  assert.ok(p.distanceTo(nuts[1]) < 0.78)
+  walk(1.24, -1)
+  assert.equal(c.lane, -1)
+  walk(0.1)
+  walk(4, 1)
+  assert.equal(c.height, top)
+  walk(1.1, 0, -1)
+  assert.ok(c.jump(p))
+  walk(0.6)
+  walk(2, 1)
+  assert.equal(c.lane, 2)
+  assert.ok(p.distanceTo(nuts[2]) < 0.78)
+  walk(8, -1)
+  assert.ok(!c.active && nearTree(p) && p.y === terrain(p.x, p.z))
+  for (const [i, b] of limbs.entries()) {
+    const cat = climber(),
+      start = radial(b.a, 0.86, 0)
+    cat.start(start)
+    cat.move(start, 0.5, 0, 0)
+    for (let j = 0; j < Math.round((60 * (b.h - 0.59)) / 0.86); j++)
+      cat.move(start, 1 / 60, 1, 0)
+    assert.equal(
+      cat.options(start)[0]?.i,
+      i,
+      'Every fork can be reached directly'
+    )
+  }
+  const scene = new T.Scene(),
+    calls = [],
+    animal = squirrel(scene, (distance, kind) => calls.push(kind))
+  animal.update(0, 0, tree.clone().add(new T.Vector3(-6, 0, 0)))
+  let t = 0
+  const squirrelRoot = scene.children[0]
+  assert.ok(Math.abs(squirrelRoot.position.y - tree.y) < 0.2)
+  for (let frame = 0; frame < 230; frame++) {
+    const before = squirrelRoot.position.clone()
+    animal.update(t += 1 / 60, 1 / 60, tree)
+    assert.ok(before.distanceTo(squirrelRoot.position) < 0.12)
+  }
+  assert.ok(squirrelRoot.position.y > tree.y + 1.4)
+
+  for (const i of [1, 2, 0]) {
+    assert.ok(animal.fetch(i))
+    assert.ok(!animal.fetch(i))
+    const root = scene.children[0]
+    for (let j = 0; j < 1100 && animal.busy; j++) {
+      const prev = root.position.clone()
+      t += 1 / 60
+      animal.update(t, 1 / 60, nuts[i])
+      if (t > 0.02)
+        assert.ok(
+          prev.distanceTo(root.position) < 0.12,
+          'continuous squirrel route'
+        )
+    }
+    assert.ok(!animal.busy && !animal.fetch(i))
+  }
+  assert.deepEqual(calls, ['greeting', 'nut', 'nut', 'hop'])
+  animal.reset(5)
+  assert.ok(!animal.fetch(0) && animal.fetch(1))
+  assert.equal(stories({ album: { nuts: 5 } })[2][1], 2)
+  console.log(
+    'Walnut ascent, branch jump, three nuts, descent and squirrel travel passed'
+  )
+}
+{
+  const kitten = new T.Vector3(coop.x, 0, coop.z - 1.25)
+  function walk(x, z, frames, vy = 0) {
+    for (let i = 0; i < frames; i++)
+      vy = advance(kitten, { x, z }, vy, 1 / 90).vy
+  }
+  walk(0, 1, 135)
+  assert.ok(inCoop(kitten) && Math.abs(kitten.y - 0.09) < 0.001)
+  walk(0, 1, 60, 4.05)
+  assert.ok(inCoop(kitten) && kitten.z < coop.z + 0.34)
+  walk(0, -1, 150)
+  assert.ok(!inCoop(kitten) && kitten.y === 0)
+  kitten.x += 0.43
+  walk(0, 1, 160)
+  assert.ok(kitten.z < coop.z - 0.45)
+  console.log('Coop ramp, roof, wall, and return passed')
 }

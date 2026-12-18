@@ -1,3 +1,4 @@
+import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
 import { countryside } from './mill.js'
@@ -5,22 +6,22 @@ import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
 import { furnishings } from './play.js'
 import { horse, hen } from './farm.js'
 import { playthings } from './playthings.js?senses'
-import { rescue } from './adventure.js?roam'
+import { rescue } from './adventure.js?calls'
 import { firePit } from './fire.js?ember'
 import { pitDistance } from './pit.js?stone'
 import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?lane'
 import { villageMaterials, buildVillage } from './village.js?lane'
 import { butterflies } from './butterflies.js?gaze'
-import { plantGarden } from './plants.js?cartons'
-import { createChick, createBrood } from './chick.js?story'
+import { plantGarden } from './plants.js?forks'
+import { createChick, createBrood } from './chick.js?calls'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { boxes, trees, path, random } from './world.js?story'
 const r = random(1066),
   pi = Math.PI
-export async function garden(scene, henVoice) {
+export async function garden(scene, voices = {}) {
   const loader = new T.TextureLoader()
   async function loadTexture(file) {
     const url = 'assets/' + file
@@ -220,17 +221,18 @@ export async function garden(scene, henVoice) {
   const toys = playthings(scene, mats, village.shapes)
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
+  const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
   const props = furnishings(scene, add, mats, mill)
   const mare = horse(scene),
-    chicken = hen(scene, henVoice)
+    chicken = hen(scene, voices.hen)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()
   const other = createChick()
   other.root.scale.setScalar(0.91)
   scene.add(chick.root, other.root)
-  const brood = createBrood([chick, other])
+  const brood = createBrood([chick, other], voices.peep)
   for (let [x, z] of [
     [-2.8, 4.35],
     [3.9, 3.4],
@@ -434,6 +436,7 @@ export async function garden(scene, henVoice) {
     const { t, dt, distance, jump, player, speed } = frame
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
+    friend.update(t,dt,player,view.show)
     mare(t, player, view.show)
     chicken(t, dt, player, view.show)
     animate(t, dt, distance, jump, view.pose(mouse, 1))
@@ -445,6 +448,7 @@ export async function garden(scene, henVoice) {
     flock.update(t, view.show)
   }
   return {
+    friend,
     mouse,
     toys,
     props,

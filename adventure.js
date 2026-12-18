@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { createChick } from './chick.js?story'
+import { createChick } from './chick.js?calls'
 import { boxes, mouseHole } from './world.js?story'
 import { pitDistance } from './pit.js?stone'
 
-const coop = new T.Vector3(3.55, 0.01, 13.86)
+import { coop, coopFloor } from './coop.js'
 const lost = new T.Vector3(-3.85, 0.01, 10.72)
-const home = new T.Vector3(3.55, 0.01, 12.93)
+const home = new T.Vector3(coop.x, 0.01, coop.z - 0.93)
 const trail = home.clone().sub(lost).normalize()
 
 export function rescue(scene, add) {
@@ -16,10 +16,86 @@ export function rescue(scene, add) {
   scene.add(root)
   const { x, z } = coop
   // Small weatherboard coop with a dark pop-hole, braced door and ramp.
-  add('timber', x, 0.41, z, 1.35, 0.8, 0.83, 0, 0, 0, 0.54)
   for (let i = -5; i <= 5; i++) {
-    const h = 0.95 - Math.abs(i) * 0.047
-    const base = Math.abs(i) < 2 ? 0.57 : 0
+    const h = 1.012 - Math.abs(i) * 0.049
+    add(
+      'plank',
+      x + i * 0.12,
+      h / 2,
+      z + 0.43,
+      0.119,
+      h,
+      0.047,
+      0,
+      0,
+      0,
+      0.49 + 0.08 * Math.sin(i * 12)
+    )
+    add(
+      'plank',
+      x + i * 0.12,
+      0.063,
+      z,
+      0.119,
+      0.054,
+      0.87,
+      0,
+      0,
+      0,
+      0.42 + 0.09 * Math.sin(i * 6)
+    )
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i++)
+      add(
+        'plank',
+        x + side * 0.65,
+        0.06 + i * 0.102,
+        z,
+        0.053,
+        0.099,
+        0.83,
+        0,
+        0,
+        0,
+        0.5 + 0.13 * Math.cos(i * 7)
+      )
+    add('timber', x + side * 0.59, 0.37, z + 0.38, 0.072, 0.74, 0.07)
+    add('timber', x + side * 0.28, 0.83, z, 0.07, 0.07, 1.02)
+    add(
+      'bale',
+      x + side * 0.423,
+      0.115,
+      z + 0.09,
+      0.38,
+      0.073,
+      0.51,
+      0,
+      0,
+      0,
+      0.71
+    )
+    add('timber', x + side * 0.222, 0.126, z + 0.09, 0.027, 0.09, 0.55)
+    add('timber', x + side * 0.414, 0.12, z - 0.17, 0.41, 0.068, 0.025)
+  }
+  add('timber', x, 0.53, z + 0.395, 1.25, 0.075, 0.05)
+  for (let i = 0; i < 46; i++) {
+    const a = 2.4 * i,
+      r = 0.12 + (0.4 * ((i * 23) % 47)) / 47
+    add(
+      'cord',
+      x + Math.sin(a) * r,
+      0.095 + 0.004 * Math.cos(i),
+      z + 0.29 * Math.cos(a),
+      0.004,
+      0.003,
+      0.067 + 0.04 * Math.sin(i),
+      a + 0.6
+    )
+  }
+  for (let i = -5; i <= 5; i++) {
+    const h = 1.012 - Math.abs(i) * 0.049
+    const base = Math.abs(i) < 3 ? 0.63 : 0
     add(
       'plank',
       x + i * 0.12,
@@ -34,9 +110,8 @@ export function rescue(scene, add) {
       0.59 + 0.14 * Math.cos(i * 13)
     )
   }
-  add('iron', x, 0.32, z - 0.425, 0.36, 0.48, 0.015, 0, 0, 0, 0.16)
   for (const s of [-1, 1]) {
-    add('timber', x + s * 0.21, 0.325, z - 0.47, 0.045, 0.53, 0.06)
+    add('timber', x + s * 0.296, 0.32, z - 0.47, 0.045, 0.64, 0.06)
     add('tile', x + s * 0.36, 0.874, z, 0.81, 0.065, 1.11, 0, 0, -s * 0.386)
     add(
       'timber',
@@ -51,8 +126,8 @@ export function rescue(scene, add) {
       -s * 0.386
     )
   }
-  add('timber', x, 0.6, z - 0.47, 0.5, 0.065, 0.057)
-  add('plank', x, 0.052, z - 0.66, 0.41, 0.035, 0.43, 0, -0.17)
+  add('timber', x, 0.653, z - 0.47, 0.65, 0.065, 0.057)
+  add('plank', x, 0.033, z - 0.68, 0.53, 0.027, 0.47, 0, -0.193)
   for (let i = 0; i < 4; i++)
     add('timber', x, 0.1 - i * 0.017, z - 0.51 - i * 0.095, 0.38, 0.024, 0.026)
   let phase = 0,
@@ -78,7 +153,8 @@ export function rescue(scene, add) {
   function complete() {
     state.active = false
     root.visible = true
-    p.copy(home)
+    root.rotation.y = -2.38
+    p.set(x + 0.41, 0.155, z + 0.09)
   }
   function call(cat) {
     if (state.active && p.distanceTo(cat) < 1.9 && !state.scared)
@@ -88,9 +164,9 @@ export function rescue(scene, add) {
     if (!root.visible) return false
     const distance = p.distanceTo(cat)
     wait -= dt
-    if (state.active && wait <= 0) {
-      peep(distance)
-      wait = state.called ? 3.4 : 2.1
+    if (wait <= 0 && (state.active || distance < 2.8)) {
+      peep(distance, !state.active)
+      wait = !state.active ? 6 + Math.random() * 4 : state.called ? 3.4 : 2.1
     }
     if (state.active && distance < 1.45 && speed > 1.55 && flight === 0) {
       flight = 0.8
@@ -99,24 +175,41 @@ export function rescue(scene, add) {
     flight = Math.max(0, flight - dt)
     state.scared = flight > 0
     const altitude = 0.28 * Math.sin((Math.PI * flight) / 0.8)
+    const settling = !state.active && p.z < z + 0.09
     const walk = state.active && state.called && distance < 2.55 && !flight
     if (walk) {
       const step = Math.min(0.87 * dt, p.distanceTo(home))
       p.addScaledVector(trail, step)
       phase += step * 22
     }
-    p.y = 0.01 + altitude
-    const angle = walk
-      ? Math.atan2(trail.x, trail.z)
-      : Math.atan2(cat.x - p.x, cat.z - p.z)
+    if (settling) {
+      p.z = Math.min(z + 0.09, p.z + dt * 0.52)
+      p.x = x + 0.41 * T.MathUtils.smoothstep(p.z, z - 0.23, z + 0.09)
+      phase += dt * 12
+    }
+    p.y = state.active
+      ? 0.01 + altitude
+      : 0.01 +
+        coopFloor(p.x, p.z) +
+        0.055 * T.MathUtils.smoothstep(p.z, z - 0.18, z + 0.08)
+    const angle =
+      !state.active && !settling && distance > 1.3
+        ? -2.38
+        : settling
+        ? p.z > z - 0.25
+          ? 0.84
+          : 0
+        : walk
+        ? Math.atan2(trail.x, trail.z)
+        : Math.atan2(cat.x - p.x, cat.z - p.z)
     const turn = angle - root.rotation.y
     root.rotation.y +=
       Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 8))
     chick.pose(
       t,
-      walk ? 1 : 0,
+      walk || settling ? 1 : 0,
       phase,
-      walk ? 0 : Math.max(0, Math.sin(t * 3)) ** 5,
+      walk || settling ? 0 : Math.max(0, Math.sin(t * 3)) ** 5,
       altitude
     )
     if (state.active && p.distanceTo(home) < 0.075) {

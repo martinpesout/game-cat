@@ -578,3 +578,20 @@ footer svg {
   .picture {height:28vh}
   #album h3 {font-size:20px;margin:4px}
 }
+.tallies .nutCount::before {background: url(assets/squirrel-icon.webp) center / contain no-repeat;}
+#stamps .walnutArt,#badgeArt.walnutArt {background:url(assets/walnut.webp) 90% 37% / 205% auto!important}
+#stamps .summitArt,#badgeArt.summitArt {background:url(assets/walnut.webp) 5% 42% / 200% auto!important}
+#tales article:nth-child(3) .picture {background:url(assets/walnut.webp) center / contain no-repeat}
+@media(min-width:761px){
+  #tales {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tales .picture {height:auto;width:min(100%,26vh)}
+  #tales .actions {flex-wrap:wrap}
+}
+#treePad{display:none}
+@media(pointer:coarse){
+ #treePad:not([hidden]){display:flex;position:absolute;left:5vw;bottom:calc(6vh + min(12vw,74px));gap:5px;pointer-events:auto}
+ #treePad button{width:12vw;max-width:60px}
+ #treePad:not([hidden]) ~ #touch #groom,#treePad:not([hidden]) ~ #touch #stealth{display:none}
+}
+@media(max-width:480px){.tallies{gap:4px}.tallies span::before{width:18px}}
+#controls.climbing div:nth-child(3),#controls.climbing div:nth-child(6),#controls.climbing div:nth-child(9){display:none}
