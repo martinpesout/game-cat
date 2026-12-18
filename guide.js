@@ -37,7 +37,7 @@ export const lines = {
   ...Object.fromEntries(badges.map(([id, , hint]) => [id, hint])),
 }
 
-const recording = (id) => 'assets/guide/' + id + '.mp3?v=JOb88R'
+const recording = (id) => 'assets/guide/' + id + '.mp3?v=JOb88R-v4'
 
 export function narrator(status, muted, music) {
   let clip, utterance

@@ -1,11 +1,17 @@
 ---
 name: mina-realism
-description: Build and visually review procedural animals, scenery and physical interactions in the game-cat Three.js Moravian village from Mína’s first-person viewpoint. Use for world extensions, animation, realism fixes and rendering performance work in game-cat.
+description: Build and visually review procedural animals, scenery and physical interactions in the game-cat Three.js Moravian village from Mína’s first-person viewpoint. Use for world extensions, animation, realism fixes and rendering performance work and Czech ElevenLabs guide narration in game-cat.
 ---
 
 # Mína’s village
 
 Work from this repository and supplied references. Keep the low autumn light, aged lime plaster, blue plinths, timber and child-friendly Czech prompts consistent with the existing village.
+
+## Czech voiceover
+
+- For guide narration, use `PRUVODCE.md` at the repository root as the review script. Keep the warm grandfather voice. Place short English Eleven v4 audio tags at changes in delivery. Try `[curious]` for a discovery, `[reassuringly]` after a setback and `[whispers]` for a brief stealth cue. Keep instructions clear and avoid startling children.
+- Match each MP3 heading to one key in `guide.js` including badge hints from `memories.js`. Strip tags and verify exact text against the exported `lines`. Keep tags out of the journal and device speech.
+- Separate script review from recording. When recording is requested, use the approved tagged paragraphs with a compatible model such as `eleven_v4`. Check pronunciation, pace, quiet cues and music balance before replacing existing clips.
 
 ## Place and build
 

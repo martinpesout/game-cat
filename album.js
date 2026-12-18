@@ -1,5 +1,5 @@
 import { badges, stories, count } from './memories.js'
-import { narrator, lines } from './guide.js?journal-audio'
+import { narrator, lines } from './guide.js?voice-v4'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')

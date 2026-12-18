@@ -1,6 +1,6 @@
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
-import { gameGuide } from './guide.js?journal-audio'
-import { album } from './album.js?journal-audio'
+import { gameGuide } from './guide.js?voice-v4'
+import { album } from './album.js?voice-v4'
 import { badges, collect, count, stories } from './memories.js'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
