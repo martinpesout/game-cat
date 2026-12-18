@@ -128,6 +128,17 @@ export function gameGuide(music, makeClip = (src) => new Audio(src)) {
         music.duck(false)
       } else if (clip) play()
     },
+    suggest(id) {
+      if (
+        enabled &&
+        !clip &&
+        !pending &&
+        quiet <= 0 &&
+        !heard.has(id) &&
+        lines[id]
+      )
+        speak(id)
+    },
     announce(id) {
       if (!enabled || heard.has(id) || pending === 'intro') return
       if (priority.indexOf(id) <= priority.indexOf(pending)) return

@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?album" />
+  <link rel="stylesheet" href="style.css?senses" />
   <script type="importmap">
     {
       "imports": {
@@ -51,12 +51,21 @@
     </svg>
     <div id="lids" aria-hidden="true" hidden></div>
     <div id="hud" hidden>
-      <div id="quest" aria-live="polite">
-        <span id="task">Chyť myšku</span> · <strong id="points"></strong
-        ><span id="reward">+1</span>
-      </div>
-      <div id="target">
-        <svg><use href="#paw" /></svg><span></span>
+      <button id="quest" aria-haspopup="dialog" aria-label="Míniny vzpomínky" aria-keyshortcuts="J">
+        <span class="diaryIcon" aria-hidden="true"></span>
+        <span class="activity"><strong id="task">Prozkoumej zahradu</strong>
+          <span class="tallies" aria-live="polite">
+            <span class="mouseCount" title="Myší honěná"></span>
+            <span class="chickCount" title="Ztracené kuřátko"></span>
+            <span class="badgeCount" title="Odznáčky"></span>
+          </span>
+        </span>
+        <span class="diaryKey"><kbd>J</kbd> Deník</span>
+      </button>
+      <div id="markers" aria-hidden="true">
+        <div hidden><svg><use href="#paw"/></svg><span></span></div>
+        <div hidden><svg><use href="#paw"/></svg><span></span></div>
+        <div hidden><svg><use href="#paw"/></svg><span></span></div>
       </div>
       <div id="hints">
         <div id="sleepTimer" role="timer" hidden>
@@ -70,7 +79,7 @@
         <div id="hint"></div>
       </div>
       <div id="newBadge" hidden role="status"></div>
-      <button id="touchAlbum" aria-label="Míniny vzpomínky">📖</button>
+      <button id="touchSenses" aria-label="Kočičí smysly"><svg><use href="#paw"/></svg></button>
       <div id="touch">
         <button id="go">↑</button><button id="portrait">Mína</button><button id="groom">Umýt</button><button id="meow">Mňau</button><button id="swat">Tlapka</button><button id="stealth" aria-pressed="false">Plížit</button><button id="jump">Skok</button>
       </div>
@@ -82,11 +91,10 @@
       <div><kbd>Mezerník</kbd> <span id="jumpKey">Skok</span></div>
       <div><kbd>F</kbd> / klik · Hrábnout</div>
       <div><kbd>X</kbd> <span id="sneakKey">Plížit se</span></div>
-      <div><kbd>M</kbd> <span id="findKey">Najít myšku</span></div>
+      <div><kbd>M</kbd> Kočičí smysly</div>
       <div class="always"><kbd>C</kbd> <span id="cameraKey">Posadit Mínu</span></div>
       <div class="always"><kbd>E</kbd> Umýt tvář</div>
       <div class="always"><kbd>Q</kbd> Mňau</div>
-      <div><kbd>J</kbd> Míniny vzpomínky</div>
       <div><kbd>P / Esc</kbd> Pauza a menu</div>
       <div class="toggle"><kbd>H</kbd> <span id="helpKey">Skrýt klávesy</span></div>
     </aside>
@@ -175,8 +183,6 @@
       </div>
     </dialog>
     <nav>
-      <button id="openAlbum" aria-label="Míniny vzpomínky" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Míniny vzpomínky</span></button>
-      <button id="openGuide" aria-label="Poslechnout průvodce" title="Poslechnout průvodce">🔊</button>
       <button id="sound" aria-label="Vypnout zvuk">
         <svg viewBox="0 0 24 24">
           <path d="M3 9h4l5-4v14l-5-4H3Z" />
@@ -195,6 +201,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?album"></script>
+    <script type="module" src="game.js?senses"></script>
   </body>
 </html>

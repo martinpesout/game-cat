@@ -1,6 +1,7 @@
-import { gameGuide } from './guide.js'
-import { album } from './album.js'
-import { badges, collect, count } from './memories.js'
+import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
+import { gameGuide } from './guide.js?senses'
+import { album } from './album.js?senses'
+import { badges, collect, count, stories } from './memories.js'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
@@ -23,7 +24,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?guide'
+} from './music.js?senses'
 import {
   portrait,
   idleDelay,
@@ -35,7 +36,7 @@ import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?history'
-import { garden } from './garden.js?cartons'
+import { garden } from './garden.js?senses'
 import { advance } from './physics.js?lane'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
@@ -53,7 +54,7 @@ const menu = $('main'),
   sleepTimer = $('#sleepTimer'),
   sleepSeconds = $('#sleepSeconds'),
   sleepRing = $('#sleepRing'),
-  target = $('#target')
+  markers = pawMarkers($('#markers'))
 const cinema = moments()
 const beams = boxes.filter((b) => b.mat === 'wood' && b.h === 0.35)
 function moment(kind, target) {
@@ -110,10 +111,10 @@ function tone(f, length = 0.23, volume = 0.05) {
   o.start()
   o.stop(now + length)
 }
-let trail = null
+let focus = null
 function exploring() {
   return (
-    trail === null &&
+    focus?.story == null &&
     !index &&
     world.rescue.active &&
     !world.rescue.called &&
@@ -124,49 +125,139 @@ function exploring() {
 function guidingChick() {
   const q = world.rescue
   if (!q.active) return false
-  if (index === route.length || trail === 1) return true
-  if (trail === 0) return false
+  if (index === route.length || focus?.story === 1) return true
+  if (focus?.story === 0) return false
   const d = q.p.distanceTo(position)
   return (
     d < (q.called ? 2.55 : 1.9) &&
     (q.called || d < world.mouse.position.distanceTo(position))
   )
 }
-function destinationPoint() {
-  if (position.x > 9.5) {
-    if (position.x > 21.8) return new T.Vector3(21.6, 0, bridgeZ)
-    if (position.x > 17.7) return new T.Vector3(17.5, 0, bridgeZ)
-    if (Math.abs(position.z - gateZ) > 0.2) return new T.Vector3(9.58, 0, gateZ)
-    return new T.Vector3(8, 0, gateZ)
-  }
-  if (upstairs) return upstairs.landing
+function endSenses() {
+  focus = null
+  hud.classList.remove('listening')
+}
+function sense(choice) {
+  if (!running || journal.dialog.open || cinema.active || climb) return
+  choice ??= focus?.story
+  intro = 0
+  leavePortrait()
+  endSenses()
   const q = world.rescue
-  if (guidingChick())
-    return q.called && q.p.distanceTo(position) < 2.55 ? q.home : q.p
-  if (completed()) return new T.Vector3(bed.x, bed.height, bed.z)
-  return world.mouse.position
+  let p,
+    id,
+    label,
+    story,
+    extras = []
+  const free =
+    choice === undefined && (completed() || exploring() || position.x > 9.5)
+  const nearby =
+    free && !upstairs ? discoveries(book.current, world.toys, position) : []
+  if (upstairs) {
+    p = upstairs.landing
+    label = 'Žebřík dolů'
+  } else if (
+    nearby.length &&
+    (completed() || position.x > 9.5 || nearby[0].distance < 3)
+  ) {
+    const item = nearby[0]
+    id = item.id
+    p = item.p
+    label = badges.find((b) => b[0] === id)[1]
+    extras = nearby
+      .filter(
+        (other) =>
+          other.distance < 6 &&
+          other.p.distanceTo(p) > 1 &&
+          waypoint(position, other.p) === other.p
+      )
+      .slice(0, 2)
+  } else if (completed()) {
+    p = new T.Vector3(bed.x, bed.height, bed.z)
+    label = 'Pelíšek'
+  } else {
+    const chick =
+      choice === undefined
+        ? guidingChick() ||
+          (q.active &&
+            (q.called ||
+              (exploring() &&
+                position.distanceTo(q.p) <
+                  position.distanceTo(world.mouse.position))))
+        : choice === 1
+    story = chick ? 1 : 0
+    if (chick) {
+      const home = q.called && q.p.distanceTo(position) < 2.55
+      p = home ? q.home : q.p
+      label = home ? 'Kurník' : 'Kuřátko'
+      id = q.called ? 'escort' : 'chick'
+    } else {
+      p = mind.hidden ? mind.anchor : world.mouse.position
+      label = mind.hidden ? 'Šustí tu listí' : 'Myška'
+      id = mind.hidden ? 'leaves' : mind.mode === 'shy' ? 'sneak' : 'follow'
+    }
+  }
+  const next = upstairs ? p : waypoint(position, p)
+  if (next !== p) {
+    label =
+      next.z === gateZ ? 'Volné plaňky' : next.z === bridgeZ ? 'Lávka' : 'Dveře'
+    id = next.z === gateZ ? 'gate' : null
+    extras = []
+  }
+  focus = {
+    p: next,
+    label,
+    extras,
+    story,
+    start: time,
+    hint: badges.find((b) => b[0] === id)?.[2],
+    turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
+  }
+  hud.classList.add('listening')
+  if (!muted) {
+    ambience.listen()
+    if (p === next && story === 1) peep(1)
+    if (p === next && story === 0) squeak.play()
+    companion.suggest(id)
+  }
+}
+function drawPaws(camera) {
+  if (!climb && focus) {
+    markers.place(camera, focus.p, 0.39, focus.label, true)
+    for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
+  } else if (!climb && !upstairs && position.z > 3 && position.x < 9) {
+    const q = world.rescue
+    if (
+      !index &&
+      catchTime === null &&
+      position.distanceTo(world.mouse.position) < 7
+    )
+      markers.place(camera, world.mouse.position, 0.37)
+    if (q.active && !q.called && position.distanceTo(q.p) < 7)
+      markers.place(camera, q.p, 0.46)
+  }
+  markers.finish()
 }
 function task() {
   if (upstairs || climb) return
   const q = world.rescue
-  $('#task').textContent = completed()
-    ? '✓ Vše splněno'
-    : exploring()
-    ? 'Prozkoumej zahradu'
-    : guidingChick()
-    ? q.called
-      ? 'Doprovoď kuřátko'
-      : 'Najdi kuřátko'
-    : mind.hidden
-    ? 'Prohledej listí'
-    : mind.mode === 'pass'
-    ? 'Za myškou'
-    : 'Chyť myšku'
-  $('#findKey').textContent = completed()
-    ? 'Najít pelíšek'
-    : guidingChick()
-    ? 'Ukázat cestu'
-    : 'Najít myšku'
+  const title =
+    position.x > 9.5
+      ? 'Za zahradou'
+      : completed()
+      ? 'Volné toulání'
+      : exploring()
+      ? 'Prozkoumej zahradu'
+      : guidingChick()
+      ? q.called
+        ? 'Doprovoď kuřátko'
+        : 'Najdi kuřátko'
+      : mind.hidden
+      ? 'Prohledej listí'
+      : mind.mode === 'pass'
+      ? 'Za myškou'
+      : 'Chyť myšku'
+  if ($('#task').textContent !== title) $('#task').textContent = title
 }
 function goal() {
   const stop = index === route.length ? route.at(-1) : route[index]
@@ -175,20 +266,27 @@ function goal() {
   task()
 }
 function score() {
-  $('#points').textContent = points + ' / ' + total + ' bodů'
+  const q = world.rescue
+  const [mouse, chick] = stories({ index, rescued: !q.active, chick: q })
+  const earned = badges.filter(
+    (b) => count(book.current, b) === (b[3] ?? 1)
+  ).length
+  $('.mouseCount').textContent = mouse[1] + '/' + mouse[2]
+  $('.chickCount').textContent = chick[1] + '/' + chick[2]
+  $('.badgeCount').textContent = earned + '/' + badges.length
 }
 function reward(mouse = false) {
   points++
   score()
-  $('#reward').animate(
-    [
-      { opacity: 0, transform: 'translateY(12px) scale(.8)' },
-      { opacity: 1, transform: 'translateY(0) scale(1.2)', offset: 0.18 },
-      { opacity: 1, transform: 'translateY(-5px)', offset: 0.68 },
-      { opacity: 0, transform: 'translateY(-22px)' },
-    ],
-    { duration: 1060 }
-  )
+  if (!reducedMotion.matches)
+    $(mouse ? '.mouseCount' : '.chickCount').animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.24)' },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 540 }
+    )
   if (muted || !audio) return
   if (mouse) squeak.play()
   const notes =
@@ -215,13 +313,12 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function showPlayer() {
-  if (loadedPlayer !== book.current) trail = null
   const active = world && loadedPlayer === book.current
   const saved = book.current.save
   const done = active ? completed() : finished(saved)
   $('#replay').hidden = !done
   $('main p').innerHTML = done
-    ? 'Všechny úkoly jsou splněné!<br>S Mínou se můžeš dál toulat.'
+    ? 'Oba příběhy jsou hotové!<br>S Mínou se můžeš dál toulat.'
     : active || saved
     ? 'Mína na tebe čeká.<br>Pokračuj tam, kde jste skončily.'
     : welcome
@@ -243,11 +340,17 @@ function discover(id, location) {
   const player = book.current
   const badge = collect(player, id, location)
   if (!badge) return
+  score()
+  if (focus && focus.story == null) endSenses()
   const n = count(player, badge),
     goal = badge[3] ?? 1
-  if (n === goal && !badges.some((other) =>
-    other !== badge && count(player, other) === (other[3] ?? 1)
-  )) companion.announce('stamp')
+  if (
+    n === goal &&
+    !badges.some(
+      (other) => other !== badge && count(player, other) === (other[3] ?? 1)
+    )
+  )
+    companion.announce('stamp')
   const notice = $('#newBadge')
   notice.textContent = badge[1] + (n === goal ? ' ✓' : ' · ' + n + ' / ' + goal)
   notice.hidden = false
@@ -264,31 +367,19 @@ function captureMouse() {
     document.body.requestPointerLock?.()?.catch(() => {})
 }
 
-function openAlbum(chapter = 'tales') {
-  if (play.disabled || journal.dialog.open || (running && (cinema.active || climb)))
-    return
-  const resume = running
-  const player = book.current
-  const save = player === loadedPlayer
-    ? { index, rescued: !world.rescue.active, chick: world.rescue }
-    : player.save
-  if (resume) {
-    saveProgress()
-    keys.clear()
-    drag = null
-    companion.enable(false)
-    effects.enable(false)
-    music.pause()
-    ambience.pause()
-    playingWithLock = false
-    document.exitPointerLock?.()
-  }
-  journal.open(player, save, chapter, resume, trail, (choice) => {
-    trail = choice
-    if (!resume) {
-      if (choice !== null) start(false)
-      return
-    }
+function openAlbum() {
+  if (!running || journal.dialog.open || cinema.active || climb) return
+  const save = { index, rescued: !world.rescue.active, chick: world.rescue }
+  saveProgress()
+  keys.clear()
+  drag = null
+  companion.enable(false)
+  effects.enable(false)
+  music.pause()
+  ambience.pause()
+  playingWithLock = false
+  document.exitPointerLock?.()
+  journal.open(book.current, save, (choice) => {
     last = performance.now()
     captureMouse()
     if (!muted) {
@@ -297,10 +388,11 @@ function openAlbum(chapter = 'tales') {
       music.play()
       ambience.play(upstairs ? -19 : position.z, position, yaw)
     }
+    if (choice !== undefined) sense(choice)
   })
 }
-$('#openAlbum').onclick = $('#touchAlbum').onclick = () => openAlbum()
-$('#openGuide').onclick = () => openAlbum('guide')
+$('#quest').onclick = openAlbum
+$('#touchSenses').onclick = () => sense()
 
 function saveProgress() {
   if (!running || book.current.guest || loadedPlayer !== book.current) return
@@ -323,9 +415,10 @@ function updateLoftTask() {
   $('#task').textContent = upstairs.outside
     ? 'Sousedova půda'
     : 'Prozkoumej půdu'
-  $('#findKey').textContent = 'Najít žebřík'
+  endSenses()
 }
 function reset(saved) {
+  endSenses()
   companion.reset(!saved)
   $('#newBadge').hidden = true
   cinema.reset()
@@ -344,7 +437,7 @@ function reset(saved) {
   squeezing = false
   world.mouse.visible = true
   floor = true
-  yaw = -0.48
+  yaw = 0.06
   pitch = -0.095
   idle = land = 0
   if (saved) {
@@ -396,7 +489,6 @@ play.onclick = () => start(false)
 $('#replay').onclick = () => start(true)
 async function start(replay) {
   if (play.disabled) return
-  if (replay) trail = null
   const saved = replay ? null : book.current.save
   const fresh = !world || replay || loadedPlayer !== book.current
   $('#replay').disabled = true
@@ -502,7 +594,11 @@ function meow() {
   if (!running || view?.washAt != null) return
   const called = world.rescue.called
   world.rescue.call(position)
-  if (world.rescue.called !== called) saveProgress()
+  if (world.rescue.called !== called) {
+    endSenses()
+    score()
+    saveProgress()
+  }
   if (muted) callStart = audio.currentTime
   else
     voice.play((start, duration) => {
@@ -637,7 +733,7 @@ const movementKeys = new Set([
 onkeydown = (e) => {
   if ($('#profiles').open || journal.dialog.open) return
   if (e.code === 'Escape' && e.repeat) return
-  if (e.code === 'KeyJ' || (running && e.code === 'Tab')) {
+  if (running && (e.code === 'KeyJ' || e.code === 'Tab')) {
     e.preventDefault()
     if (!e.repeat) openAlbum()
     return
@@ -689,11 +785,7 @@ onkeydown = (e) => {
   }
   keys.add(e.code)
   if (e.code === 'Escape' || e.code === 'KeyP') return stop()
-  if (e.code === 'KeyM') {
-    const d = destinationPoint().clone().sub(position)
-    yaw = Math.atan2(-d.x, -d.z)
-    pitch = -Math.atan2(0.27, Math.max(0.5, Math.hypot(d.x, d.z)))
-  }
+  if (e.code === 'KeyM' && !e.repeat) sense()
   if (e.code === 'Space') {
     e.preventDefault()
     if (!e.repeat) jump()
@@ -702,11 +794,18 @@ onkeydown = (e) => {
 onkeyup = (e) => keys.delete(e.code)
 function look(x, y) {
   if (cinema.active) return
+  if (focus && (x || y)) focus.turn = null
   yaw -= x
   pitch = T.MathUtils.clamp(pitch - y, -1.23, 1.19)
 }
 onpointerdown = (e) => {
-  if (!running || journal.dialog.open || cinema.active || e.target.closest('button')) return
+  if (
+    !running ||
+    journal.dialog.open ||
+    cinema.active ||
+    e.target.closest('button')
+  )
+    return
   if (e.pointerType === 'mouse' && !document.pointerLockElement) captureMouse()
   leavePortrait()
   intro = 0
@@ -1025,7 +1124,7 @@ function catchVisitor(reach) {
 function playStory(dt, speed) {
   const { rescue, mouse, toys } = world
   if (rescue.update(time, dt, position, speed, peep)) {
-    if (trail === 1) trail = null
+    if (focus?.story === 1) endSenses()
     reward()
     companion.announce(completed() ? 'finished' : 'rescued')
     celebrationUntil = time + 3
@@ -1073,12 +1172,12 @@ function playStory(dt, speed) {
     }
   } else if (time - catchTime >= CONTACT_TIME) {
     setSneak(false)
-    reward(true)
+    if (focus?.story === 0 || !index) endSenses()
     if (index === 0) companion.announce('firstCatch')
     index++
+    reward(true)
     catchTime = null
     if (index === route.length) {
-      if (trail === 0) trail = null
       companion.announce(completed() ? 'finished' : 'goodbye')
       mouse.userData.lastCatch = mouse.position.clone()
       mouse.userData.lastYaw = mouse.rotation.y
@@ -1097,13 +1196,13 @@ function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
   const paw = touch ? 'Tlapka' : 'F'
-  if (exploring() && time < 9 && position.z > 12)
+  if (!focus && exploring() && time < 9 && position.z > 12)
     return 'Vlevo pípá kuřátko. Na cestě si hraje myška.'
   if (time - farewellAt < 3.3)
     return 'Chytila jsi myšku! Ještě na tebe vykoukne z dírky.'
   if (time < celebrationUntil)
     return completed()
-      ? 'Vše splněno! Teď se můžeš s Mínou dál toulat.'
+      ? 'Oba příběhy dokončeny! Teď se můžeš s Mínou dál toulat.'
       : q.active
       ? 'Myška je doma! Na zahradě ještě pípá kuřátko.'
       : 'Kuřátko je doma! Myška si chce dál hrát.'
@@ -1281,6 +1380,21 @@ function frame(now) {
   }
   mina.root.visible = false
   time += dt
+  if (focus) {
+    const age = time - focus.start
+    if (
+      age >= 6 ||
+      climb ||
+      (focus.p.distanceTo(position) < 0.32 && focus.story == null)
+    )
+      endSenses()
+    else if (focus.turn) {
+      const pose = focus.turn(age)
+      yaw = pose.yaw
+      pitch = pose.pitch
+      if (pose.done) focus.turn = null
+    }
+  }
   const ox = position.x,
     oz = position.z
   if (climb) climbStep(dt)
@@ -1369,46 +1483,17 @@ function frame(now) {
     paws.rig.visible = false
   }
   engine.render(cut || distance > 0 || catchTime !== null, time)
-  const destination = destinationPoint()
-  const pt = destination.clone()
-  pt.y += 0.56
-  const behind = pt.clone().applyMatrix4(camera.matrixWorldInverse).z > 0
-  pt.project(camera)
-  const edge = behind || Math.abs(pt.x) > 0.88 || Math.abs(pt.y) > 0.78
-  let x = behind
-    ? pt.x > 0
-      ? 6
-      : 94
-    : T.MathUtils.clamp(50 + pt.x * 50, 6, 94)
-  target.classList.toggle('glowing', trail !== null && !edge)
-  target.style.left = x + '%'
-  const top = behind ? 52 : T.MathUtils.clamp(50 - pt.y * 50, 15, 82)
-  const aboveKeys = edge && x < 12 && !controls.classList.contains('compact')
-  target.style.top = (aboveKeys ? Math.min(top, 26) : top) + '%'
-  $('#target span').textContent = edge
-    ? x < 12
-      ? '← Tudy'
-      : x > 88
-      ? 'Tudy →'
-      : pt.y > 0
-      ? '↑'
-      : '↓'
-    : Math.ceil(destination.distanceTo(position)) + ' m'
+  drawPaws(camera)
   const barrier =
     position.x < 8.62 &&
     [7, -1, -9].find((z) => Math.abs(position.z - z) < 0.73 && position.y < 0.1)
-  hint.hidden =
-    !barrier &&
-    (completed() ||
-      (time > 10 && (!edge || matchMedia('(pointer:coarse)').matches)))
+  hint.hidden = !barrier && (time > 8 || completed())
   hint.textContent = barrier
     ? 'Přeskoč trám!  ·  ' +
       (matchMedia('(pointer:coarse)').matches ? 'Skok' : 'Mezerník')
     : matchMedia('(pointer:coarse)').matches
-    ? 'Tažením se rozhlížej. Podrž ↑ a běž za myškou.'
-    : edge
-    ? 'Stiskni M a otoč se za tlapkou.'
-    : 'Rozhlížej se myší a klávesou W běž za myškou.'
+    ? 'Tažením se rozhlížej. Podrž ↑ a pojď blíž.'
+    : 'Rozhlížej se myší. Stiskni M pro kočičí smysly.'
   if (!guidingChick() && !completed() && !barrier && aim.z < -14) {
     const chapter = index - (route.length - cottageRoute.length)
     const clues = [
@@ -1430,7 +1515,6 @@ function frame(now) {
   const nearby = floor && catchTime === null && atLadder(position)
   const blocked = cut || climb || upstairs || !floor || catchTime !== null
   companion.update(dt, blocked ? null : spokenHint(nearby, barrier), blocked)
-  target.hidden = !!climb || !!nearby || (completed() && !upstairs)
   $('#jumpKey').textContent = nearby
     ? upstairs
       ? 'Sestoupit'
@@ -1461,7 +1545,7 @@ function frame(now) {
         (upstairs ? 'Slez po žebříku' : 'Vylez na půdu') + ' · ' + action
     else if (upstairs)
       hint.textContent =
-        'Prozkoumej balíky slámy. Tlapka tě dovede zpátky k žebříku.'
+        'Prozkoumej balíky slámy. Kočičí smysly ukážou cestu dolů.'
     else if (byGardenLadder)
       hint.textContent =
         'U plotu je žebřík na sousedovu půdu. Zkus k němu přijít!'
@@ -1476,14 +1560,6 @@ function frame(now) {
       if (text) {
         hint.hidden = false
         hint.textContent = text
-        target.hidden =
-          completed() ||
-          !!(
-            !guidingChick() &&
-            mind.hidden &&
-            !edge &&
-            destination.distanceTo(position) < 3.2
-          )
       }
     }
   }
@@ -1492,14 +1568,12 @@ function frame(now) {
     hint.hidden = false
     hint.textContent = local
   }
-  if (exploring() && !upstairs) {
-    target.hidden = true
-    if (!local && !barrier && !nearby && time >= 9) hint.hidden = true
+  if (exploring() && !upstairs && !local && !barrier && !nearby && time >= 9)
+    hint.hidden = true
+  if (focus?.hint && !barrier && !nearby && !upstairs) {
+    hint.hidden = false
+    hint.textContent = focus.hint
   }
-  if (position.x > 9.5) {
-    target.hidden = false
-    $('#task').textContent = 'Zpět k zahradě'
-    $('#findKey').textContent = 'Najít zahradu'
-  }
+
   requestAnimationFrame(frame)
 }

@@ -1,5 +1,5 @@
 import { cottageLoft, gardenLoft } from './loft.js?hay'
-import { path } from './world.js?story'
+import { path, gardenRoute } from './world.js?story'
 const { sin, cos, abs, min, max } = Math
 function ease(t) {
   t = min(1, max(0, t))
@@ -64,6 +64,13 @@ export function accessible(x, z) {
   if (x >= 29.8 && x <= 38.2 && z >= 0.8 && z <= 7.2) return false
   return true
 }
+// The first three indices are also used by existing player saves.
+export const leafSites = [
+  ...gardenRoute.filter((stop) => stop[2] === 'leaves'),
+  [-3.4, 12.4],
+  [4.4, 4.35],
+  [5, -6.6],
+]
 export const cartons = [
   [-6.58, 0, -14.02],
   [-1.42, 0, -17.24],

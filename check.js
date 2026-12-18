@@ -1177,3 +1177,62 @@ import { gameGuide } from './guide.js'
   assert.equal(player.volume, 0.24)
   console.log('New game introduction, music balance, pause, hint timing and priority passed')
 }
+
+import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
+{
+  const toys = playthings(new T.Scene(), {}, {})
+  const origin = new T.Vector3(-1.85, 0, 13.55)
+  const guest = {}
+  const first = discoveries(guest, toys, origin)[0]
+  assert.equal(first.p, toys.piles[3].p)
+  assert.ok(collect(guest, 'pile', 3))
+  assert.ok(!discoveries(guest, toys, origin).some((d) => d.p === first.p))
+  const old = profiles(
+    () => ({
+      getItem: () => JSON.stringify([{ name: 'Julie', album: { pile: 7 } }]),
+    }),
+    () => assert.fail('Unexpected profile failure')
+  )
+  const pile = badges.find((b) => b[0] === 'pile')
+  assert.equal(count(old.players[1], pile), toys.piles.length)
+  const player = {}
+  for (const [id, , , goal = 1] of badges)
+    for (let i = 0; i < goal; i++) collect(player, id, i)
+  assert.deepEqual(discoveries(player, toys, origin), [])
+  const bank = new T.Vector3(26, 0, -6)
+  assert.equal(waypoint(origin, bank).z, -4)
+  assert.equal(waypoint(bank, origin).z, -2)
+  assert.equal(waypoint(origin, toys.wool.p).x, -4.95)
+  const turn = turnTo(
+    origin,
+    Math.PI - 0.1,
+    0,
+    origin.clone().add(new T.Vector3(0.1, 0, 1))
+  )
+  assert.equal(turn(0).yaw, Math.PI - 0.1)
+  assert.ok(
+    turn(2).done && turn(2).yaw > Math.PI && turn(2).yaw < Math.PI + 0.2
+  )
+  const children = Array.from({ length: 3 }, () => ({
+    hidden: true, style: {},
+    lastElementChild: {},
+  }))
+  const marks = pawMarkers({ children })
+  const camera = new T.PerspectiveCamera(67, 1.6, 0.035, 80)
+  camera.position.copy(origin)
+  camera.position.y = 0.39
+  camera.rotation.set(-0.095, 0.06, 0, 'YXZ')
+  camera.updateMatrixWorld()
+  marks.place(camera, new T.Vector3(0, 0, 10), 0.37)
+  marks.place(camera, new T.Vector3(-3.85, 0, 10.72), 0.46)
+  marks.finish()
+  assert.deepEqual(
+    children.map((c) => c.hidden),
+    [false, false, true]
+  )
+  marks.finish()
+  assert.ok(children.every((c) => c.hidden))
+  console.log(
+    'Senses, opening markers, discoveries, legacy badges and turn direction passed'
+  )
+}

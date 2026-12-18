@@ -10,12 +10,14 @@ The game opens as **Host** (guest) every time. Guest progress lasts only until t
 
 Click or press a movement key to skip the opening camera move. Hold Shift to run.
 Use F or left click to swipe at apples, wool and leaf piles. You can also jump into the leaves.
-X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. M turns toward the current objective.
+X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. Press M or tap the paw to sense nearby discoveries, follow an animal or find a way down from the attic. The glow lasts six seconds. Looking around cancels the turn.
+
+During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue and badges. Pick **Ukázat cestu** for a short hint about either adventure.
 The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. You can finish the two stories in either order. Named profiles remember both.
 
 ## Around the village
 
-Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press F to ring the bell. M points back toward the garden when outside.
+Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press F to ring the bell.
 Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use F near the cup or curtains and C by the stove to rest. Standing still by the stove for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
 
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
@@ -24,10 +26,10 @@ Two other chicks still freely explore the garden.
 The soundtrack alternates between two tracks.
 
 Both attics are optional detours. Find the outdoor ladder against the green-shuttered gable on the left between the second and third hedges. In the cottage, turn left beyond the door and approach the ladder by the stove.
-Press Space (or tap Nahoru) to climb. Jump onto straw bales and follow the paw or press M to find the hatch.
+Press Space (or tap Nahoru) to climb. Jump onto straw bales and press M to find the hatch.
 Press Space (or tap Dolů) beside it to descend. The garden soundtrack fades into Misty Village Paths as the climb starts and resumes downstairs. The boards occasionally creak underfoot in both attics.
 
-Follow the paw to catch the mouse. Move with WASD, turn with the mouse
+Glowing paws mark the first encounter with each animal. Move with WASD, turn with the mouse
 (drag if pointer lock is unavailable) or arrow keys, and jump with Space.
 Press C or tap Mína to sit and watch the camera orbit. Press C again, tap the scene or move to return. After 12 seconds of inactivity the camera circles Mína. She looks around, follows nearby butterflies, sits down, washes a paw, stretches and yawns. After about a minute she lies down and eventually purrs. The timing varies each time.
 

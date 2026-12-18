@@ -1,6 +1,6 @@
 import { route } from './world.js?story'
 import { rescued, total } from './profiles.js?meadow'
-import { cartons, puddles } from './country.js'
+import { cartons, puddles, leafSites } from './country.js'
 
 export const badges = [
   ['apple', 'Červené jablíčko', 'Pošťouchni tlapkou jablíčko v zahradě.'],
@@ -13,7 +13,7 @@ export const badges = [
     'pile',
     'Podzimní rošťanda',
     'Rozhrábni všechny hromádky listí. Můžeš do nich i skočit.',
-    route.filter((s) => s[2] === 'leaves').length,
+    leafSites.length,
   ],
   [
     'puddle',
@@ -75,6 +75,7 @@ export function collect(player, id, location = 0) {
   const goal = badge[3] ?? 1
   if (!Number.isInteger(location) || location < 0 || location >= goal) return
   const album = (player.album ??= {})
+  if (id === 'pile') album.pileVersion = 2
   const bit = 1 << location
   if (album[id] & bit) return
   album[id] = album[id] | bit

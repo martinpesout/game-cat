@@ -1,7 +1,7 @@
 import { apples } from './orchard.js'
-import { boundaries } from './country.js'
+import { boundaries, leafSites } from './country.js'
 import * as T from 'three'
-import { boxes, random, gardenRoute, trees } from './world.js?story'
+import { boxes, random, trees } from './world.js?story'
 import { ladderBlocks } from './loft.js?hay'
 import { pitDistance } from './pit.js?stone'
 
@@ -195,18 +195,11 @@ function toys(scene, mats, shapes) {
 
 function leafPiles(scene, material) {
   const r = random(982)
-  const sites = gardenRoute
-    .filter((stop) => stop[2] === 'leaves')
-    .concat([
-      [-3.4, 12.4],
-      [4.4, 4.35],
-      [5, -6.6],
-    ])
   const count = 240
   const leaves = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1, 2, 2),
     material,
-    count * sites.length
+    count * leafSites.length
   )
   const pos = leaves.geometry.attributes.position
   for (let i = 0; i < pos.count; i++)
@@ -216,7 +209,7 @@ function leafPiles(scene, material) {
   leaves.frustumCulled = false
   scene.add(leaves)
   const o = new T.Object3D()
-  const piles = sites.map(([x, z], k) => {
+  const piles = leafSites.map(([x, z], k) => {
     const pile = {
       p: new T.Vector3(x, 0.02, z),
       age: 0,
@@ -339,6 +332,7 @@ export function playthings(scene, mats, shapes) {
     nearest,
     strike,
     reset,
+    balls: balls.balls,
     wool: balls.wool,
     piles: leaves.piles,
     update(dt) {

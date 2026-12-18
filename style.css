@@ -169,7 +169,6 @@ footer svg {
   text-align: center;
   text-shadow: 0 1px 5px #321;
 }
-#quest,
 #hint,
 #sleepTimer {
   background: #231909c9;
@@ -177,9 +176,89 @@ footer svg {
   padding: 13px 22px;
 }
 #quest {
+  pointer-events: auto;
   position: absolute;
-  top: 4vh;
-  left: 3vw;
+  top: 3vh;
+  left: 2vw;
+  display: flex;
+  width: auto;
+  height: auto;
+  padding: 8px 13px 8px 9px;
+  gap: 10px;
+  border: 2px solid #925928;
+  border-radius: 12px 21px 12px 15px;
+  color: #482911;
+  background: linear-gradient(110deg, #efd49b, #fff4d7 45%, #ffe6b4);
+  box-shadow: inset 0 0 0 2px #fff3cc, 0 3px 0 #79401f, 0 5px 16px #2b140959;
+  text-shadow: none;
+  backdrop-filter: none;
+}
+.diaryIcon, .tallies span::before {
+  content: '';
+  display: block;
+  background: url(assets/journal-icons.webp) 0 0/200% 200%;
+  mix-blend-mode: multiply;
+  width: 26px;
+  aspect-ratio: 1;
+}
+.diaryIcon {width: 57px; background-position: 100% 100%}
+.activity {text-align: left; min-width: 175px}
+#task {font: bold 19px/1.2 Georgia, serif}
+.tallies, .tallies span {display:flex; align-items:center}
+.tallies {gap: 10px; margin-top: 3px; font: bold 14px Arial; font-variant-numeric:tabular-nums}
+.tallies span {gap: 3px}
+.tallies .chickCount::before {background-position: 100% 0}
+.tallies .badgeCount::before {background-position: 0 100%}
+.diaryKey {border-left: 1px solid #97653455; padding-left: 10px; font: bold 13px Georgia}
+.diaryKey kbd {
+  display:block; margin:0 auto 5px; width:27px; padding:3px;
+  border:1px solid #283f31; border-radius:6px; background:#335944;
+  color:#fff5cb; font:bold 15px Arial; box-shadow:0 2px #213627;
+}
+#newBadge {position:absolute;top:calc(3vh + 90px);left:2vw;background:#38210ded;color:#ffdc91;border:1px solid #efb85d;padding:10px 18px;border-radius:20px}
+#touchSenses {display:none;pointer-events:auto;position:absolute;right:calc(3.5vw + 55px);top:4vh;color:#ffdb78}
+@media (pointer:coarse){
+  #touchSenses {display:flex}
+  .diaryKey {display:none}
+}
+@media (max-width:680px), (max-height:550px) {
+  #quest {padding:5px 7px;gap:4px}
+  .diaryIcon {width:38px}
+  .activity {min-width:0}
+  #task {font-size:15px}
+  .tallies {gap:5px;font-size:12px}
+  .tallies span::before {width:19px}
+  .diaryKey {padding-left:5px}
+  #newBadge {top:calc(3vh + 68px)}
+}
+@media (max-width:365px) {
+  #touchSenses {right:3.5vw;top:calc(4vh + 55px)}
+}
+#markers > div {
+  position:absolute;
+  transform:translate(-50%, -50%);
+  color:#fff6bc;
+  filter:drop-shadow(0 2px 2px #5f3000);
+}
+#markers svg {
+  display:block;width:31px;height:31px;
+  filter:drop-shadow(0 0 3px #ffae00) drop-shadow(0 0 9px #ffce35);
+}
+#markers > div::before {
+  content:"";position:absolute;inset:-26px;
+  background:radial-gradient(#ffc53780, #ffae113a 40%, transparent 70%);
+}
+#markers span:not(:empty) {
+  position:absolute;top:-30px;left:50%;transform:translateX(-50%);
+  white-space:nowrap;font:bold 14px Georgia;padding:4px 9px;border-radius:12px;
+  background:#3a230cda;color:#fff4cf;
+}
+#hud::before {content:"";position:absolute;inset:0;opacity:0;transition:opacity .55s;background:radial-gradient(ellipse,transparent 50%,#4a270e59)}
+#hud.listening::before {opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  #markers svg {animation:floatPaw 2.4s ease-in-out infinite}
+  #markers > div:nth-child(2) svg {animation-delay:-.8s}
+  @keyframes floatPaw {50%{transform:translateY(-6px)}}
 }
 #hints {
   position: absolute;
@@ -217,22 +296,6 @@ footer svg {
   stroke-linecap: round;
 }
 #sleepSeconds { color: #ffd47d; }
-#target {
-  position: absolute;
-  color: #ffd36c;
-  transform: translate(-50%, -50%);
-  font-weight: bold;
-  filter: drop-shadow(0 1px 3px #442000);
-}
-#target svg {
-  display: block;
-  margin: auto;
-  width: 32px;
-  height: 32px;
-}
-#target span {
-  color: white;
-}
 #touch {
   display: none;
 }
@@ -278,9 +341,6 @@ footer svg {
   footer {
     display: none;
   }
-  #quest {
-    top: 12vh;
-  }
   p {
     margin-bottom: 3vh;
   }
@@ -294,19 +354,6 @@ footer svg {
   }
 }
 
-#points,
-#reward {
-  color: #ffd47d;
-}
-#reward {
-  position: absolute;
-  left: 100%;
-  margin-left: 10px;
-  opacity: 0;
-  font-size: 26px;
-  font-weight: bold;
-  top: 8px;
-}
 @media (max-height: 480px) {
   #play {
     display: inline-flex;
@@ -475,16 +522,6 @@ footer svg {
 }
 
 /* Míniny vzpomínky */
-#openAlbum {width:auto;gap:9px;padding:0 16px;font:bold 15px Georgia,serif}
-#openGuide {font-size:20px}
-#touchAlbum {display:none;pointer-events:auto;position:absolute;right:calc(3.5vw + 55px);top:4vh;font-size:21px}
-@media (pointer:coarse){#touchAlbum{display:flex}}
-#newBadge {position:absolute;top:14vh;left:3vw;background:#38210ded;color:#ffdc91;border:1px solid #efb85d;padding:10px 18px;border-radius:20px}
-#target.glowing svg {filter:drop-shadow(0 0 5px #ffcf52) drop-shadow(0 0 12px #f7a324)}
-@media(prefers-reduced-motion:no-preference){
-  #target.glowing svg {animation:floatPaw 2.4s ease-in-out infinite}
-  @keyframes floatPaw {50%{transform:translateY(-5px)}}
-}
 #album {color:#482914;background:#67331c;border:2px solid #a3693a;border-radius:18px;padding:8px;width:min(940px,96vw);max-width:96vw;max-height:95dvh;box-shadow:0 18px 70px #170e09b0;font:17px/1.35 Georgia,serif;touch-action:pan-y;overscroll-behavior:contain}
 #album::backdrop {background:#140e08ad;backdrop-filter:blur(5px)}
 .binding {border-radius:11px;background:linear-gradient(105deg,#7c4429,#4a2217);padding:0 5px 5px}
@@ -522,8 +559,7 @@ footer svg {
 #badgeArt {width:min(70%,30vh)}
 #stamps span.earned:after {content:'✓';position:absolute;bottom:-7%;right:-10%;color:white;background:#465d33;border-radius:50%;font:bold 16px/22px Arial;width:22px}
 @media(max-width:680px){
-  #openAlbum span,#owner{display:none}
-  #openAlbum {padding:0;width:46px}
+  #owner{display:none}
   nav {gap:6px}
   .spread {grid-template-columns:1fr}
   #album .chapters button {font-size:13px;padding:6px}

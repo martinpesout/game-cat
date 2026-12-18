@@ -136,6 +136,8 @@ function sampleSequence(context, url, calls) {
 
 // Let the garden sound carry through the open door.
 export function gardenSounds(context) {
+  const background = context.createGain()
+  background.connect(context.destination)
   const birds = new Audio('assets/birds.mp3')
   birds.loop = true
   const filter = context.createBiquadFilter()
@@ -146,7 +148,7 @@ export function gardenSounds(context) {
     .createMediaElementSource(birds)
     .connect(filter)
     .connect(volume)
-    .connect(context.destination)
+    .connect(background)
   const crackle = new Audio('assets/fire.mp3')
   crackle.loop = true
   const fire = context.createGain()
@@ -156,7 +158,7 @@ export function gardenSounds(context) {
     .createMediaElementSource(crackle)
     .connect(fire)
     .connect(pan)
-    .connect(context.destination)
+    .connect(background)
   let last,
     previousLevel = 0,
     previousPan = 0
@@ -186,6 +188,12 @@ export function gardenSounds(context) {
   }
   return {
     move,
+    listen() {
+      const now = context.currentTime
+      background.gain.cancelScheduledValues(now)
+      background.gain.setTargetAtTime(0.28, now, 0.12)
+      background.gain.setTargetAtTime(1, now + 2.4, 0.6)
+    },
     play(z, position, yaw) {
       move(z, position, yaw)
       crackle.play().catch((error) => {

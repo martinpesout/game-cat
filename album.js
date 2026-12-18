@@ -67,11 +67,11 @@ export function album(muted) {
   }
   return {
     dialog,
-    open(p, save, chapter, resume, trail, onReturn) {
+    open(p, save, onReturn) {
       player = p
-      let picked = false
+      let trail
       $('#owner').textContent = p.guest ? 'Host · bez ukládání' : p.name
-      $('#closeAlbum').textContent = resume ? 'Zpět do hry ×' : 'Zavřít ×'
+      $('#closeAlbum').textContent = 'Zpět do hry ×'
       $('#tales').replaceChildren(
         ...stories(save).map(([name, n, total, id], i) => {
           const leaf = $('template').content.firstElementChild.cloneNode(true)
@@ -85,11 +85,9 @@ export function album(muted) {
           read(leaf.querySelector('.listen'), id)
           const track = leaf.querySelector('.track')
           track.hidden = n === total
-          track.querySelector('span').textContent =
-            trail === i ? 'Skrýt stopu' : 'Ukázat cestu'
+          track.querySelector('span').textContent = 'Ukázat cestu'
           track.onclick = () => {
-            picked = true
-            trail = trail === i ? null : i
+            trail = i
             close()
           }
           return leaf
@@ -126,14 +124,13 @@ export function album(muted) {
         block.querySelector('p').textContent = lines[id]
         read(block.querySelector('button'), id)
       }
-      page(chapter)
+      page('tales')
       // Restore mouse capture within the click/key gesture, before the async close event.
       finish = () => {
         guide.stop()
-        if (resume || picked) onReturn(trail)
+        onReturn(trail)
       }
       dialog.showModal()
-      if (chapter === 'guide') guide.speak('welcome')
     },
   }
 }

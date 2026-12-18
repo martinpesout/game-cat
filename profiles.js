@@ -43,6 +43,13 @@ export function profiles(storage, warn) {
         )
       )
         throw Error('Invalid save')
+      // Preserve badges earned before all six garden piles counted.
+      for (const { album } of loaded) {
+        if (album?.pile === 7 && !album.pileVersion) {
+          album.pile = 63
+          album.pileVersion = 2
+        }
+      }
       players.push(...loaded)
     }
   } catch {
@@ -120,7 +127,11 @@ export function progress(player) {
     : s.pose[2] < -15
     ? 'Chaloupka'
     : 'Zahrada'
-  return place + ' · ' + s.points + ' / ' + total
+  const mouse = route
+    .slice(0, s.index)
+    .filter((stop) => stop[2] !== 'pass').length
+  const chick = rescued(s) ? 2 : s.chick?.called ? 1 : 0
+  return place + ' · 🐭 ' + mouse + '/' + (total - 1) + ' · 🐥 ' + chick + '/2'
 }
 
 export function profileMenu(onChange) {
