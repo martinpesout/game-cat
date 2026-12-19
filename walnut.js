@@ -35,6 +35,13 @@ export const nutLanes = [0, 3, 2]
 export const nuts = nutLanes.map((i) => limbs[i].point(limbs[i].length - 0.32))
 export const top = 4.46
 const clamp = (x, l, h) => min(h, max(l, x))
+export function treeInput(key) {
+  return {
+    forward: (key('KeyW') || key('ArrowUp')) - (key('KeyS') || key('ArrowDown')),
+    side: (key('KeyD') || key('ArrowRight')) - (key('KeyA') || key('ArrowLeft')),
+  }
+}
+
 export function climber() {
   let lane = -1,
     height = 0,

@@ -1279,9 +1279,17 @@ import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js'
   )
 }
 
-import { climber, limbs, nuts, radial, top, tree, nearTree } from './walnut.js'
+import { treeInput, climber, limbs, nuts, radial, top, tree, nearTree } from './walnut.js'
 import { squirrel } from './squirrel.js'
 {
+  const input = (...keys) => treeInput(code => keys.includes(code))
+  for (const [letter, arrow] of [['W', 'Up'], ['S', 'Down'], ['A', 'Left'], ['D', 'Right']]) {
+    const expected = input('Key' + letter)
+    assert.deepEqual(input('Arrow' + arrow), expected)
+    assert.deepEqual(input('Key' + letter, 'Arrow' + arrow), expected)
+  }
+  assert.deepEqual(input('ArrowUp', 'ArrowLeft'), { forward: 1, side: -1 })
+  assert.deepEqual(input('KeyW', 'ArrowDown', 'KeyD', 'ArrowLeft'), { forward: 0, side: 0 })
   const approach = radial(0, 1.65, 0)
   for (let i = 0; i < 180; i++) advance(approach, { x: 0, z: -1 }, 0, 1 / 90)
   assert.ok(nearTree(approach) && approach.distanceTo(tree) > 0.55)

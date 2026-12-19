@@ -4,6 +4,7 @@ import { coop, byCoop, inCoop } from './coop.js'
 import {
   tree,
   climber,
+  treeInput,
   limbs,
   nuts,
   nutLanes,
@@ -830,14 +831,13 @@ function strikeNut() {
 function treeFrame(dt) {
   const c = climbTree,
     camera = engine.camera
-  const forward = key('KeyW') + key('ArrowUp') - key('KeyS') - key('ArrowDown')
-  const side = key('KeyD') - key('KeyA')
+  const { forward, side } = treeInput(key)
   const before = position.clone()
   const flight = c.flight
-  if (!nutSwipe) c.move(position, dt, Math.sign(forward), side)
+  if (!nutSwipe) c.move(position, dt, forward, side)
   const speed = before.distanceTo(position) / Math.max(0.001, dt)
   if (!c.flight && c.lane >= 0)
-    look((key('ArrowRight') - key('ArrowLeft')) * dt * 1.85, 0)
+    look(side * dt * 1.85, 0)
   if (flight && !c.flight) {
     rustle()
     engine.invalidateHistory()
@@ -932,7 +932,7 @@ function treeFrame(dt) {
   engine.render(true, time)
   const touch = matchMedia('(pointer:coarse)').matches
   const jumpKey = touch ? 'Skok' : 'Mezerník'
-  const back = touch ? '↓' : 'S'
+  const back = touch ? '↓' : 'S / ↓'
   const help = treeSense > time
   const available = nutLanes.filter((i, j) => !(mask & (1 << j)))
   const next = available.sort(
@@ -961,17 +961,17 @@ function treeFrame(dt) {
         Math.abs(wrap(b.a - c.az)) > 1.4 &&
         Math.abs(delta) < 0.46
       const direction = blockedFork
-        ? (touch ? '← →' : 'A D') + ' · Obejdi kmen z druhé strany'
+        ? (touch ? '← →' : 'A D / ← →') + ' · Obejdi kmen z druhé strany'
         : Math.abs(delta) > 0.45
         ? delta > 0
-          ? (touch ? '↑' : 'W') + ' · Výš'
+          ? (touch ? '↑' : 'W / ↑') + ' · Výš'
           : back + ' · Níž'
         : wrap(b.a - c.az) < 0
-        ? (touch ? '←' : 'A') + ' · Doleva'
-        : (touch ? '→' : 'D') + ' · Doprava'
+        ? (touch ? '←' : 'A / ←') + ' · Doleva'
+        : (touch ? '→' : 'D / →') + ' · Doprava'
       text = blockedFork
         ? direction
-        : direction + '   ' + (touch ? '← →' : 'A D') + ' · Kolem kmene'
+        : direction + '   ' + (touch ? '← →' : 'A D / ← →') + ' · Kolem kmene'
       if (help) markers.place(camera, b.point(0.91), 0.22, 'Větev', true)
     } else text = 'Všechny oříšky jsou doma!   ' + back + ' · Dolů'
   } else {
@@ -985,7 +985,7 @@ function treeFrame(dt) {
       : reach
       ? (touch ? 'Tlapka' : 'Mezerník') + ' · Pošťouchni oříšek'
       : missing
-      ? (touch ? '↑' : 'W') + ' · Blíž k oříšku'
+      ? (touch ? '↑' : 'W / ↑') + ' · Blíž k oříšku'
       : (option ? jumpKey + ' · Přeskoč na vedlejší větev   ' : '') +
         back +
         ' · Zpět ke kmeni'
@@ -1155,6 +1155,7 @@ onkeydown = (e) => {
     if (!e.repeat) setSneak(!sneak)
     return
   }
+  if (climbTree.active && e.code.startsWith('Arrow')) e.preventDefault()
   keys.add(e.code)
   if (e.code === 'Escape' || e.code === 'KeyP') return stop()
   if (e.code === 'KeyM' && !e.repeat) sense()
