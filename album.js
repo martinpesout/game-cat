@@ -1,11 +1,44 @@
-import { badges, stories, count } from './memories.js?cs3'
-import { narrator, lines } from './guide.js?cs4'
+import { badges, stories, count } from './memories.js?nest'
+import { narrator, lines } from './guide.js?nest-voice'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
   const $ = (s) => dialog.querySelector(s)
   const guide = narrator($('#voiceStatus'), muted, music)
-  let player
+  const narrow = matchMedia('(max-width:680px)')
+  let player, chapter, selected
+  const offsets = { tales: 0, prizes: 0, guide: 0 }
+  function pageSize() {
+    return chapter === 'prizes' ? 9 : narrow.matches ? 1 : 2
+  }
+  function layout() {
+    const size = pageSize()
+    const items = Array.from(
+      $(chapter === 'prizes' ? '#stamps' : '#' + chapter).children
+    )
+    const page = Math.floor(offsets[chapter] / size)
+    const pages = Math.ceil(items.length / size)
+    items.forEach((item, i) => {
+      item.hidden = Math.floor(i / size) !== page
+    })
+    $('#prevPage').disabled = page === 0
+    $('#nextPage').disabled = page + 1 >= pages
+    $('#pageNumber').textContent = page + 1 + ' / ' + pages
+    $('#' + chapter).scrollTop = 0
+  }
+  function turn(delta) {
+    if ($(delta < 0 ? '#prevPage' : '#nextPage').disabled) return
+    guide.stop()
+    const size = pageSize()
+    offsets[chapter] = (Math.floor(offsets[chapter] / size) + delta) * size
+    if (chapter === 'prizes') select(offsets.prizes, false)
+    layout()
+  }
+  $('#prevPage').onclick = () => turn(-1)
+  $('#nextPage').onclick = () => turn(1)
+  narrow.onchange = () => {
+    if (dialog.open) layout()
+  }
   function read(button, id) {
     button.onclick = () => guide.speak(id)
     button.setAttribute('aria-label', 'Poslechnout si: ' + lines[id])
@@ -15,6 +48,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('nestArt', badges[i][0] === 'nest')
     element.classList.toggle('walnutArt', badges[i][0] === 'nuts')
     element.classList.toggle('melodyArt', badges[i][0] === 'melody')
     element.classList.toggle('summitArt', badges[i][0] === 'summit')
@@ -22,6 +56,7 @@ export function album(muted, music) {
       (i % 3) * 50 + '% ' + Math.floor(i / 3) * 50 + '%'
   }
   function select(i, listen) {
+    selected = i
     const b = badges[i],
       [id, title, hint, goal = 1] = b
     const n = count(player, b)
@@ -38,12 +73,15 @@ export function album(muted, music) {
     if (listen) guide.speak(id)
   }
   function page(name) {
+    chapter = name
+    if (chapter === 'prizes') offsets.prizes = selected
     guide.stop()
     for (const b of dialog.querySelectorAll('[data-page]')) {
       const active = b.dataset.page === name
       b.setAttribute('aria-pressed', active)
       $('#' + b.dataset.page).hidden = !active
     }
+    layout()
   }
   for (const b of dialog.querySelectorAll('[data-page]'))
     b.onclick = () => {
@@ -62,6 +100,11 @@ export function album(muted, music) {
     close()
   }
   dialog.onkeydown = (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      e.preventDefault()
+      e.stopPropagation()
+      turn(e.code === 'ArrowRight' ? 1 : -1)
+    }
     if (e.code === 'KeyJ' || e.code === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -71,27 +114,27 @@ export function album(muted, music) {
   return {
     dialog,
     open(p, save, onReturn) {
+      if (player !== p) offsets.tales = offsets.guide = 0
       player = p
       let trail
       $('#owner').textContent = p.guest ? 'Host · bez ukládání' : p.name
       $('#closeAlbum').textContent = 'Zpět do hry ×'
       $('#tales').replaceChildren(
         ...stories({ ...save, album: p.album }).map(
-          ([name, n, total, id], i) => {
+          ([name, n, total, id, unit, story]) => {
             const leaf = $('template').content.firstElementChild.cloneNode(true)
+            leaf.dataset.art = story
             leaf.querySelector('h3').textContent = name
             leaf.querySelector('p').textContent = lines[id]
             leaf.querySelector('small').textContent =
-              n === total
-                ? '✓ Splněno'
-                : ['Chycení', 'Kroky', 'Oříšky'][i] + ' · ' + n + ' / ' + total
+              n === total ? '✓ Splněno' : unit + ' · ' + n + ' / ' + total
             paint(leaf.querySelector('.picture'), n, total)
             read(leaf.querySelector('.listen'), id)
             const track = leaf.querySelector('.track')
             track.hidden = n === total
             track.querySelector('span').textContent = 'Ukázat cestu'
             track.onclick = () => {
-              trail = i
+              trail = story
               close()
             }
             return leaf

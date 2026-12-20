@@ -511,8 +511,11 @@ import { profiles, progress } from './profiles.js'
     pose: [-6, 0, -19, 0, 0],
   })
   assert.ok(load().players[1].won)
-  assert.match(progress(load().players[1]), /🐿️ 0\/3/)
+  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 4/)
   for(let i=0;i<3;i++)collect(second.current,'nuts',i)
+  second.save(second.current.save)
+  assert.doesNotMatch(progress(load().players[1]), /Dohráno/)
+  for(let i=0;i<4;i++)collect(second.current,'nest',i)
   second.save(second.current.save)
   assert.match(progress(load().players[1]), /Dohráno/)
   let conflict = false
@@ -1072,7 +1075,7 @@ console.log(
 )
 
 import { badges, collect, count, stories } from './memories.js'
-import { lines } from './guide.js'
+import { lines, nestCue } from './guide.js'
 for (const id of Object.keys(lines)) {
   assert.ok(statSync(`assets/guide/${id}.mp3`).size > 4000, id)
 }
@@ -1518,4 +1521,65 @@ import { actions, groundAction } from './action.js'
     assert.ok(actions[name].paw)
   }
   console.log('Shared Space and touch action priorities passed')
+}
+
+import { hedgehog } from './hedgehog.js'
+{
+  const scene = new T.Scene()
+  const hog = hedgehog(scene, new T.MeshBasicMaterial())
+  const player = new T.Vector3(-5.3, 0, -1.65)
+  const save = {}
+  const progress = () => stories(save).find(t => t[5] === 'nest')
+  let clock = 0
+  function walk(seconds, visible = true) {
+    for (let frame=0;frame<seconds*60;frame++) {
+      const prev = hog.root.position.clone()
+      hog.update(clock += 1/60,1/60,player,()=>visible)
+      assert.ok(hog.root.position.distanceTo(prev) <= .007)
+    }
+  }
+  assert.equal(hog.find(player), false, 'no encounter through the hedge')
+  player.z = .78
+  assert.ok(!hog.nearest(player,0))
+  assert.equal(nestCue(hog, player), 'nest')
+  assert.ok(hog.find(player))
+  assert.equal(nestCue(hog, player), 'nestLeaves')
+  assert.ok(!hog.find(player))
+  collect(save,'nest',0)
+  assert.equal(progress()[1],1)
+  walk(5,false)
+  assert.ok(hog.root.position.z > .7)
+  walk(10)
+  const wait = hog.root.position.clone()
+  for (let i=0;i<3;i++) {
+    const target = hog.goal(player)
+    player.set(target.x+.64,0,target.z)
+    const item = hog.nearest(player, Math.PI/2)
+    assert.equal(item.p,target)
+    assert.equal(groundAction({item,position:player,velocity:new T.Vector3(-1,0,0)}),'nest')
+    assert.ok(hog.sweep(item))
+    assert.ok(!hog.sweep(item))
+    collect(save,'nest',item.i+1)
+    assert.equal(progress()[1],i+2)
+    walk(1)
+    if(i<2) {
+      hog.reset(save.album.nest)
+      assert.ok(wait.distanceTo(hog.root.position)<.001)
+      assert.notEqual(hog.goal(player),target)
+    }
+  }
+  assert.ok(hog.done && !hog.sleeping)
+  assert.equal(nestCue(hog, player), null)
+  walk(8)
+  assert.ok(hog.sleeping && !hog.nearest(player,0))
+  assert.equal(nestCue(hog, player), 'nestHome')
+  assert.equal(nestCue(hog, new T.Vector3(5,0,10)), null)
+  const home = hog.root.position.clone()
+  assert.ok(home.distanceTo(wait)>.85)
+  hog.reset(save.album.nest)
+  assert.ok(hog.sleeping && home.distanceTo(hog.root.position)<.001)
+  assert.equal(progress()[3],'nestHome')
+  hog.reset()
+  assert.ok(!hog.found && !hog.sleeping)
+  console.log('Hedgehog encounter, movement, three leaf sweeps, resume and sleeping passed')
 }

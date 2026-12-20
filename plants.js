@@ -1,3 +1,4 @@
+import { verge } from './hedgehog.js'
 import { coop } from './coop.js'
 import { tree, limbs, radial, radius } from './walnut.js'
 import { cartonClearance } from './country.js?cartons'
@@ -544,7 +545,7 @@ export function plantGarden(scene, surface, view) {
       for (const [x, z, height, a, t, y = 0] of items) {
         // Allow for blade spread, bend and the strongest wind gust.
         if (Math.abs(x - coop.x) < 0.8 && Math.abs(z - coop.z) < 0.62) continue
-        const size = Math.min(height, (cartonClearance(x, z) - 0.05) / 1.5)
+        const size = Math.min(height, .024 + Math.max(0, verge(x,z))*.47, (cartonClearance(x, z) - 0.05) / 1.5)
         if (size < 0.02) continue
         put(
           'grass',

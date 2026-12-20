@@ -1,8 +1,16 @@
 import { tunes } from './bells.js'
 import { route } from './world.js?story'
-import { rescued, total } from './profiles.js?meadow'
+
 import { cartons, puddles, leafSites } from './country.js'
 
+export const total = route.filter((stop) => stop[2] !== 'pass').length + 1
+// Before free exploration a rescue was mandatory after the first catch.
+export function rescued(save) {
+  return save?.rescued ?? (!!save && save.index > 0 && !save.chick)
+}
+export function finished(save) {
+  return save?.index === route.length && rescued(save)
+}
 export const badges = [
   ['apple', 'Červené jablíčko', 'Pošťouchni tlapkou jablíčko v zahradě.'],
   [
@@ -57,6 +65,12 @@ export const badges = [
     'Na boku zvoničky pod malou stříškou visí pět zvonečků. Poslechni si melodii a zahraj ji stejně. Zmáčkni čísla nebo ťukni na zvonečky.',
     tunes.length,
   ],
+  [
+    'nest',
+    'Ježkův domeček',
+    'Za první kládou zahni doleva. Najdi ježka u živého plotu a nahrň mu tři hromádky listí k jabloni.',
+    4,
+  ],
   ['summit', 'Mistryně šplhání', 'Vyšplhej po kmeni ořešáku až do koruny.'],
 ]
 export function stories(save) {
@@ -64,6 +78,10 @@ export function stories(save) {
   const catches = route.slice(0, n).filter((s) => s[2] !== 'pass').length
   const chick = rescued(save) ? 2 : save?.chick?.called ? 1 : 0
   const mode = route[n]?.[2]
+  const nest = count(
+    save ?? {},
+    badges.find((b) => b[0] === 'nest')
+  )
   const found = count(
     save ?? {},
     badges.find((b) => b[0] === 'nuts')
@@ -76,15 +94,39 @@ export function stories(save) {
       !mode
         ? 'mouseHome'
         : mode === 'leaves'
-        ? 'leaves'
-        : mode === 'shy'
-        ? 'sneak'
-        : mode === 'pass'
-        ? 'follow'
-        : 'mouse',
+          ? 'leaves'
+          : mode === 'shy'
+            ? 'sneak'
+            : mode === 'pass'
+              ? 'follow'
+              : 'mouse',
+      'Chycení',
+      'mouse',
     ],
-    ['Ztracené kuřátko', chick, 2, ['chick', 'escort', 'chickHome'][chick]],
-    ['Veverčiny zásoby', found, 3, found === 3 ? 'nutHome' : 'nuts'],
+    [
+      'Ztracené kuřátko',
+      chick,
+      2,
+      ['chick', 'escort', 'chickHome'][chick],
+      'Kroky',
+      'chick',
+    ],
+    [
+      'Veverčiny zásoby',
+      found,
+      3,
+      found === 3 ? 'nutHome' : 'nuts',
+      'Oříšky',
+      'walnut',
+    ],
+    [
+      'Ježkův domeček',
+      nest,
+      4,
+      nest === 4 ? 'nestHome' : nest ? 'nestLeaves' : 'nest',
+      'Kroky',
+      'nest',
+    ],
   ]
 }
 // A location counts only once, even after replaying a story.

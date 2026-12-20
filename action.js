@@ -6,6 +6,7 @@ export const actions = {
   down: { label: 'Sestoupit', touch: 'Dolů' },
   tree: { label: 'Vyšplhat na strom', touch: 'Nahoru' },
   branch: { label: 'Skok na větev', touch: 'Skok' },
+  nest: paw('Nahrnout listí k jabloni'),
   nut: paw('Pošťouchnout oříšek'),
   mouse: paw('Chytit myšku'),
   leaves: paw('Rozhrábnout listí'),

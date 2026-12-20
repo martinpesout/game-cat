@@ -207,7 +207,7 @@ footer svg {
 .tallies, .tallies span {display:flex; align-items:center}
 .tallies {gap: 10px; margin-top: 3px; font: bold 14px Arial; font-variant-numeric:tabular-nums}
 .tallies span {gap: 3px}
-.tallies .chickCount::before {background-position: 100% 0}
+.tallies .storyCount::before {background:none;content:'Příběhy';width:auto;aspect-ratio:auto;font-family:Georgia,serif}
 .tallies .badgeCount::before {background-position: 0 100%}
 .diaryKey {border-left: 1px solid #97653455; padding-left: 10px; font: bold 13px Georgia}
 .diaryKey kbd {
@@ -549,7 +549,7 @@ footer svg {
 #guide button {margin:auto}
 #voiceStatus:not(:empty){text-align:center;color:#fff2d2;padding:8px}
 .picture,#badgeArt,#stamps span {display:block;position:relative;mix-blend-mode:multiply;background-size:200% 100%;background-image:url(assets/memories.webp);background-position:0 50%;height:clamp(130px,38vh,376px);aspect-ratio:3/4;max-width:100%}
-#tales article+article .picture {background-position:100% 50%}
+#tales [data-art=chick] .picture {background-position:100% 50%}
 .picture:before,#badgeArt:before,#stamps span:before {content:"";position:absolute;inset:0;background:inherit;filter:grayscale(1) sepia(.24) contrast(.77) brightness(1.16);mask-image:linear-gradient(to top,transparent calc(var(--color) - 4%),black calc(var(--color) + 4%))}
 #album .earned:before {display:none}
 #stamps {display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:min(100%,47vh);margin-top:12px}
@@ -578,15 +578,9 @@ footer svg {
   .picture {height:28vh}
   #album h3 {font-size:20px;margin:4px}
 }
-.tallies .nutCount::before {background: url(assets/squirrel-icon.webp) center / contain no-repeat;}
+
 #stamps .walnutArt,#badgeArt.walnutArt {background:url(assets/walnut.webp) 90% 37% / 205% auto!important}
 #stamps .summitArt,#badgeArt.summitArt {background:url(assets/walnut.webp) 5% 42% / 200% auto!important}
-#tales article:nth-child(3) .picture {background:url(assets/walnut.webp) center / contain no-repeat}
-@media(min-width:761px){
-  #tales {grid-template-columns:repeat(3,minmax(0,1fr))}
-  #tales .picture {height:auto;width:min(100%,26vh)}
-  #tales .actions {flex-wrap:wrap}
-}
 #treePad{display:none}
 @media(pointer:coarse){
  #treePad:not([hidden]){display:flex;position:absolute;left:5vw;bottom:calc(6vh + min(12vw,74px));gap:5px;pointer-events:auto}
@@ -675,4 +669,35 @@ footer svg {
   #melody .musicActions {gap:6px;flex-wrap:wrap}
   #melody .musicActions button {padding:0 10px;font-size:13px}
   #melody .complete strong {font-size:clamp(16px,5.2vw,24px)}
+}
+
+/* Keep the cover, binding and page controls still when turning a leaf. */
+#album {height:min(740px,95dvh);overflow:hidden}
+#album .binding {height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+#album .spread {overflow-y:auto;grid-auto-rows:minmax(min-content,1fr);background:#fff2d6}
+#album article {min-height:min-content}
+#album article > * {flex-shrink:0}
+#album .picture {height:clamp(112px,calc(75dvh - 294px),320px)}
+#album [data-art=walnut] .picture {background:url(assets/walnut.webp) center/contain no-repeat}
+#album [data-art=nest] .picture,#stamps .nestArt,#badgeArt.nestArt {
+  background:url(assets/hedgehog.webp) center/contain no-repeat!important
+}
+#album .pages {display:flex;align-items:center;justify-content:center;gap:14px;color:#ffe9ba;padding-top:6px}
+#album .pages button {font: bold 29px/1 Georgia;min-height:34px;padding:0 20px 4px}
+#album .pages button:disabled {opacity:.35;cursor:default}
+#pageNumber {font:bold 17px Georgia;min-width:60px;text-align:center}
+#album .actions {flex-wrap:wrap}
+#stamps {width:min(100%,45vh);grid-template-rows:repeat(3,1fr)}
+@media(max-width:680px) {
+  #album .picture {height:clamp(104px,calc(75dvh - 320px),270px)}
+  #album #stamps {width:min(56vw,25dvh)}
+  #album #prizes article {padding:8px}
+  #album #badgeArt {width:75px}
+  #album #badgeCount {display:none}
+}
+@media(max-height:500px){
+  #album header {padding:0 4px}
+  #album button {min-height:30px;padding:4px 8px}
+  #album .pages {padding-top:2px}
+  #album .picture {height:88px}
 }

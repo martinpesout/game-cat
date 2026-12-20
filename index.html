@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?encore" />
+  <link rel="stylesheet" href="style.css?nest" />
   <script type="importmap">
     {
       "imports": {
@@ -55,9 +55,7 @@
         <span class="diaryIcon" aria-hidden="true"></span>
         <span class="activity"><strong id="task">Prozkoumej zahradu</strong>
           <span class="tallies" aria-live="polite">
-            <span class="mouseCount" title="Myší honěná"></span>
-            <span class="chickCount" title="Ztracené kuřátko"></span>
-            <span class="nutCount" title="Veverčiny zásoby"></span>
+            <span class="storyCount" title="Splněná dobrodružství"></span>
             <span class="badgeCount" title="Odznáčky"></span>
           </span>
         </span>
@@ -196,6 +194,11 @@
             <div id="badges"><h3>Jak na odznáčky</h3><p></p><button>🔊 Odznáčky</button></div>
           </article>
         </div>
+        <div class="pages">
+          <button id="prevPage" aria-label="Předchozí stránka">‹</button>
+          <span id="pageNumber" aria-live="polite"></span>
+          <button id="nextPage" aria-label="Další stránka">›</button>
+        </div>
         <div role="status" id="voiceStatus"></div>
       </div>
     </dialog>
@@ -218,6 +221,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?encore"></script>
+    <script type="module" src="game.js?nest-voice"></script>
   </body>
 </html>

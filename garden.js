@@ -14,11 +14,12 @@ import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?lane'
 import { villageMaterials, buildVillage } from './village.js?lane'
 import { butterflies } from './butterflies.js?gaze'
-import { plantGarden } from './plants.js?forks'
+import { plantGarden } from './plants.js?nest'
 import { createChick, createBrood } from './chick.js?calls'
 import { createMouse } from './mouse.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { hedgehog } from './hedgehog.js'
 import { boxes, trees, path, random } from './world.js?story'
 const r = random(1066),
   pi = Math.PI
@@ -223,6 +224,7 @@ export async function garden(scene, voices = {}) {
   const toys = playthings(scene, mats, village.shapes)
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
+  const hog = hedgehog(scene, mats.leaf)
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
@@ -440,6 +442,7 @@ export async function garden(scene, voices = {}) {
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
     view.show(bells.root, 0.75)
+    hog.update(t,dt,player,view.show)
     friend.update(t,dt,player,view.show)
     mare(t, player, view.show)
     chicken(t, dt, player, view.show)
@@ -452,6 +455,7 @@ export async function garden(scene, voices = {}) {
     flock.update(t, view.show)
   }
   return {
+    hog,
     friend,
     bells,
     mouse,

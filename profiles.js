@@ -1,13 +1,7 @@
 import { route } from './world.js?story'
 
-export const total = route.filter((stop) => stop[2] !== 'pass').length + 1
-// Before free exploration a rescue was mandatory after the first catch.
-export function rescued(save) {
-  return save?.rescued ?? (!!save && save.index > 0 && !save.chick)
-}
-export function finished(save) {
-  return save?.index === route.length && rescued(save)
-}
+import { stories, total, finished } from './memories.js?nest'
+export { total, rescued, finished } from './memories.js?nest'
 const key = 'game-cat.players.v1'
 function validSave(save) {
   if (save == null) return true
@@ -114,37 +108,23 @@ export function progress(player) {
   if (player.guest) return 'Bez ukládání'
   const s = player.save
   if (!s) return 'Nová hra'
-  const nuts = [1, 2, 4].filter((bit) => player.album?.nuts & bit).length
+  const tales = stories({ ...s, album: player.album })
+  const done = tales.filter(([, n, total]) => n === total).length
   const place =
-    finished(s) && nuts === 3
+    done === tales.length
       ? 'Dohráno'
       : s.pose[0] > 9.5
-      ? 'Za zahradou'
-      : s.pose[1] >= 3
-      ? 'Půda'
-      : s.chick && (s.chick.called || s.index === route.length)
-      ? s.chick.called
-        ? 'Cesta ke kurníku'
-        : 'Hledání kuřátka'
-      : s.pose[2] < -15
-      ? 'Chaloupka'
-      : 'Zahrada'
-  const mouse = route
-    .slice(0, s.index)
-    .filter((stop) => stop[2] !== 'pass').length
-  const chick = rescued(s) ? 2 : s.chick?.called ? 1 : 0
-  return (
-    place +
-    ' · 🐭 ' +
-    mouse +
-    '/' +
-    (total - 1) +
-    ' · 🐥 ' +
-    chick +
-    '/2 · 🐿️ ' +
-    nuts +
-    '/3'
-  )
+        ? 'Za zahradou'
+        : s.pose[1] >= 3
+          ? 'Půda'
+          : s.chick && (s.chick.called || s.index === route.length)
+            ? s.chick.called
+              ? 'Cesta ke kurníku'
+              : 'Hledání kuřátka'
+            : s.pose[2] < -15
+              ? 'Chaloupka'
+              : 'Zahrada'
+  return place + ' · Dobrodružství ' + done + ' / ' + tales.length
 }
 
 export function profileMenu(onChange) {

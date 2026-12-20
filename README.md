@@ -12,10 +12,12 @@ Click or press a movement key to skip the opening camera move. Hold Shift to run
 Space jumps in the open or performs the nearby action shown on screen. Stop to paw at a leaf pile or move toward it to jump. Left click still swipes freely.
 X toggles sneaking until a jump or catch. Wait quietly to lure a shy mouse closer. Press M or tap the paw to sense nearby discoveries, follow an animal or find a way down from the attic. The glow lasts six seconds. Looking around cancels the turn.
 
-During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue, squirrel supplies and badges. Pick **Ukázat cestu** for a short hint about any adventure.
+During play, press J or Tab or tap the illustrated diary to check mouse catches, chick rescue, squirrel supplies, the hedgehog nest and badges. Turn pages with the arrows or the on-screen buttons. Pick **Ukázat cestu** for a short hint about any adventure.
 The mouse and chick are available together from the start. Follow the peeping, meow with Q near the lost chick and walk with it to the coop. It waits if you wander away. The third story is independent too. At the walnut tree across the footbridge opposite the bell tower press Space to grip the trunk. W/S or ↑/↓ climb or descend. A/D or ←/→ move around the trunk and turn the view on branches. Press Space beside a marked fork, then W to walk along it. Press Space or click near each walnut to call the squirrel. Space crosses between the lower two boughs, S returns to the trunk and continues down. C changes the view, M highlights the way. On touch screens use the arrows and the bottom-right action button.
 
 Named profiles keep collected nuts and the summit badge, and resume at the last safe ground position if saved in the tree. The squirrel chapter uses the same recorded Czech guide as the other adventures, with device speech as a fallback in the journal.
+
+For **Ježkův domeček**, cross the first log and turn left. Find the hedgehog by the hedge and follow it to the apple tree. Face each of the three leaf patches in any order and use Space or the paw to sweep it toward the roots. Profiles remember the encounter and individual sweeps. Three recorded Czech guide clips cover the encounter, leaf sweeping and sleeping hedgehog.
 
 ## Around the village
 

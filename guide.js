@@ -1,6 +1,8 @@
-import { badges } from './memories.js?cs3'
+import { badges } from './memories.js?nest'
 
 export const lines = {
+  nestLeaves: 'U jabloně jsou tři hromádky. Přijdi ke každé a hrábni tlapkou. Z listí bude teplý pelíšek.',
+  nestHome: 'Ježek je v teple. Až půjdeš kolem jabloně, našlapuj potichu.',
   treeStart: 'Slyšíš to šustění? Vyskoč na kmen a podívej se, kdo tam bydlí!',
   treeClimb: 'Šipkou nahoru šplháš výš. Šipkou dolů zase slezeš.',
   treeJump: 'Vidíš zlatou tlapku? Teď můžeš skočit na větev.',
@@ -41,6 +43,15 @@ export const lines = {
   badges:
     'Tak si vyber obrázek. Povím ti, co s Mínou vyzkoušet. Až se ti to povede, obrázek se vybarví.',
   ...Object.fromEntries(badges.map(([id, , hint]) => [id, hint])),
+}
+
+export function nestCue(hog, player) {
+  if (hog.done)
+    return hog.sleeping && player.distanceTo(hog.root.position) < 2.5
+      ? 'nestHome'
+      : null
+  if (player.z < -0.48 || player.distanceTo(hog.goal(player)) > 4.8) return null
+  return hog.found ? 'nestLeaves' : 'nest'
 }
 
 const recording = (id) =>

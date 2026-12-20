@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 41 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 44 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -171,3 +171,17 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 ## treeNut.mp3
 
 [delighted] Tady je oříšek! [gently] Pošťouchni ho tlapkou a veverka si pro něj přijde.
+
+## Ježkův domeček
+
+## nest.mp3
+
+[curious] Za první kládou zahni doleva. Najdi ježka u živého plotu a nahrň mu tři hromádky listí k jabloni.
+
+## nestLeaves.mp3
+
+[encouraging] U jabloně jsou tři hromádky. Přijdi ke každé a hrábni tlapkou. [warmly] Z listí bude teplý pelíšek.
+
+## nestHome.mp3
+
+[warmly] Ježek je v teple. [whispers] Až půjdeš kolem jabloně, našlapuj potichu.
