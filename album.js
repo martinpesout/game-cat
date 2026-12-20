@@ -1,5 +1,6 @@
-import { badges, stories, count } from './memories.js?nest'
-import { narrator, lines } from './guide.js?nest-voice'
+import { species } from './species.js'
+import { badges, stories, count } from './memories.js?concert'
+import { narrator, lines } from './guide.js?concert'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -7,7 +8,7 @@ export function album(muted, music) {
   const guide = narrator($('#voiceStatus'), muted, music)
   const narrow = matchMedia('(max-width:680px)')
   let player, chapter, selected
-  const offsets = { tales: 0, prizes: 0, guide: 0 }
+  const offsets = { tales: 0, prizes: 0, atlas: 0, guide: 0 }
   function pageSize() {
     return chapter === 'prizes' ? 9 : narrow.matches ? 1 : 2
   }
@@ -21,6 +22,7 @@ export function album(muted, music) {
     items.forEach((item, i) => {
       item.hidden = Math.floor(i / size) !== page
     })
+    $('.pages').classList.toggle('single', pages === 1)
     $('#prevPage').disabled = page === 0
     $('#nextPage').disabled = page + 1 >= pages
     $('#pageNumber').textContent = page + 1 + ' / ' + pages
@@ -48,6 +50,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('concertArt', badges[i][0] === 'concert')
     element.classList.toggle('nestArt', badges[i][0] === 'nest')
     element.classList.toggle('walnutArt', badges[i][0] === 'nuts')
     element.classList.toggle('melodyArt', badges[i][0] === 'melody')
@@ -114,7 +117,7 @@ export function album(muted, music) {
   return {
     dialog,
     open(p, save, onReturn) {
-      if (player !== p) offsets.tales = offsets.guide = 0
+      if (player !== p) offsets.tales = offsets.atlas = offsets.guide = 0
       player = p
       let trail
       $('#owner').textContent = p.guest ? 'Host · bez ukládání' : p.name
@@ -140,6 +143,78 @@ export function album(muted, music) {
             return leaf
           }
         )
+      )
+      const tales = $('#tales')
+      if (tales.children.length % 2) {
+        const link = document.createElement('article')
+        link.innerHTML =
+          '<div class="picture atlasCover earned"></div><h3>Atlas zvířátek</h3><p>Prohlédni si peříčka zblízka a poslechni si hlasy ptáčků.</p><button>Otevřít atlas →</button>'
+        link.querySelector('button').onclick = () => page('atlas')
+        tales.append(link)
+      }
+      const animals = [
+        ...species,
+        {
+          id: 'mouse',
+          name: 'Myška',
+          info: 'Fousky mi pomáhají zkoumat úzké chodbičky. Můj domeček najdeš ve zdi chaloupky.',
+          src: 'assets/squeak.mp3',
+        },
+        {
+          id: 'chick',
+          name: 'Kuřátko',
+          info: 'Zobáčkem sbírám drobečky. Když se ztratím, volám maminku pípáním.',
+          src: 'assets/chick.mp3',
+        },
+        {
+          id: 'walnut',
+          name: 'Veverka',
+          info: 'Při skákání mezi větvemi udržuji rovnováhu huňatým ocasem.',
+          src: 'assets/squirrel.mp3',
+        },
+        {
+          id: 'nest',
+          name: 'Ježek',
+          info: 'Za šera hledám potravu čichem. Na zimu si stavím pelíšek ze suchého listí.',
+        },
+      ]
+      $('#atlas').replaceChildren(
+        ...animals.map((a, i) => {
+          const leaf = document.createElement('article')
+          leaf.dataset.art = a.id
+          const seen = i >= species.length || !!(p.album?.birds & (1 << i))
+          leaf.innerHTML =
+            '<div class="picture"></div><small></small><h3></h3><p></p>'
+          const art = leaf.querySelector('.picture')
+          if (a.latin) {
+            art.classList.add('speciesArt')
+            art.style.backgroundPosition = a.position
+          }
+          paint(art, Number(seen), 1)
+          leaf.querySelector('small').textContent = a.latin
+            ? seen
+              ? '✓ ' + a.latin
+              : 'Objev u krmítka'
+            : 'Ze zahrady'
+          leaf.querySelector('h3').textContent = a.name
+          leaf.querySelector('p').textContent = a.info
+          if (a.src) {
+            const play = document.createElement('button')
+            play.textContent =
+              a.id === 'woodpecker' ? '♫ Bubnování' : '♫ Poslechnout'
+            play.onclick = () => guide.speak(null, a.src)
+            leaf.append(play)
+          }
+          if (a.latin) {
+            const credit = document.createElement('a')
+            credit.href = 'assets/concert/credits.txt'
+            credit.target = '_blank'
+            credit.rel = 'noopener'
+            credit.textContent = 'Autoři nahrávek'
+            leaf.append(credit)
+          }
+          return leaf
+        })
       )
       let earned = 0
       $('#stamps').replaceChildren(

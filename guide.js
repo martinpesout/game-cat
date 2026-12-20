@@ -1,6 +1,18 @@
-import { badges } from './memories.js?nest'
+import { badges } from './memories.js?concert'
 
+import { species } from './species.js'
+const birdLines = Object.fromEntries(species.flatMap(b => [
+  ['meet_'+b.id, b.name+'. '+b.info],
+  ['find_'+b.id, 'Kde je '+b.name.toLowerCase()+'?']
+]))
 export const lines = {
+  ...birdLines,
+  birdSong: 'Kdo se ozval?',
+  birdPair: 'Kdo se ozval jako první a kdo potom?',
+  birdRetry: 'Zkus to ještě jednou od začátku.',
+  birdNext: 'Správně! A kdo byl druhý?',
+  birdWon: 'Správně!',
+  concertHome:'Poznáš všechny zpěváčky! U krmítka tě čekají další hádanky.',
   nestLeaves: 'U jabloně jsou tři hromádky. Přijdi ke každé a hrábni tlapkou. Z listí bude teplý pelíšek.',
   nestHome: 'Ježek je v teple. Až půjdeš kolem jabloně, našlapuj potichu.',
   treeStart: 'Slyšíš to šustění? Vyskoč na kmen a podívej se, kdo tam bydlí!',
@@ -54,7 +66,7 @@ export function nestCue(hog, player) {
   return hog.found ? 'nestLeaves' : 'nest'
 }
 
-const recording = (id) =>
+export const recording = (id) =>
   'assets/guide/' +
   id +
   '.mp3?v=JOb88R-v4' +
@@ -71,7 +83,7 @@ export function narrator(status, muted, music) {
     if (cancel) window.speechSynthesis?.cancel()
     status.textContent = ''
   }
-  function speak(id) {
+  function speak(id, sample) {
     stop()
     if (muted()) {
       status.textContent = 'Zapni zvuk v hlavní nabídce.'
@@ -102,14 +114,17 @@ export function narrator(status, muted, music) {
       }
       synth.speak(line)
     }
-    if (!Object.hasOwn(lines, id)) return
-    const audio = (clip = new Audio(recording(id)))
+    if (!sample && !Object.hasOwn(lines, id)) return
+    const audio = (clip = new Audio(sample ?? recording(id)))
     music.duck(true)
     audio.onended = () => {
       if (clip === audio) stop()
     }
     audio.onerror = () => {
-      if (clip === audio) fallback()
+      if (clip !== audio) return
+      if (!sample) return fallback()
+      stop()
+      status.textContent='Nahrávku se nepodařilo přehrát.'
     }
     audio.play().catch(audio.onerror)
   }

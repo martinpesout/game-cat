@@ -16,13 +16,15 @@ export const actions = {
   milk: paw('Napít se'),
   bell: paw('Zatáhnout za provaz'),
   cup: paw('Cinknout do hrnečku'),
+  concert: paw('Ptačí koncert'),
   melody: paw('Zahrát na zvonečky'),
 }
 
-export function groundAction({ ladder, inBox, beam, tree, bells, mouse, item, position, velocity }) {
+export function groundAction({ ladder, inBox, beam, tree, bells, concert, mouse, item, position, velocity }) {
   if (inBox || beam) return 'jump'
   if (ladder) return ladder
   if (tree) return 'tree'
+  if (concert) return 'concert'
   if (bells) return 'melody'
   if (mouse) return 'mouse'
   if (!item) return 'jump'

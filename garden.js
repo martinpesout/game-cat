@@ -1,3 +1,4 @@
+import { aviary } from './songbirds.js'
 import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
@@ -228,6 +229,7 @@ export async function garden(scene, voices = {}) {
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
+  const songbirds = aviary(scene, add)
   const bells = instrument(scene, add, textures[16])
   const props = furnishings(scene, add, mats, mill)
   const mare = horse(scene),
@@ -442,6 +444,7 @@ export async function garden(scene, voices = {}) {
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
     view.show(bells.root, 0.75)
+    songbirds.update(t,dt,player,speed,view.show)
     hog.update(t,dt,player,view.show)
     friend.update(t,dt,player,view.show)
     mare(t, player, view.show)
@@ -457,6 +460,7 @@ export async function garden(scene, voices = {}) {
   return {
     hog,
     friend,
+    songbirds,
     bells,
     mouse,
     toys,

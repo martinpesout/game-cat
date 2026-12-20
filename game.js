@@ -1,3 +1,6 @@
+import { playConcert } from './concert.js?cues'
+import { completeConcert } from './species.js'
+import { feeder, byFeeder } from './country.js'
 import { actions, groundAction } from './action.js'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
@@ -14,9 +17,9 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide, nestCue } from './guide.js?nest-voice'
-import { album } from './album.js?nest-voice'
-import { badges, collect, count, stories } from './memories.js?nest'
+import { gameGuide, nestCue } from './guide.js?concert'
+import { album } from './album.js?concert'
+import { badges, collect, count, stories } from './memories.js?concert'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
@@ -30,7 +33,7 @@ import {
 } from './country.js?album'
 import { inPuddle, puddleIndex } from './play.js?album'
 import { foley } from './foley.js?calls'
-import { profileMenu, total, rescued, finished } from './profiles.js?nest'
+import { profileMenu, total, rescued, finished } from './profiles.js?concert'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
@@ -51,7 +54,7 @@ import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?history'
-import { garden } from './garden.js?nest'
+import { garden } from './garden.js?concert'
 import { advance } from './physics.js?walnut'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
@@ -126,6 +129,7 @@ function tone(f, length = 0.23, volume = 0.05) {
   o.start()
   o.stop(now + length)
 }
+const feederPoint = new T.Vector3(feeder.x,feeder.y,feeder.z)
 let focus = null
 function exploring() {
   return (
@@ -181,6 +185,10 @@ function sense(choice) {
   if (upstairs) {
     p = upstairs.landing
     label = 'Žebřík dolů'
+  } else if (choice === 'concert' || (choice == null && feederPoint.distanceTo(position) < 2.75)) {
+    story = 'concert'
+    label = 'Krmítko'
+    p = feederPoint
   } else if (
     choice === 'nest' ||
     (choice == null && !world.hog.done &&
@@ -191,15 +199,6 @@ function sense(choice) {
     id = world.hog.found ? 'nestLeaves' : 'nest'
     p = world.hog.goal(position)
     label = world.hog.found ? 'Listí pro ježka' : 'Ježek'
-    if (position.x < 9 && position.z > -16) {
-      // The hedges cannot be crossed away from the logs.
-      barrier = beams.find(b => (position.z - b.z) * (p.z - b.z) < 0 &&
-        !beams.some(other => (position.z - other.z) * (b.z - other.z) < 0))
-      if (barrier) {
-        p = new T.Vector3(barrier.x, barrier.h, barrier.z)
-        label = 'Přeskoč kládu'
-      }
-    }
     if (!muted) rustle()
   } else if (
     choice === 'walnut' ||
@@ -252,6 +251,15 @@ function sense(choice) {
       id = mind.hidden ? 'leaves' : mind.mode === 'shy' ? 'sneak' : 'follow'
     }
   }
+  if ((story === 'nest' || story === 'concert') && position.x < 9 && position.z > -16) {
+      // The hedges cannot be crossed away from the logs.
+      barrier = beams.find(b => (position.z - b.z) * (p.z - b.z) < 0 &&
+        !beams.some(other => (position.z - other.z) * (b.z - other.z) < 0))
+      if (barrier) {
+        p = new T.Vector3(barrier.x, barrier.h, barrier.z)
+        label = 'Přeskoč kládu'
+      }
+    }
   const next = upstairs ? p : waypoint(position, p)
   if (next !== p) {
     label =
@@ -265,6 +273,7 @@ function sense(choice) {
     extras,
     story,
     barrier,
+    targetZ: story === 'concert' ? feeder.z : world.hog.goal(position).z,
     start: time,
     hint: badges.find((b) => b[0] === id)?.[2],
     turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
@@ -281,6 +290,8 @@ function drawPaws(camera) {
   if (!climb && focus) {
     markers.place(camera, focus.p, 0.39, focus.label, true)
     for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
+  } else if (!climb && !upstairs && !book.current.album?.concert && position.distanceTo(feederPoint)<4.4) {
+    markers.place(camera,feederPoint,.35,'Krmítko')
   } else if (!climb && !upstairs && !world.hog.done &&
     position.distanceTo(world.hog.goal(position)) < 4.8) {
     markers.place(camera, world.hog.goal(position), .31, world.hog.found ? 'Listí' : 'Ježek')
@@ -384,11 +395,12 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function allDone() {
-  return completed() && book.current.album?.nuts === 7 && world.hog.done
+  return completed() && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
 }
 function remainingStory() {
   if (book.current.album?.nuts !== 7) return 'Na ořešáku tě čeká veverka.'
   if (book.current.album?.nest !== 15) return 'Pomoz ježkovi připravit pelíšek pod jabloní.'
+  if (book.current.album?.concert !== completeConcert) return 'U krmítka tě čeká Ptačí koncert.'
 }
 function showPlayer() {
   const active = world && loadedPlayer === book.current
@@ -445,8 +457,8 @@ function captureMouse() {
     document.body.requestPointerLock?.()?.catch(() => {})
 }
 
-let bellGame = null
-function startBells() {
+let miniGame = null
+function startActivity(id) {
   leavePortrait()
   endSenses()
   velocity.setScalar(0)
@@ -462,24 +474,34 @@ function startBells() {
   paws.rig.visible = mina.root.visible = false
   engine.invalidateHistory()
   transition()
-  const progress = count(book.current, badges.find(b => b[0] === 'melody'))
-  bellGame = playBells(audio, world.bells, progress, muted,
-    round => discover('melody', round),
-    () => {
-      bellGame = null
-      world.bells.update(2, true)
-      engine.invalidateHistory()
-      controls.hidden = hud.hidden = pause.hidden = false
-      last = performance.now()
-      if (!muted) {
-        effects.enable(true)
-        companion.enable(true)
-        music.play()
-        ambience.play(position.z, position, yaw)
-      }
-      if (document.hasFocus()) captureMouse()
-      transition()
-    })
+  const alreadyDone = allDone()
+  const progress = count(book.current, badges.find(b => b[0] === id))
+  function leave() {
+    miniGame = null
+    world.bells.update(2, true)
+    engine.invalidateHistory()
+    controls.hidden = hud.hidden = pause.hidden = false
+    last = performance.now()
+    if (!muted) {
+      effects.enable(true)
+      companion.enable(true)
+      music.play()
+      ambience.play(position.z, position, yaw)
+    }
+    if (document.hasFocus()) captureMouse()
+    transition()
+    if (!alreadyDone && allDone()) companion.announce('finished')
+  }
+  const record = round => discover(id,round)
+  function spot(i) {
+    const album = book.current.album ??= {}
+    if (album.birds & (1<<i)) return
+    album.birds = (album.birds || 0) | (1<<i)
+    saveProgress()
+  }
+  miniGame = id === 'concert'
+    ? playConcert(world.songbirds,progress,muted,record,spot,leave)
+    : playBells(audio,world.bells,progress,muted,record,leave)
 }
 
 function openAlbum() {
@@ -586,7 +608,7 @@ function reset(saved) {
   celebrationUntil = 0
 }
 function stop() {
-  bellGame?.close()
+  miniGame?.close()
   companion.enable(false)
   effects?.enable(false)
   if (!running) return
@@ -699,7 +721,7 @@ $('#full').onclick = () =>
     : document.documentElement.requestFullscreen?.()
 pause.onclick = () => stop()
 document.onpointerlockchange = () => {
-  if (bellGame || journal.dialog.open) {
+  if (miniGame || journal.dialog.open) {
     if (document.pointerLockElement) document.exitPointerLock?.()
     return
   }
@@ -1072,13 +1094,14 @@ function currentAction() {
     ),
     tree: nearTree(position),
     bells: byBells(position),
+    concert: byFeeder(position),
     mouse: mouseInReach(),
     item: nearestItem(),
     position, velocity,
   })
 }
 function act() {
-  if (!running || cinema.active || bellGame || climb || journal.dialog.open) return
+  if (!running || cinema.active || miniGame || climb || journal.dialog.open) return
   leavePortrait()
   const action = currentAction()
   if (actions[action].paw) return swat()
@@ -1134,7 +1157,7 @@ const movementKeys = new Set([
   'ShiftRight',
 ])
 onkeydown = (e) => {
-  if (bellGame) return bellGame.keydown(e)
+  if (miniGame) return miniGame.keydown(e)
   if ($('#profiles').open || journal.dialog.open) return
   if (e.code === 'Escape' && e.repeat) return
   if (running && (e.code === 'KeyJ' || e.code === 'Tab')) {
@@ -1208,7 +1231,7 @@ function look(x, y) {
 }
 onpointerdown = (e) => {
   if (
-    bellGame ||
+    miniGame ||
     !running ||
     journal.dialog.open ||
     cinema.active ||
@@ -1233,7 +1256,7 @@ onpointerdown = (e) => {
   }
 }
 onpointermove = (e) => {
-  if (!running || bellGame || journal.dialog.open) return
+  if (!running || miniGame || journal.dialog.open) return
   if (intro > 0 || climb || cinema.active) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
@@ -1291,7 +1314,8 @@ function swat() {
   leavePortrait()
   idle = 0
   if (climbTree.active) return strikeNut()
-  if (floor && !swipe && byBells(position)) return startBells()
+  if (floor && !swipe && byFeeder(position)) return startActivity('concert')
+  if (floor && !swipe && byBells(position)) return startActivity('melody')
   if (index < route.length && mouseInReach()) {
     moment('mouse', world.mouse.position)
     paws.catchMouse(world.mouse.position)
@@ -1604,6 +1628,7 @@ function playStory(dt, speed) {
 function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
+  if (focus?.story === 'concert' && !focus.barrier) return 'Zůstaň na zahradě. Krmítko je kousek za brankou u živého plotu.'
   if (focus?.story === 'nest') return localHint()
   if (focus?.story === 'walnut') return 'Ořešák roste za lávkou, naproti zvoničce.'
   if (!focus && exploring() && time < 9 && position.z > 12)
@@ -1694,10 +1719,10 @@ function spokenHint(nearby, barrier) {
 function frame(now) {
   if (!running) return
   music.update(now)
-  if (bellGame) {
+  if (miniGame) {
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
     last = now
-    bellGame.frame(engine.camera, dt, reducedMotion.matches)
+    miniGame.frame(engine.camera, dt, reducedMotion.matches)
     world.update(time, 0, 0, 0, position, 0)
     engine.render(true, time)
     requestAnimationFrame(frame)
@@ -1793,7 +1818,7 @@ function frame(now) {
   }
   if (focus?.barrier && floor && !cinema.active) {
     const z = focus.barrier.z
-    if ((position.z - z) * (world.hog.goal(position).z - z) > 0) sense('nest')
+    if ((position.z - z) * (focus.targetZ - z) > 0) sense(focus.story)
   }
   if (focus) {
     const age = time - focus.start

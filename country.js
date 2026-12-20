@@ -161,3 +161,10 @@ for (const s of [-1, 1]) {
 export const chimes = { x: 24.54, y: 0.96, z: -6 }
 block(chimes.x + 0.045, 0.55, chimes.z, 0.29, 0.94, 1.04)
 block(26, 0.55, -7.14, 2.5, 3, 0.24)
+
+// Front rail of the feeder, just inside the loose pickets.
+export const feeder = {x: 7.12, y:.97, z:-6.94}
+block(feeder.x,0,feeder.z-.18,.14,1,.14)
+export function byFeeder(p) {
+  return p.y<.35 && Math.hypot(p.x-feeder.x,p.z-feeder.z+.1)<1.65
+}

@@ -19,6 +19,10 @@ Named profiles keep collected nuts and the summit badge, and resume at the last 
 
 For **Ježkův domeček**, cross the first log and turn left. Find the hedgehog by the hedge and follow it to the apple tree. Face each of the three leaf patches in any order and use Space or the paw to sweep it toward the roots. Profiles remember the encounter and individual sweeps. Three recorded Czech guide clips cover the encounter, leaf sweeping and sleeping hedgehog.
 
+For **Ptačí koncert**, look for the wooden feeder by the hedge a few steps past the gate along the right fence. Press Space or tap the paw. Meet six birds over five rounds, then pick the right bird with 1–4 or tap it. Space repeats the sound, Escape leaves. Later visits offer randomized puzzles by name, sound or a pair of sounds in order. Named profiles remember completed rounds and bird sightings. Guest play lasts for the session.
+
+Open **J → Zvířátka** for the illustrated atlas and audio samples. Turn pages with the gold edge tabs or the left and right arrow keys. Czech guide recordings play before each new sample. The device voice is a fallback. Bird sounds are local field recordings. See [credits and licenses](assets/concert/credits.txt) for attribution and edits.
+
 ## Around the village
 
 Slip through the loose boards beside the closed gate in the right fence between the houses. The lane leads across the brook to a bell tower and a paddock. Face the rope and press Space to ring the bell.

@@ -511,12 +511,15 @@ import { profiles, progress } from './profiles.js'
     pose: [-6, 0, -19, 0, 0],
   })
   assert.ok(load().players[1].won)
-  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 4/)
+  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 5/)
   for(let i=0;i<3;i++)collect(second.current,'nuts',i)
   second.save(second.current.save)
   assert.doesNotMatch(progress(load().players[1]), /Dohráno/)
   for(let i=0;i<4;i++)collect(second.current,'nest',i)
+  second.current.album.birds = 37
+  for (let i = 0; i < 5; i++) collect(second.current, 'concert', i)
   second.save(second.current.save)
+  assert.equal(load().players[1].album.birds, 37)
   assert.match(progress(load().players[1]), /Dohráno/)
   let conflict = false
   const older = profiles(storage, () => {
@@ -1582,4 +1585,132 @@ import { hedgehog } from './hedgehog.js'
   hog.reset()
   assert.ok(!hog.found && !hog.sleeping)
   console.log('Hedgehog encounter, movement, three leaf sweeps, resume and sleeping passed')
+}
+
+import { species as fieldBirds, challenge as birdRound, rounds as birdLessons } from './species.js'
+import { aviary } from './songbirds.js'
+import { byFeeder, feeder } from './country.js'
+{
+  const seen = new Set()
+  const profile = {}
+  for (const [level, lesson] of birdLessons.entries()) {
+    const q = birdRound(level)
+    assert.equal(q.mode, lesson.mode)
+    q.birds.forEach(id => seen.add(id))
+    assert.equal(q.pick(q.birds.find(id => id !== q.answer[0])), 'retry')
+    if (q.mode === 'pair') {
+      assert.equal(q.pick(q.answer[0]), 'next')
+      assert.equal(q.pick(q.answer[0]), 'retry')
+      assert.equal(q.pick(q.answer[1]), 'retry')
+    }
+    assert.equal(q.answer.map(id => q.pick(id)).at(-1), 'won')
+    assert.equal(q.pick(q.answer[0]), undefined)
+    assert.ok(collect(profile, 'concert', level))
+    assert.equal(collect(profile, 'concert', level), undefined)
+  }
+  assert.equal(seen.size, fieldBirds.length)
+  for (const b of fieldBirds) assert.ok(statSync(b.src).size > 10000)
+  assert.ok(statSync('assets/concert/atlas.webp').size > 0)
+  for (let i=0;i<50;i++) {
+    const q = birdRound(5, ['name','song','pair',undefined][i%4])
+    assert.equal(new Set(q.birds).size, 4)
+    assert.equal(new Set(q.answer).size, q.mode === 'pair' ? 2 : 1)
+    assert.equal(q.answer.map(id => q.pick(id)).at(-1), 'won')
+  }
+  const pos = new T.Vector3(feeder.x, 0, feeder.z+1.3)
+  assert.ok(byFeeder(pos))
+  assert.ok(!byFeeder({ x: feeder.x, y: 0, z: -4 }))
+  assert.ok(!byFeeder(pos.clone().setY(3)))
+  assert.equal(groundAction({ concert: true }), 'concert')
+  assert.equal(groundAction({ concert: true, beam: true }), 'jump')
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(65, 16/9)
+  const flock = aviary(scene, () => {})
+  const show = root => root.visible = true
+  for (let i=0;i<180;i++) flock.update(i/30,1/30,pos,i<10?2:0,show)
+  for (const lesson of birdLessons) {
+    flock.display(lesson.birds)
+    flock.sing(lesson.answer[0])
+    for (let i=0;i<60;i++) flock.frame(camera,1/30,false)
+    for (const aspect of [0.55, 1, 16/9]) {
+      camera.aspect = aspect
+      const rowWidth = flock.frame(camera, 0, true)
+      assert.ok(rowWidth > 40 && rowWidth <= aspect * 100)
+    }
+    scene.updateMatrixWorld()
+    scene.traverseVisible(node => assert.ok(node.matrixWorld.elements.every(Number.isFinite)))
+    assert.equal(scene.children.filter(b=>b.visible).length, lesson.birds.length)
+  }
+  flock.display(null)
+  flock.update(6,1/30,pos,0,show)
+  console.log('Bird identification, sequence retries, bonus rounds, recordings and animated poses passed')
+}
+
+import { playConcert } from './concert.js'
+{
+  const original = { Audio: globalThis.Audio, document: globalThis.document }
+  const element = () => ({
+    children: [], dataset: {}, style: { setProperty(key, value) { this[key] = value } },
+    classList: { toggle() {}, add() {}, remove() {} },
+    replaceChildren(...items) { this.children = items },
+  })
+  const nodes = {}
+  const dialog = {
+    dataset: {}, showModal() {}, close() {},
+    querySelector: key => nodes[key] ??= element(),
+  }
+  const bars = dialog.querySelector('.phrases').children = [element(), element()]
+  globalThis.document = { querySelector: () => dialog, createElement: element }
+  let audio, order, wins = 0
+  globalThis.Audio = class {
+    constructor(src) { this.src = src }
+    async play() { audio = this }
+    pause() {}
+  }
+  const flock = { display(ids) { order = ids }, sing() {}, frame: () => 80 }
+  const start = muted => playConcert(flock, 4, muted, () => wins++, () => {}, () => {})
+  let game = start(false)
+  const pick = id => game.keydown({ code: 'Digit' + (order.indexOf(id)+1), stopPropagation() {} })
+  const choices = nodes['.birdChoices']
+  assert.ok(choices.hidden)
+  audio.onended() // Guide finishes
+  audio.onplaying()
+  audio.currentTime = 1
+  audio.duration = 2
+  game.frame()
+  assert.equal(bars[0].style['--played'], '50.0%')
+  audio.onended()
+  assert.ok(choices.hidden)
+  await new Promise(resolve => setTimeout(resolve, 650))
+  audio.onplaying()
+  assert.match(nodes['.feedback'].textContent, /Druhý/)
+  pick(2)
+  assert.ok(choices.hidden)
+  audio.onended()
+  assert.equal(choices.hidden, false)
+  assert.equal(nodes.strong.textContent, 'Teď hádej!')
+  pick(2)
+  assert.equal(nodes.strong.textContent, 'A teď druhý!')
+  pick(2)
+  assert.ok(choices.hidden)
+  assert.equal(bars[1].style['--played'], '0%')
+  audio.onended()
+  const interrupted = audio
+  nodes['.again'].onclick()
+  interrupted.onended()
+  assert.ok(choices.hidden)
+  audio.onerror()
+  assert.equal(choices.hidden, false)
+  game.close()
+  game = start(true)
+  assert.equal(choices.hidden, false)
+  pick(2)
+  assert.match(nodes.strong.textContent, /Sýkora/)
+  pick(0)
+  assert.equal(wins, 1)
+  game.close()
+  for (const [key, value] of Object.entries(original)) {
+    if (value === undefined) delete globalThis[key]
+    else globalThis[key] = value
+  }
+  console.log('Concert cues, listening lock, replay, retry, audio failure and mute passed')
 }

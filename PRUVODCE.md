@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 44 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 63 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -185,3 +185,79 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 ## nestHome.mp3
 
 [warmly] Ježek je v teple. [whispers] Až půjdeš kolem jabloně, našlapuj potichu.
+
+## meet_tit.mp3
+
+[warmly] Sýkora koňadra. Pod černou čepičkou mám bílé tváře. Přes žluté bříško mi vede černá kravata.
+
+## find_tit.mp3
+
+[curious] Kde je sýkora koňadra?
+
+## meet_blue.mp3
+
+[warmly] Sýkora modřinka. Poznáš mě podle modré čepičky a tmavého proužku přes oči.
+
+## find_blue.mp3
+
+[curious] Kde je sýkora modřinka?
+
+## meet_blackbird.mp3
+
+[warmly] Kos černý. Jsem kosí sameček. Mám černý kabátek a oranžový zobák. V listí hledám žížaly.
+
+## find_blackbird.mp3
+
+[curious] Kde je kos černý?
+
+## meet_robin.mp3
+
+[warmly] Červenka obecná. Oranžovou mám nejen náprsenku, ale i tváře. Ráda poskakuji pod keři.
+
+## find_robin.mp3
+
+[curious] Kde je červenka obecná?
+
+## meet_sparrow.mp3
+
+[warmly] Vrabec domácí. Jsem vrabčí sameček. Pod zobákem mám černou skvrnu. Rád štěbetám s kamarády.
+
+## find_sparrow.mp3
+
+[curious] Kde je vrabec domácí?
+
+## meet_woodpecker.mp3
+
+[warmly] Strakapoud velký. Na černých křídlech mám bílé skvrny. Poslouchej, jak zobákem bubnuji do dřeva.
+
+## find_woodpecker.mp3
+
+[curious] Kde je strakapoud velký?
+
+## birdSong.mp3
+
+[curious] Kdo se ozval?
+
+## birdPair.mp3
+
+[curious] Kdo se ozval jako první a kdo potom?
+
+## birdRetry.mp3
+
+[reassuringly] Zkus to ještě jednou od začátku.
+
+## birdNext.mp3
+
+[encouraging] Správně! A kdo byl druhý?
+
+## birdWon.mp3
+
+[delighted] Správně!
+
+## concertHome.mp3
+
+[pleased] Poznáš všechny zpěváčky! U krmítka tě čekají další hádanky.
+
+## concert.mp3
+
+[warmly] Jdi podél pravého plotu kousek za branku. U živého plotu stojí dřevěné krmítko. Poslouchej ptáčky a zkus poznat, kdo se ozval.

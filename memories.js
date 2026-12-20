@@ -1,3 +1,4 @@
+import { rounds } from './species.js'
 import { tunes } from './bells.js'
 import { route } from './world.js?story'
 
@@ -71,6 +72,12 @@ export const badges = [
     'Za první kládou zahni doleva. Najdi ježka u živého plotu a nahrň mu tři hromádky listí k jabloni.',
     4,
   ],
+  [
+    'concert',
+    'Ptačí koncert',
+    'Jdi podél pravého plotu kousek za branku. U živého plotu stojí dřevěné krmítko. Poslouchej ptáčky a zkus poznat, kdo se ozval.',
+    rounds.length,
+  ],
   ['summit', 'Mistryně šplhání', 'Vyšplhej po kmeni ořešáku až do koruny.'],
 ]
 export function stories(save) {
@@ -78,6 +85,10 @@ export function stories(save) {
   const catches = route.slice(0, n).filter((s) => s[2] !== 'pass').length
   const chick = rescued(save) ? 2 : save?.chick?.called ? 1 : 0
   const mode = route[n]?.[2]
+  const music = count(
+    save ?? {},
+    badges.find((b) => b[0] === 'concert')
+  )
   const nest = count(
     save ?? {},
     badges.find((b) => b[0] === 'nest')
@@ -126,6 +137,14 @@ export function stories(save) {
       nest === 4 ? 'nestHome' : nest ? 'nestLeaves' : 'nest',
       'Kroky',
       'nest',
+    ],
+    [
+      'Ptačí koncert',
+      music,
+      rounds.length,
+      music === rounds.length ? 'concertHome' : 'concert',
+      'Hádanky',
+      'concert',
     ],
   ]
 }

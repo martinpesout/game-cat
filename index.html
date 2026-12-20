@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?nest" />
+  <link rel="stylesheet" href="style.css?cues" />
   <script type="importmap">
     {
       "imports": {
@@ -161,6 +161,23 @@
         <button class="back">Zpět do hry</button>
       </div>
     </dialog>
+    <dialog id="concert" aria-label="Ptačí koncert">
+      <div class="question" aria-live="polite" aria-atomic="true">
+        <small></small>
+        <div class="cue"><svg aria-hidden="true"><use href="#paw"/></svg><strong></strong></div>
+        <div class="feedback"></div>
+        <div class="phrases" aria-hidden="true" hidden><i></i><i></i></div>
+      </div>
+      <div class="birdChoices"></div>
+      <div class="concertControls">
+        <div class="modes" hidden>
+          <button data-mode="song">Kdo zpívá?</button>
+          <button data-mode="name">Najdi ptáčka</button>
+          <button data-mode="pair">Ptačí orchestr</button>
+        </div>
+        <div><button class="again"></button><button class="continue"></button><button class="leave">Zpět do hry</button></div>
+      </div>
+    </dialog>
     <dialog id="album" aria-labelledby="bookTitle">
       <div class="binding">
         <header><h2 id="bookTitle">Míniny vzpomínky</h2><span id="owner"></span>
@@ -169,6 +186,7 @@
         <div class="chapters">
           <button data-page="tales">Dobrodružství</button>
           <button data-page="prizes">Odznáčky <span id="badgeCount"></span></button>
+          <button data-page="atlas">Zvířátka</button>
           <button data-page="guide">Průvodce</button>
         </div>
         <template>
@@ -187,6 +205,7 @@
             <button id="badgeVoice">🔊 Poslechnout</button>
           </article>
         </div>
+        <div class="spread" id="atlas" hidden></div>
         <div class="spread" id="guide" hidden>
           <article id="welcome"><div class="picture earned" style="--color:100%"></div><h3>Vítej u Míny</h3><p></p><button>🔊 Poslechnout</button></article>
           <article>
@@ -195,9 +214,9 @@
           </article>
         </div>
         <div class="pages">
-          <button id="prevPage" aria-label="Předchozí stránka">‹</button>
+          <button id="prevPage" aria-label="Předchozí stránka">←</button>
           <span id="pageNumber" aria-live="polite"></span>
-          <button id="nextPage" aria-label="Další stránka">›</button>
+          <button id="nextPage" aria-label="Další stránka">→</button>
         </div>
         <div role="status" id="voiceStatus"></div>
       </div>
@@ -221,6 +240,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?nest-voice"></script>
+    <script type="module" src="game.js?cues"></script>
   </body>
 </html>
