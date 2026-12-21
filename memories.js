@@ -1,4 +1,4 @@
-import { millStep } from './mill-story.js'
+import { millStep, millCue } from './mill-story.js?gift'
 import { rounds } from './species.js'
 import { tunes } from './bells.js'
 import { route } from './world.js?story'
@@ -83,7 +83,7 @@ export const badges = [
   ['flour', 'Moučné tlapičky', 'Proběhni rozsypanou moukou u beden ve mlýně.'],
   ['transmission', 'Malá mlynářka', 'Sestav převod, který spustí lávku ve mlýně.'],
   ['acrobat', 'Kočičí akrobatka', 'Vyskákej po bednách až do podkroví mlýna.'],
-  ['dormouse', 'Kamarádka plcha', 'Pošli plchovi oříšek a nech mu trochu místa.'],
+  ['dormouse', 'Kamarádka ze mlýna', 'Dones plchovi ztracený oříšek a nech mu trochu místa.'],
   ['balance', 'Mlynářovy váhy', 'Vyvaž pytlík mouky na vahách v přízemí mlýna.'],
 ]
 export function stories(save) {
@@ -153,7 +153,7 @@ export function stories(save) {
       'Hádanky',
       'concert',
     ],
-    ['Tajemství starého mlýna', mill, 5, 'mill' + mill, 'Kroky', 'mill'],
+    ['Tajemství starého mlýna', mill, 5, millCue(save?.album), 'Kroky', 'mill'],
   ]
 }
 // A location counts only once, even after replaying a story.

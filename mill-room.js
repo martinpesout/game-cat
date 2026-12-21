@@ -1,10 +1,10 @@
-import { millDust } from './mill-dust.js'
-import { CONTACT_TIME } from './paws.js'
+import { millDust } from './mill-dust.js?mist'
+import { sieve, looseNut } from './mill-sieve.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from './world.js'
 import { dormouse } from './dormouse.js?eyes'
-import { millTasks, teeth, shafts } from './mill-story.js'
+import { millTasks, teeth, shafts } from './mill-story.js?gift'
 import { clearingAt, rainAt } from './weather.js'
 
 const { sin, cos, PI, abs, hypot } = Math
@@ -13,7 +13,7 @@ const ease = (t) => T.MathUtils.smoothstep(t, 0, 1)
 const clamp = T.MathUtils.clamp
 // Seconds from the start of hazelnut.mp3, after a short lift to the mouth.
 const crunchTimes = [0.13, 0.29, 0.36, 0.52, 0.61, 0.78, 0.89, 1.33, 1.48, 1.58]
-const closeUp = 4.2
+const closeUp = 5.75
 const liftTime = 0.4
 const steps = [
   [-2.5, 0, 1.21],
@@ -391,15 +391,14 @@ export function millRoom(textures) {
     return cog(panel, x, 0, 0.12, n, n * 0.00652)
   })
   crate(3.54, 1.4, -1.61, 0.62, 0.56, 0.81)
-  // The sloping troughs hang from a common oak backboard.
-  box(dark, 3.51, 2.28, -1.61, 0.1, 0.68, 0.82)
-  for (const z of [-1.97, -1.25]) box(wood, 3.43, 2.28, z, 0.08, 0.68, 0.08)
+  // Four alternating chutes feed the screen beside the stones.
+  box(dark, 1.04, 0.897, 0.908, 0.62, 0.75, 0.052)
   for (let i = 0; i < 4; i++) {
-    const y = 2.06 + i * 0.137
     const tilt = (i % 2 ? 1 : -1) * 0.19
-    box(light, 3.37, y, -1.61, 0.21, 0.028, 0.71, tilt)
-    box(wood, 3.27, y + 0.025, -1.61, 0.025, 0.064, 0.71, tilt)
-    drum(iron, 3.37, y, -1.61, 0.017, 0.26, 0, PI / 2)
+    const y = 0.603 + i * 0.176
+    box(light, 1.04, y, 1, 0.49, 0.022, 0.126, 0, 0, tilt)
+    box(wood, 1.04, y + 0.019, 1.066, 0.49, 0.047, 0.015, 0, 0, tilt)
+    drum(iron, 1.04, y, 1.04, 0.014, 0.1, PI / 2)
   }
   // Balance on a low bench opposite the flour trail.
   crate(-0.26, 0, 2.31, 1.48, 0.41, 0.62)
@@ -544,6 +543,8 @@ export function millRoom(textures) {
   nuts.vertexColors = true
   nuts.roughness = 0.53
   part(nut, ball, light, 0, -0.72, 0, 0.76, 0.35, 0.76)
+  const drain = sieve(scene, box, wood, dark, iron, nut)
+  nut.castShadow = false
   const animal = dormouse()
   scene.add(animal.root)
   // Teeth, spokes and planks are rigid within each moving assembly.
@@ -571,16 +572,20 @@ export function millRoom(textures) {
     wet = 0
   let lowering = 0,
     finish = 0,
-    roll = -1,
-    help = 0,
+    errand = '',
+    shot = '',
+    elapsedShot = 0,
+    placedTime = -1,
     walk = 0,
     returning = false,
     aim = 0
   const v = vec(),
     dest = vec(),
     home = vec(-0.38, 2.658, 1.58),
-    seed = vec(0.82, 2.678, 2.18),
+    seed = vec(0.65, 2.678, 1.63),
     gift = vec(0.16, 2.678, 1.63)
+  // The head is a child of the player model and its local +Z faces forward.
+  const biteOffset = new T.Quaternion()
   const flourFalls = new T.InstancedMesh(ball, flour, 18)
   flourFalls.frustumCulled = false
   scene.add(flourFalls)
@@ -597,55 +602,81 @@ export function millRoom(textures) {
   )
   shadow.rotation.x = -PI / 2
   scene.add(shadow)
-  function reset(n, saved) {
+  function reset(n, saved, album = {}) {
     clouds.reset()
     stage = n
-    returning = n === 5 && !!saved?.tier
-    lowering = finish = clock = walk = help = visit = peek = wet = 0
-    roll = n === 5 ? 4 : -1
-    tier = clamp(saved?.tier | 0, 0, n < 3 ? 3 : n < 4 ? 4 : 7)
+    shot = ''
+    errand =
+      n === 3 && album.millErrand === 'found'
+        ? 'found'
+        : n === 4
+        ? ['carry', 'placed'].includes(album.millErrand)
+          ? album.millErrand
+          : 'pickup'
+        : ''
+    drain(n >= 4 ? 5 : 0)
+    returning =
+      !!saved?.tier && (n === 5 || errand === 'found' || errand === 'pickup')
+    lowering = finish = clock = walk = visit = peek = wet = 0
+    placedTime = n === 5 ? 4 : errand === 'placed' ? 0 : -1
+    tier = clamp(saved?.tier | 0, 0, n < 3 ? 3 : 7)
     pos.fromArray(steps[tier])
     if (!tier) pos.z = 2.38
     flight = null
     stamp = crumb = 0
     for (const m of prints) m.visible = false
     animalPos.copy(home)
-    if (stage === 5) animalPos.set(gift.x - 0.086, 2.658, gift.z)
+    nut.scale.set(0.023, 0.027, 0.023)
     animal.root.rotation.y = PI / 2
-    nut.rotation.z = 0
-    nut.position.copy(seed)
+    nut.visible = n !== 5
     bridge.rotation.z = n >= 3 ? 0 : 1.43
   }
   function near(x, z, d) {
     return hypot(pos.x - x, pos.z - z) < d
   }
-  function atDescent() {
-    if (!tier || tier === 4) return false
-    const right = tier >= 5
-    if (tier === 7 && (pos.x < 1.89 || pos.z > 1.95)) return false
-    if (tier === 3 && pos.x > -1.78) return false
-    return (right ? cos(aim) : -cos(aim)) > 0.45
+  // Project the heading onto the next platform. Allow a paw-width of
+  // tolerance at the lip, but never steer a jump back to the centre.
+  function landing(down, yaw) {
+    if (down ? !tier || tier === 4 : tier === 3 || tier === 7) return null
+    const [x, y, z] = steps[tier + (down ? -1 : 1)]
+    const forward = -cos(yaw)
+    if (abs(forward) < 0.5 || (z - pos.z) * forward <= 0) return null
+    const reach = (z - pos.z) / forward
+    const distance = Math.min(1.25, reach)
+    const endZ = pos.z + distance * forward
+    const endX = pos.x - distance * sin(yaw)
+    if (abs(endZ - z) > 0.3 || abs(endX - x) > 0.46) return null
+    return vec(clamp(endX, x - 0.35, x + 0.35), y, endZ)
   }
-  function target() {
-    if (atDescent())
+  function target(yaw = aim) {
+    const lower = landing(true, yaw)
+    if (lower)
       return [
         'down',
         tier === 1 ? 'Seskočit na podlahu' : 'Seskočit na nižší bednu',
+        lower,
       ]
-    if (returning && tier === 4 && cos(aim) > -0.45) return null
-    if (!tier && near(-0.26, 2.31, 1.14)) return ['scales', 'Zkusit váhy']
-    if (returning && !tier && cos(aim) < 0 && pos.z < 2.14) return null
-    if (!tier && near(-2.47, 2.99, 0.86) && cos(aim) < -0.35)
+    if (!tier && near(looseNut.x, looseNut.z, 0.79)) {
+      if (errand === 'found') return ['grain', 'Uvolnit oříšek z obilí']
+      if (errand === 'pickup') return ['pickNut', 'Vzít oříšek do tlamičky']
+    }
+    if (!tier && near(-0.26, 2.31, 1.14) && (!errand || cos(yaw) < -0.5))
+      return ['scales', 'Zkusit váhy']
+    if (!tier && near(-2.47, 2.99, 0.86) && cos(yaw) < -0.35)
       return ['exit', 'Vylézt ven']
     if (tier === 3 && stage === 2) return ['gears', 'Sestavit převod']
-    if (tier === 4 && stage === 3) return ['grain', 'Nasměrovat obilí']
-    if (tier === 7 && stage === 4 && roll < 0 && near(seed.x, seed.z, 0.87))
-      return ['nut', 'Pošťouchnout oříšek']
-    if (tier === 7 || tier === 3 || (!tier && !near(-2.5, 0.4, 1.42)))
-      return null
-    return ['hop', 'Vyskočit výš']
+    if (tier === 7 && errand === 'carry' && near(seed.x, seed.z, 0.68))
+      return ['nut', 'Položit oříšek před plcha']
+    const higher = landing(false, yaw)
+    return higher ? ['hop', 'Vyskočit výš', higher] : null
   }
   function goal() {
+    if (!tier && (errand === 'pickup' || errand === 'found')) {
+      if (pos.x < -1.16 && pos.z > 1.82) return vec(-1.43, 0.04, 1.51)
+      return errand === 'pickup' ? looseNut : vec(1.04, 0.51, 1.11)
+    }
+    if (!tier && errand === 'carry' && pos.x > -1.35)
+      return vec(-1.55, 0.06, 1.48)
     if (returning) {
       if (!tier) return vec(-2.47, 0.21, 2.76)
       if (tier === 4) return vec(-2.5, 1.4, -1.82)
@@ -654,43 +685,36 @@ export function millRoom(textures) {
     if (!tier) return vec(-2.5, 0.46, 0.27)
     if (tier === 3)
       return stage === 2 ? vec(-3.48, 1.87, -1.72) : vec(2.36, 1.41, -1.85)
-    if (tier === 4 && stage === 3) return vec(3.35, 2.34, -1.61)
-    if (tier === 7) return roll < 0 ? seed : home
+    if (tier === 7) return placedTime < 0 ? seed : home
     return vec(...steps[tier + 1])
   }
-  function action() {
-    if (flight || lowering || finish) return
-    const item = target()?.[0]
-    if (item === 'nut') {
-      roll = 0
-      return 'nut'
-    }
-    if (item === 'down') {
-      descend()
+  function action(forward = false, yaw = aim) {
+    if (flight || lowering || finish || shot) return
+    const [item, , to] = target(yaw) ?? []
+    if (item === 'pickNut' || item === 'nut') {
+      shot = item
+      elapsedShot = 0
       return item
     }
-    if (item === 'hop') {
-      returning = false
-      flight = { from: pos.clone(), to: vec(...steps[tier + 1]), age: 0 }
-      return 'hop'
+    if (to && forward) {
+      launch(to, item === 'down')
+      return item
     }
-    if (!item && !tier)
+    if (!item || to) {
       flight = { from: pos.clone(), to: pos.clone(), age: 0, stay: true }
+      return
+    }
     return item
   }
-  function descend() {
-    returning = true
-    flight = {
-      from: pos.clone(),
-      to: vec(...steps[tier - 1]),
-      age: 0,
-      down: true,
-    }
+  function launch(to, down) {
+    returning = down
+    flight = { from: pos.clone(), to, age: 0, down }
   }
   function bounds(p) {
     p.x = clamp(p.x, -3.18, 3.15)
     p.z = clamp(p.z, -2.61, 2.65)
     if (tier === 0) {
+      if (abs(p.x - 1.04) < 0.38 && p.z > 0.85 && p.z < 1.48) return false
       if (abs(p.x) < 1.53 && abs(p.z) < 1.06) return false
       if (abs(p.x + 0.26) < 0.9 && abs(p.z - 2.31) < 0.48) return false
       if (abs(abs(p.x) - 2.5) < 0.66 && p.z < 0.87) return false
@@ -717,13 +741,16 @@ export function millRoom(textures) {
   function update(dt, dir, yaw, pitch, camera, events, skyTime) {
     clock += dt
     aim = yaw
+    let cutShot = shot
+    const wasLowering = lowering > 0
     const wasEating = finish > 0
+    const airborne = !!flight
     const old = pos.clone()
     let jump = 0
     if (flight) {
       const u = Math.min(1, (flight.age += dt) / 0.64)
-      pos.lerpVectors(flight.from, flight.to, ease(u))
-      jump = 0.36 * sin(PI * u)
+      pos.lerpVectors(flight.from, flight.to, u)
+      jump = (flight.stay ? 0.23 : 0.39) * 4 * u * (1 - u)
       if (u === 1) {
         if (!flight.stay) {
           tier += flight.down ? -1 : 1
@@ -731,22 +758,36 @@ export function millRoom(textures) {
         }
         flight = null
       }
-    } else if (!lowering && !finish) {
+    } else if (!lowering && !finish && !shot) {
       for (const axis of ['x', 'z']) {
         v.copy(pos)
         v[axis] += dir[axis] * dt
         if (bounds(v)) pos.copy(v)
       }
       // Walk off the lip toward the next lower crate, even without Space.
-      if (atDescent() && (tier >= 5 ? dir.z < -0.12 : dir.z > 0.12)) {
+      const lower = landing(true, yaw)
+      if (lower && (tier >= 5 ? dir.z < -0.12 : dir.z > 0.12)) {
         const edge =
           tier === 7
             ? 1.04
             : tier === 3
             ? -1.27
             : steps[tier][2] + (tier >= 5 ? -0.29 : 0.29)
-        if (tier >= 5 ? pos.z <= edge : pos.z >= edge) descend()
+        if (tier >= 5 ? pos.z <= edge : pos.z >= edge) launch(lower, true)
       }
+    }
+    if (
+      stage === 3 &&
+      !errand &&
+      tier === 7 &&
+      !flight &&
+      near(seed.x, seed.z, 1.04)
+    ) {
+      errand = 'found'
+      returning = true
+      cutShot = shot = 'meet'
+      elapsedShot = 0
+      events.story(errand, 'millFound')
     }
     const speed = hypot(old.x - pos.x, old.z - pos.z) / Math.max(0.001, dt)
     walk += dt * speed
@@ -776,6 +817,12 @@ export function millRoom(textures) {
       m.rotation.y = yaw
       m.scale.setScalar(0.52 + 0.048 * wet--)
       m.visible = true
+      clouds.puff(
+        m.position.x,
+        m.position.y,
+        m.position.z,
+        (airborne ? 20 : 2) + wet
+      )
     }
     const t = clock
     sun.intensity = 3.45 - 1.6 * rainAt(skyTime) + clearingAt(skyTime)
@@ -813,7 +860,19 @@ export function millRoom(textures) {
     const before = animalPos.clone()
     let bite = 0,
       chew = 0
-    if (stage < 4) {
+    const farewell = stage === 5 && finish > 0 && finish < 3
+    if (stage === 5 && (!finish || farewell)) {
+      // The plch sniffs the kitten, then runs back to the straw.
+      const approach = ease((3 - finish) / 0.67)
+      const retreat = ease((finish - 1.42) / -0.98)
+      animalPos.set(
+        0.074 + 0.18 * approach - 0.83 * retreat,
+        2.658 + 0.004 * sin(19 * t) * sin(retreat * PI),
+        1.63 - 0.135 * retreat
+      )
+      animal.root.visible = true
+      nut.visible = false
+    } else if (stage < 4 && !errand) {
       if (tier === 0) {
         const shy = near(-1.68, 1.45, 1.04)
         peek = clamp(peek + (shy ? -dt : dt) * 1.1, 0, 1)
@@ -829,16 +888,15 @@ export function millRoom(textures) {
       }
     } else {
       animal.root.visible = true
-      if (roll < 0) animalPos.lerp(home, 1 - Math.exp(-dt * 5))
-      if (roll >= 0) {
-        roll += dt
-        nut.position.lerpVectors(seed, gift, ease((roll - CONTACT_TIME) / 0.77))
-        nut.position.y +=
-          0.021 *
-          abs(sin(Math.max(0, roll - CONTACT_TIME) * 14)) *
-          Math.max(0, 1 - roll / 0.97)
-        nut.rotation.z = 6 * ease((roll - CONTACT_TIME) / 0.77)
-        if (stage === 5 || (roll > 1 && !near(seed.x, seed.z, 1.03))) {
+      if (placedTime < 0) animalPos.lerp(home, 1 - Math.exp(-dt * 5))
+      if (placedTime >= 0) {
+        placedTime += dt
+        nut.position.copy(gift)
+        nut.rotation.set(0, -PI / 2, 0, 'YXZ')
+        if (
+          stage === 5 ||
+          (placedTime > 1 && (tier !== 7 || !near(seed.x, seed.z, 0.98)))
+        ) {
           dest.set(gift.x - 0.086, 2.658, gift.z)
           v.subVectors(dest, animalPos)
           animalPos.addScaledVector(
@@ -848,6 +906,7 @@ export function millRoom(textures) {
           if (v.length() < 0.015) {
             if (stage === 4) {
               stage = 5
+              errand = ''
               finish = closeUp
               events.earn('dormouse')
             }
@@ -859,18 +918,23 @@ export function millRoom(textures) {
                 chew = Math.max(chew, 1 - ease(distance / 0.065))
               }
             }
+            nut.scale
+              .set(0.023, 0.027, 0.023)
+              .multiplyScalar(1 - 0.8 * ease((elapsed - 1.87) / 0.81))
             nut.position.y += bite * (0.041 - 0.002 * chew)
           }
         }
       }
     }
     shadow.position.copy(animalPos)
-    shadow.position.y = tier === 0 && stage < 4 ? 0.003 : 2.654
+    shadow.position.y = tier === 0 && stage < 4 && !errand ? 0.003 : 2.654
     shadow.visible = animal.root.visible
     const dist = animalPos.distanceTo(before)
     const heading =
       dist > 0.0001
         ? Math.atan2(animalPos.x - before.x, animalPos.z - before.z)
+        : stage === 5 && (!finish || finish < 0.58)
+        ? 0.72
         : stage >= 4
         ? 1.57
         : Math.atan2(pos.x - animalPos.x, pos.z - animalPos.z)
@@ -881,7 +945,8 @@ export function millRoom(textures) {
       dt,
       Math.min(0.1, dist * 2.15),
       0,
-      animal.root.visible && ((tier === 0 && stage < 4) || tier >= 3),
+      animal.root.visible &&
+        ((tier === 0 && stage < 4 && !errand) || tier >= 3),
       bite,
       chew
     )
@@ -889,6 +954,100 @@ export function millRoom(textures) {
     camera.position.y +=
       0.383 + jump + 0.01 * sin(walk * 8) * Math.min(speed, 1)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    if (shot) {
+      elapsedShot += dt
+      const t = elapsedShot
+      let length = 2.6
+      if (shot === 'meet') {
+        camera.position.set(0.56, 2.88, 1.96)
+        camera.lookAt(-0.32, 2.72, 1.58)
+      } else if (shot === 'grain') {
+        length = 5.1
+        drain(t)
+        if (t - dt < 4.027 && t >= 4.027) events.tap()
+        const follow = ease((t - 3.05) / 1.45)
+        camera.position.set(
+          1.41 + 0.15 * follow,
+          0.78 - 0.56 * follow,
+          1.79 + 0.26 * follow
+        )
+        camera.lookAt(1.04, 0.36 - 0.33 * follow, 1.04 + 0.56 * follow)
+      } else {
+        length = 1.94
+        const pick = shot === 'pickNut'
+        const contact = pick ? looseNut : gift
+        const base = contact.y - 0.027
+        const cat = events.cat
+        const dip = ease(t / 0.79) - ease((t - 1.04) / 0.81)
+        const held = pick ? t >= 0.94 : t < 0.94
+        if (cat) {
+          cat.root.position.copy(contact)
+          cat.root.position.y = base
+          cat.root.rotation.set(0, pick ? PI : -PI / 2, 0)
+          cat.root.translateZ(-0.344)
+          cat.animate(clock, 0, 0, true, 0, -1, 0, {
+            retrieve: dip,
+            grip: pick ? ease((t - 0.52) / 0.36) : 1 - ease((t - 1.01) / 0.38),
+          })
+          if (held) {
+            nut.position.set(0, -0.093, 0.149)
+            cat.head.localToWorld(nut.position)
+            if (pick && t - dt < 0.94) {
+              cat.head
+                .getWorldQuaternion(biteOffset)
+                .invert()
+                .multiply(nut.quaternion)
+            }
+            cat.head.getWorldQuaternion(nut.quaternion)
+            if (pick) nut.quaternion.multiply(biteOffset)
+          }
+        }
+        if (!held) {
+          nut.position.copy(contact)
+          if (!pick)
+            nut.rotation.set(
+              0.81 * (1 - ease((t - 0.94) / 0.27)),
+              -PI / 2,
+              0,
+              'YXZ'
+            )
+        }
+        if (!pick && t - dt < 0.94 && t >= 0.94) events.tap()
+        camera.position
+          .copy(contact)
+          .add(pick ? vec(0.66, 0.192, -0.31) : vec(-0.32, 0.192, 0.66))
+        camera.lookAt(
+          contact.x + (pick ? 0 : 0.14),
+          base + 0.192 - 0.072 * dip,
+          contact.z + (pick ? 0.14 : 0)
+        )
+      }
+      if (t >= length) {
+        if (shot === 'pickNut') errand = 'carry'
+        if (shot === 'nut') {
+          errand = 'placed'
+          placedTime = 0
+        }
+        shot = ''
+        events.story(
+          errand,
+          { carry: 'millCarry', placed: 'millWait', pickup: 'mill4' }[errand]
+        )
+      }
+    } else if (errand === 'carry') {
+      // The shell just clears the lower edge of the kitten's field of view.
+      const depth = 0.177
+      nut.position.set(
+        0.004 * sin(walk * 7),
+        -depth * Math.tan((camera.fov * PI) / 360) -
+          0.011 +
+          0.002 * sin(walk * 8),
+        -depth
+      )
+      nut.position.applyQuaternion(camera.quaternion).add(camera.position)
+      nut.quaternion.copy(camera.quaternion)
+      nut.rotateZ(0.18 + 0.05 * sin(walk * 7))
+    }
     if (lowering) {
       lowering = Math.max(0, lowering - dt)
       // The hinge starts after 0.3 s and the first landing thump is at 3.0 s.
@@ -902,37 +1061,84 @@ export function millRoom(textures) {
         events.crunch()
       if (previous > 0.65 && finish <= 0.65) events.fed()
       if (!finish) returning = true
-      camera.position.set(0.27, 2.831, 2.06 + 0.033 * finish)
-      camera.lookAt(0.024, 2.739, 1.6)
+      if (farewell) {
+        const cat = events.cat
+        if (cat) {
+          cat.root.position.set(0.743, 2.65, 1.63)
+          cat.root.rotation.set(0, -PI / 2, 0)
+          cat.animate(clock, 0, 0, true, 0, -1, 0, {
+            retrieve: 0.65 + 0.12 * sin(PI * ease((3 - finish) / 1.8)),
+            sleep: ease((1.72 - finish) / 0.32) - ease((1.4 - finish) / 0.34),
+          })
+        }
+        const back = ease((1.54 - finish) / 1.38)
+        camera.position.set(0.19 - 0.46 * back, 2.86, 2.19 + back * 0.22)
+        camera.lookAt(0.32 - 0.84 * back, 2.779, 1.61)
+      } else {
+        camera.position.set(0.27, 2.831, 2.06 + 0.033 * finish)
+        camera.lookAt(0.024, 2.739, 1.6)
+      }
     }
     camera.updateMatrixWorld()
-    const item = flight ? null : target()
-    const message = flight
+    const item = flight || cutShot || finish || lowering ? null : target()
+    // Keep the route visible even when the next jump is behind the kitten.
+    // Nearby optional actions get a separate paw only when in view.
+    let point = goal()
+    let extra = null
+    if (item) {
+      const [action] = item
+      if (action === 'gears') point = panel.position
+      if (action === 'grain') point = vec(1.04, 0.77, 1)
+      if (action === 'pickNut') point = looseNut
+      if (action === 'nut') point = gift
+      if (action === 'scales') extra = vec(-0.26, 0.96, 2.31)
+      if (action === 'exit' && !returning) extra = vec(-2.47, 0.21, 2.76)
+    }
+    const message = cutShot
+      ? {
+          meet: 'Plch ztratil oříšek!',
+          grain: 'Co se skrývá pod obilím?',
+          pickNut: 'Mína bere oříšek do tlamičky.',
+          nut: 'Oříšek pro plcha…',
+        }[cutShot]
+      : flight
       ? ''
       : lowering
       ? 'Lávka se spouští…'
       : finish
       ? 'Plch má svůj oříšek!'
-      : stage === 4 && roll >= 0
+      : stage === 4 && placedTime >= 0
       ? 'Ustup od oříšku a chvíli počkej.'
+      : !tier && !item && (errand === 'found' || errand === 'pickup')
+      ? errand === 'pickup'
+        ? 'Vezmi oříšek před sítem.'
+        : 'Prozkoumej obilí u mlýnských kamenů.'
+      : !item &&
+        !returning &&
+        (tier === 4 || tier === 1 || tier === 2 || tier === 5 || tier === 6)
+      ? 'Natoč se k další bedně a přibliž se k okraji.'
       : returning && !item
       ? !tier
         ? 'Projdi světlou skulinou ven.'
         : tier === 4
         ? 'Přejdi lávku zpátky.'
+        : errand === 'found'
+        ? 'Po bednách dolů k obilí.'
         : 'Po bednách dolů ke světlé skulině.'
       : item
       ? item[1]
+      : tier === 0 && errand === 'carry'
+      ? 'S oříškem po bednách nahoru k plchovi.'
       : tier === 0
       ? 'Sleduj stopy v mouce k bednám. Vedle vchodu najdeš váhy.'
       : tier === 3
       ? 'Přejdi lávku na druhou stranu.'
       : tier === 7
-      ? 'Podívej se u truhly po oříšku.'
+      ? 'Přibliž se k plchovi u truhly.'
       : millTasks[stage]
     return {
       message,
-      finishedEating: wasEating && !finish,
+      bridgeReady: wasLowering && !lowering,
       leaving:
         !tier &&
         !flight &&
@@ -942,8 +1148,11 @@ export function millRoom(textures) {
       item: lowering || finish ? null : item?.[0],
       speed,
       air: !!flight,
-      cut: !!(lowering || finish),
-      point: clock < help ? goal() : null,
+      cut: !!(lowering || finish || wasEating || cutShot),
+      showCat: farewell || cutShot === 'nut' || cutShot === 'pickNut',
+      carrying: errand === 'carry',
+      point: cutShot || finish || lowering ? null : point,
+      extra,
     }
   }
   return {
@@ -951,7 +1160,9 @@ export function millRoom(textures) {
     reset,
     update,
     action,
-    nut: seed,
+    get errand() {
+      return errand
+    },
     get tier() {
       return tier
     },
@@ -959,10 +1170,9 @@ export function millRoom(textures) {
       return returning
     },
     get busy() {
-      return !!(flight || lowering || finish)
+      return !!(flight || lowering || finish || shot)
     },
     reveal() {
-      help = clock + 7
       return goal().clone().sub(pos)
     },
     solve(kind) {
@@ -970,7 +1180,13 @@ export function millRoom(textures) {
         lowering = 3.85
         stage = 3
       }
-      if (kind === 'grain') stage = 4
+      if (kind === 'grain') {
+        stage = 4
+        errand = 'pickup'
+        returning = false
+        elapsedShot = 0
+        shot = 'grain'
+      }
     },
     dispose() {
       const resources = new Set([fabric, powder, sun.shadow])

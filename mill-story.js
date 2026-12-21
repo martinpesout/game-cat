@@ -7,12 +7,19 @@ export const millTasks = [
   'U mlýna před lávkou najdi stavidla na břehu. Doveď vodu ke kolu.',
   'Podél modré zdi mlýna hledej skulinu mezi prkny.',
   'Sleduj stopy v mouce. Po bednách vyskoč k převodu a sestav čtyři kola.',
-  'Přejdi lávku k násypce. Otoč korýtka, aby zrní doputovalo mezi kameny.',
-  'Za násypkou vyskoč do podkroví. Pošli plchovi oříšek a o kousek ustup.',
+  'Přejdi lávku a vyskoč po bednách až do podkroví. Kdo se tam schovává?',
+  'Tady je! Přijdi k oříšku a vezmi ho do tlamičky.',
   'Plch už si pochutnává na oříšku. Zkus ještě mlynářovy váhy!',
 ]
 export function millStep(album) {
   return Math.min(5, Math.max(0, album?.millStep | 0))
+}
+export function millCue(album) {
+  const stage = millStep(album)
+  if (stage === 3 && album.millErrand === 'found') return 'millFound'
+  if (stage === 4 && album.millErrand === 'carry') return 'millCarry'
+  if (stage === 4 && album.millErrand === 'placed') return 'millWait'
+  return 'mill' + stage
 }
 // Only walk through from the front. Crossing the flour trail sideways is safe.
 export function walkingIntoMill(pos, velocity, yaw) {

@@ -1,5 +1,5 @@
-import { millTasks } from './mill-story.js'
-import { badges } from './memories.js?mill'
+import { millTasks } from './mill-story.js?gift'
+import { badges } from './memories.js?gift'
 
 import { species } from './species.js'
 const birdLines = Object.fromEntries(species.flatMap(b => [
@@ -9,11 +9,13 @@ const birdLines = Object.fromEntries(species.flatMap(b => [
 const millLines = Object.fromEntries(millTasks.map((v,i) => ['mill' + i, v]))
 export const lines = {
   ...millLines,
-  millNut: 'Vidíš ten oříšek? Přibliž se k němu a pošťouchni ho tlapkou.',
+  millCarry: 'Teď ho dones po bednách a přes lávku až nahoru k plchovi.',
+  millFound: 'To je plch! Ztratil poslední oříšek. Vrať se po lávce dolů a podívej se do obilí u kamenů.',
+  millNut: 'Polož oříšek před plcha. Potom kousek couvni.',
   millWait: 'Teď kousek couvni a počkej. Plch se trochu bojí.',
   millWater: 'Vidíš, kudy voda utíká? Ťukej na stavidla. Otevři cestu ke kolu a zavři oba boční odtoky.',
   millGears: 'Pomůžeme Míně spustit lávku. Vyber ozubené kolo a potom ťukni na čep. Zoubky sousedních kol do sebe musí zapadnout.',
-  millGrain: 'Kam nám padá zrní? Ťuknutím otoč korýtko, aby zrní sklouzlo do dalšího. Dole ho musí zachytit násypka.',
+  millGrain: 'Mezi zrníčky se něco leskne! Otoč korýtka tak, aby obilí steklo do násypky a odkrylo oříšek.',
   millScales: 'Zkus vyvážit pytlík mouky. Ťukni na závaží a Mína ho položí na druhou misku. Dalším ťuknutím ho sundáš. Obě misky mají být stejně vysoko.',
 
   ...birdLines,
@@ -80,7 +82,7 @@ export const recording = (id) =>
   'assets/guide/' +
   id +
   '.mp3?v=JOb88R-v4' +
-  ({ keys: '-action', touch: '-action', ladder: '-action', leaves: '-action', nuts: '-cs3', yarn: '-cs3', finished: '-walnut', melody: '-cs4', badges: '-cs2', box: '-cs2' }[id] || '')
+  ({ mill3: '-gift', mill4: '-gift', millNut: '-gift', millGrain: '-gift', dormouse: '-gift', keys: '-action', touch: '-action', ladder: '-action', leaves: '-action', nuts: '-cs3', yarn: '-cs3', finished: '-walnut', melody: '-cs4', badges: '-cs2', box: '-cs2' }[id] || '')
 
 export function narrator(status, muted, music) {
   let clip, utterance

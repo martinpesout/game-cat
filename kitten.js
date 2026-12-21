@@ -428,6 +428,15 @@ export function kitten() {
       torso.rotation.x += 0.13 * dip
       torso.position.z -= 0.014 * dip
     }
+    if (gesture.retrieve) {
+      const bend = gesture.retrieve
+      head.rotation.x = T.MathUtils.lerp(head.rotation.x, 0.81, bend)
+      head.rotation.y *= 1 - bend
+      head.rotation.z *= 1 - bend
+      head.position.y = T.MathUtils.lerp(head.position.y, 0.199, bend)
+      head.position.z = T.MathUtils.lerp(head.position.z, 0.308, bend)
+      torso.rotation.x += 0.24 * bend
+    }
     if (lift > 0) {
       head.rotation.x = T.MathUtils.lerp(
         head.rotation.x,
@@ -458,7 +467,7 @@ export function kitten() {
     )
     expression(
       t,
-      Math.max(call, yawn),
+      Math.max(call, yawn, (gesture.grip || 0) * 0.62),
       Math.max(lick, lap),
       Math.max(
         dip * 0.28,
@@ -475,5 +484,5 @@ export function kitten() {
   prepareContact(torso)
   for (const { leg } of hindLegs) prepareContact(leg, true)
   animate(0)
-  return { root, animate }
+  return { root, head, animate }
 }

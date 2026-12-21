@@ -812,6 +812,28 @@ footer svg {
 #workshop div {margin-top:1.5vh;display:flex;justify-content:space-between}
 #workshop button {width:auto;height:auto;background:#ffdf9a;color:#40200f;border-radius:24px;padding:1.2vh 1.4em;font-size:clamp(13px,2.3vh,17px)}
 #workshop .back {background:#fff3dc}
+#workshop.solved div {justify-content:center;align-items:center;gap:clamp(8px,2vw,20px)}
+#workshop.solved .back {
+  gap:.65em;padding:.58em 1.1em;min-height:44px;
+  color:#fffef0;font-size:clamp(15px,2.7vh,21px);font-weight:bold;
+  background:linear-gradient(#328447,#17623a);border:2px solid #c9ef9c;
+  box-shadow:inset 0 1px #ffffff42,0 3px #0e4025,0 0 18px #98ec6044;
+}
+#workshop.solved .back::before {
+  content:"";width:1.55em;height:1.55em;flex:none;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f4ffce'/%3E%3Cpath d='M8 16l5 5 11-11' fill='none' stroke='%231c6835' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+#workshop.solved .back::after {
+  content:"";width:.47em;height:.47em;transform:rotate(45deg);
+  border:solid currentColor;border-width:.17em .17em 0 0;
+}
+#workshop.solved .back:hover {filter:brightness(1.12)}
+#workshop.solved .back:focus-visible {outline:3px solid #ffdf9a;outline-offset:3px}
+#workshop.solved .more {background:transparent;color:#ffdf9a}
+@media (prefers-reduced-motion:no-preference) {
+  #workshop.solved .back {animation:millReady .55s ease-out}
+  @keyframes millReady {from {scale:.92} 55% {scale:1.06} to {scale:1}}
+}
 @media (max-width: 520px) {
   #workshop button {padding: 8px 7px;font-size:12px}
 }

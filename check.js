@@ -1746,9 +1746,98 @@ import { playConcert } from './concert.js'
   console.log('Concert cues, listening lock, replay, retry, audio failure and mute passed')
 }
 
+import { workshop } from './mill-games.js'
+{
+  const {document,Image,window,Path2D} = globalThis
+  const noop = () => {}
+  // Read wheel sizes and positions from the actual drawing commands.
+  const drawn = new Map()
+  let centre
+  const context = new Proxy({
+    translate(x,y) { if(y===158 || y===426) centre=[x,y].join() },
+    clip(path) { drawn.set(centre,path.edges/5) },
+  },{get:(obj,key)=>obj[key]??noop})
+  globalThis.Path2D = class {
+    edges = 0
+    lineTo(){this.edges++}
+    closePath(){}
+  }
+  const canvas = {
+    getContext: () => context,
+    getBoundingClientRect: () => ({left:10, top:20, width:320, height:179.2}),
+  }
+  const dialog = {
+    querySelector: key => key === 'canvas' ? canvas : {focus:noop},
+    classList: {remove: noop,add:noop}, showModal: noop, close: noop,
+  }
+  globalThis.document = {querySelector: () => dialog}
+  globalThis.Image = class {}
+  const events = new Map()
+  globalThis.window = {
+    addEventListener:(type,fn)=>events.set(type,fn),
+    removeEventListener:(type,fn)=>{if(events.get(type)===fn) events.delete(type)},
+  }
+  const game = workshop('gears', noop, noop, noop, {
+    gearContact: noop, stopDrive: noop, runDrive: noop,
+  }, noop, noop)
+  const pointer = (x,y) => ({pointerId:1,pointerType:'mouse',buttons:1,preventDefault:noop,clientX:10+x*.32,clientY:20+y*.32})
+  const press = (from,to=from) => {
+    canvas.onpointerdown(from)
+    events.get('pointermove')(to)
+    events.get('pointerup')(to)
+  }
+  const rack = [20,16,12,24]
+  function verify(slots) {
+    drawn.clear()
+    game.frame(.016)
+    assert.deepEqual(shafts.map(x=>drawn.get(x+',158')??0),[16,...slots,16])
+    assert.deepEqual(rack.map((_,i)=>drawn.get((150+i*230)+',426')??0),
+      rack.map(n=>slots.includes(n)?0:n))
+  }
+  const empty=[0,0,0,0]
+  for(const [i,n] of rack.entries()) {
+    const shelf = pointer(150+i*230,426)
+    for (const [j,x] of shafts.slice(1,5).entries()) {
+      const expected=empty.slice()
+      if((j!==0 || n===12) && (j!==3 || n<=20)) expected[j]=n
+      press(shelf,pointer(x-55,38))
+      verify(expected)
+      if(expected[j]) press(pointer(x+55,264),pointer(7,315))
+      verify(empty)
+      press(shelf)
+      press(pointer(x+50,274))
+      verify(expected)
+      if(expected[j]) press(pointer(x-45,78),pointer(x-40,83))
+      verify(empty)
+    }
+  }
+  // Recording: wheel 20 passes over pins 1 and 2, then releases on 3.
+  canvas.onpointerdown(pointer(150,426))
+  for(const x of shafts.slice(1,4)) events.get('pointermove')(pointer(x,158))
+  events.get('mouseup')({...pointer(shafts[3],158),type:'mouseup'})
+  verify([0,0,20,0])
+  press(pointer(150,426)) // shelf arrow
+  verify(empty)
+  press(pointer(380,426),pointer(shafts[2],158))
+  press(pointer(150,426),pointer(shafts[3],158))
+  verify([0,16,20,0]) // gap
+  press(pointer(840,426),pointer(shafts[2],158))
+  verify([0,16,20,0]) // collision leaves both wheels in place
+  press(pointer(shafts[3],158),pointer(shafts[4],158))
+  press(pointer(shafts[2],158),pointer(shafts[3],158))
+  press(pointer(610,426),pointer(shafts[1],158))
+  press(pointer(840,426),pointer(shafts[2],158))
+  verify([12,24,16,20])
+  game.close()
+  assert.equal(events.size,0)
+  Object.assign(globalThis,{document,Image,window,Path2D})
+  console.log('Drawn gears, all 16 fits, gaps, collisions, release and removal passed')
+}
+
 import { millRoom } from './mill-room.js'
 import {
   millAction,
+  shafts,
   walkingIntoMill,
   flourBend,
   sluice,
@@ -1779,7 +1868,12 @@ import {
   const camera = new T.PerspectiveCamera()
   const earned = []
   let crunches = 0, fed = 0
+  let taps=0
+  const cues=[]
   const events = {
+    cat:catModel,
+    tap(){taps++},
+    story(errand,cue){if(cue)cues.push(cue)},
     land() {},
     fed() { assert.equal(crunches, 1); fed++ },
     earn: (id) => earned.push(id),
@@ -1797,15 +1891,33 @@ import {
   }
   function climb() {
     for (let i = 0; i < 3; i++) {
-      assert.equal(room.action(), 'hop')
+      assert.equal(room.action(true,room.tier>=4 ? Math.PI : 0), 'hop')
       assert.equal(room.action(), undefined)
       move(21,0,0,room.tier>=4 ? Math.PI : 0)
     }
   }
+  room.reset(3, { tier: 4 })
+  assert.equal(room.action(true, Math.PI + 0.19), 'hop')
+  move(21, 0, 0, Math.PI + 0.19)
+  assert.equal(room.tier, 5)
+  assert.ok(camera.position.x > 2.7, 'A diagonal jump keeps its lateral offset')
+  assert.equal(room.action(true, 0), 'down')
+  move(21)
+  assert.equal(room.tier, 4)
   room.reset(2, { tier: 7 })
   assert.equal(room.tier, 3)
   room.reset(2)
   move(30, 0, -1)
+  const approach = move(220)
+  assert.equal(approach.item,'hop')
+  assert.equal(approach.point.y,0.46)
+  assert.equal(camera.rotation.y,0)
+  assert.equal(room.action(),undefined)
+  move(21)
+  assert.equal(room.tier,0)
+  assert.equal(room.action(true,Math.PI/2),undefined)
+  move(21)
+  assert.equal(room.tier,0)
   climb()
   assert.equal(room.action(), 'gears')
   move(150, 1)
@@ -1816,15 +1928,52 @@ import {
   move(30)
   assert.ok(!room.busy)
   move(122, 1)
-  assert.equal(room.action(), 'grain')
-  room.solve('grain')
+  assert.equal(room.scene.userData.millAir.z, 0)
   climb()
-  move(49, -1)
-  assert.equal(room.action(), 'nut')
+  move(41,-1)
+  move(90)
+  assert.equal(room.errand,'found')
+  assert.equal(room.action(),undefined)
+  move(44,1)
+  move(110,0,-1)
+  move(160,-1)
+  for(let i=0;i<150 && room.tier;i++)move(1,0,1,Math.PI)
+  assert.equal(room.tier,0)
+  move(12,0,1)
+  move(107,1)
+  assert.equal(room.action(),'grain')
+  room.solve('grain')
+  assert.ok(move(70).cut)
+  assert.equal(room.action(),undefined)
+  move(90)
+  assert.ok(room.scene.userData.millAir.z > .7)
+  assert.equal(room.action(),'pickNut')
+  assert.ok(move(20).showCat)
+  assert.equal(room.action(),undefined)
+  assert.ok(move(45).carrying)
+  move(107,-1)
+  move(15,0,-1)
+  climb()
+  const crossing = move(126,1,0,-Math.PI/2)
+  assert.equal(crossing.point.y,1.84)
+  assert.equal(camera.rotation.y,-Math.PI/2)
+  const turnedAway = move(300,0,0,0)
+  assert.equal(turnedAway.point.y,1.84)
+  assert.equal(turnedAway.item,undefined)
+  assert.equal(camera.rotation.y,0)
+  assert.equal(move(1,0,0,Math.PI).item,undefined)
+  move(29,1)
+  assert.equal(move(1,0,0,-Math.PI/2).item,undefined)
+  climb()
+  move(49,-1)
+  assert.equal(room.action(),'nut')
+  move(62)
+  assert.equal(taps,2)
+  assert.deepEqual(cues,['millFound','mill4','millCarry','millWait'])
   move(90)
   assert.deepEqual(earned, ['flour'])
   move(44, 1)
-  move(150)
+  move(210)
   assert.deepEqual(earned, ['flour', 'dormouse'])
   assert.equal(crunches, 1)
   assert.equal(fed,1)
@@ -1837,7 +1986,16 @@ import {
   assert.equal(room.tier,3)
   assert.ok(move(170,0,1,Math.PI).leaving)
   assert.equal(room.tier,0)
+  room.reset(3,{tier:7},{millErrand:'found'})
+  assert.ok(room.returning)
+  room.reset(4,{tier:7},{millErrand:'carry'})
+  assert.ok(move(49,-1).carrying)
+  assert.equal(room.action(),'nut')
+  room.reset(4,{tier:4})
+  assert.equal(room.errand,'pickup')
+  assert.ok(room.returning)
   room.reset(5)
+  assert.equal(room.scene.userData.millAir.z, 0)
   move(36, 1)
   assert.equal(room.action(), 'scales')
   assert.equal(crunches, 1)
@@ -1870,6 +2028,9 @@ import {
   assert.ok(!walkingIntoMill(kitten.clone().setX(hatch.x + .6), forward, Math.PI))
   assert.ok(!walkingIntoMill(kitten.clone().setY(.3), forward, Math.PI))
   reach(10, -4)
+  for (const [millStep,millErrand,cue] of [[3,'found','millFound'],[4,'carry','millCarry'],[4,'placed','millWait']]) {
+    assert.equal(stories({album:{millStep,millErrand}}).at(-1)[3],cue)
+  }
   const album = { millStep: 3 }
   assert.deepEqual(stories({ album }).at(-1).slice(1, 4), [3, 5, 'mill3'])
   const storage = new Map()

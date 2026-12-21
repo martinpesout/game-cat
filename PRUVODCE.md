@@ -1,12 +1,14 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 80 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 82 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
 Značka v hranatých závorkách určuje přednes následujícího úseku. Pro každou nahrávku použij jen odstavec pod názvem souboru. Do deníku a hlasu zařízení patří české znění bez značek.
 
 Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneticky jako „zvoňičky“, aby zaznělo měkké ň. V textu pro děti ponech správný pravopis.
+
+Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 
 ## intro.mp3
 
@@ -278,11 +280,11 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 
 ## mill3.mp3
 
-[guiding] Přejdi lávku k násypce. Otoč korýtka, aby zrní doputovalo mezi kameny.
+[encouraging] Přejdi lávku a vyskoč po bednách až do podkroví. [curious] Kdo se tam schovává?
 
 ## mill4.mp3
 
-[gently] Za násypkou vyskoč do podkroví. Pošli plchovi oříšek a o kousek ustup.
+[delighted] Tady je! [gently] Přijdi k oříšku a vezmi ho do tlamičky.
 
 ## mill5.mp3
 
@@ -302,7 +304,7 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 
 ## dormouse.mp3
 
-[whispers] Pošli plchovi oříšek a nech mu trochu místa.
+[gently] Dones plchovi ztracený oříšek a nech mu trochu místa.
 
 ## balance.mp3
 
@@ -318,7 +320,7 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 
 ## millGrain.mp3
 
-[curious] Kam nám padá zrní? [gently] Ťuknutím otoč korýtko, aby zrní sklouzlo do dalšího. Dole ho musí zachytit násypka.
+[curious] Mezi zrníčky se něco leskne! [encouraging] Otoč korýtka tak, aby obilí steklo do násypky a odkrylo oříšek.
 
 ## millScales.mp3
 
@@ -326,8 +328,16 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 
 ## millNut.mp3
 
-[curious] Vidíš ten oříšek? [encouraging] Přibliž se k němu a pošťouchni ho tlapkou.
+[gently] Polož oříšek před plcha. Potom kousek couvni.
 
 ## millWait.mp3
 
 [gently] Teď kousek couvni a počkej. [whispers] Plch se trochu bojí.
+
+## millFound.mp3
+
+[curious] To je plch! [gently] Ztratil poslední oříšek. [guiding] Vrať se po lávce dolů a podívej se do obilí u kamenů.
+
+## millCarry.mp3
+
+[encouraging] Teď ho dones po bednách a přes lávku až nahoru k plchovi.

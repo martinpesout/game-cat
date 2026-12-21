@@ -1,6 +1,6 @@
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?mill'
-import { narrator, lines } from './guide.js?mill-voice'
+import { badges, stories, count } from './memories.js?gift'
+import { narrator, lines } from './guide.js?gift'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -92,16 +92,16 @@ export function album(muted, music) {
       page(b.dataset.page)
       if (b.dataset.page === 'guide') guide.speak('welcome')
     }
-  function close() {
+  function close(escape = false) {
     if (!dialog.open) return
     dialog.close()
-    finish()
+    finish(escape)
   }
   let finish
-  $('#closeAlbum').onclick = close
+  $('#closeAlbum').onclick = () => close()
   dialog.oncancel = (e) => {
     e.preventDefault()
-    close()
+    close(true)
   }
   dialog.onkeydown = (e) => {
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -109,7 +109,7 @@ export function album(muted, music) {
       e.stopPropagation()
       turn(e.code === 'ArrowRight' ? 1 : -1)
     }
-    if (e.code === 'KeyJ' || e.code === 'Escape') {
+    if (e.code === 'KeyJ') {
       e.preventDefault()
       e.stopPropagation()
       if (!e.repeat) close()
@@ -117,6 +117,7 @@ export function album(muted, music) {
   }
   return {
     dialog,
+    close,
     open(p, save, onReturn) {
       if (player !== p) offsets.tales = offsets.atlas = offsets.guide = 0
       player = p
@@ -254,10 +255,9 @@ export function album(muted, music) {
         read(block.querySelector('button'), id)
       }
       page('tales')
-      // Restore mouse capture within the click/key gesture, before the async close event.
-      finish = () => {
+      finish = (escape) => {
         guide.stop()
-        onReturn(trail)
+        onReturn(trail, escape)
       }
       dialog.showModal()
     },

@@ -298,6 +298,9 @@ export function foley(audio) {
     fullStream() {
       if (enabled) brook(1.32, .62)
     },
+    nutTap() {
+      if (enabled && taps) sample(taps, .07, .14, 1.24, .33)
+    },
     crunch: () => playCue(hazelnut, 0.38),
     pourGrain,
     stopGrain,

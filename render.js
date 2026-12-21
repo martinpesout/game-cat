@@ -5,7 +5,39 @@ varying vec2 v;
 void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
 const fragmentShader = `
 varying vec2 v;
-uniform sampler2D frame,depthMap,history;
+uniform sampler2D frame,depthMap,history,dustNoise;
+uniform vec3 millAir,eye;
+vec3 flourMist(vec3 c,vec3 ray,float z){
+ // Sample only the air between the kitten and the first opaque surface.
+ float stride=min(z,10.)/18.;
+ float ds=stride*length(ray);
+ float age=millAir.x;
+ float depth=0., shafts=0.;
+ float jitter=.5+.4*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
+ for(int i=0;i<18;i++){
+   vec3 p=eye+ray*(float(i)+jitter)*stride;
+   // Two scales of suspended flour rising through a slight cross-draught.
+   vec3 q=p-vec3(.039,.086,.016)*age;
+   float n=textureLod(dustNoise,(q.xy+.37*q.z)*.26,0.).r;
+   float curl=textureLod(dustNoise,(q.zy-.31*q.x)*.58+vec2(n*.18,-.035*age),0.).r;
+   float billow=smoothstep(.22,.81,n*.62+curl*.38);
+   vec2 offset=p.xz-vec2(.53,.48)-vec2(.39,.17)*(p.y-.45)-.32*(n-.5);
+   float lift=millAir.z*(1.-smoothstep(.2,2.4,p.y));
+   float plume=lift/(1.+dot(offset,offset)*3.8);
+   float density=(.018+.046*billow+plume*(.05+.24*billow))*ds;
+   depth+=density;
+   // Project both windows and their wooden crossbars into the dust.
+   float span=p.z+2.83;
+   vec2 pane=p.xy+vec2(-.502,.482)*span;
+   pane=abs(pane-vec2(pane.x<0.?-1.9:1.86,pane.x<0.?2.48:2.55));
+   float blur=.06+.036*max(span,0.);
+   vec2 beam=(1.-smoothstep(vec2(.51-blur),vec2(.54+blur),pane))*
+     smoothstep(vec2(.008),vec2(.04+blur),pane);
+   shafts+=density*beam.x*beam.y*(1.-smoothstep(.4,5.4,span));
+ }
+ vec3 haze=vec3(.67,.54,.39)*(.65+.35*millAir.y);
+ return mix(c,haze,1.-exp(-depth))+vec3(1.,.79,.49)*shafts*millAir.y*2.7;
+}
 uniform float retention,exposure;
 uniform vec2 pixel;
 uniform mat3 orientation;
@@ -29,6 +61,9 @@ void main(){
  bloom+=max(texture2D(frame,uv+dir*pixel*(2.+float(i)*1.6)).rgb-1.,0.);
  }
  c=c*(1.-ao*.032*(1.-smoothstep(36.,50.,z)))+bloom*.023;
+ if(millAir.y>0.){
+   c=flourMist(c,ray,z);
+ }else{
  float mu=max(0.,dot(normalize(ray),sun));
  float travel=min(z,42.),stepSize=travel/14.;
  float fog=0.;
@@ -42,6 +77,7 @@ void main(){
  }
  c=mix(c,vec3(1.,.79,.54)*(1.+1.75*pow(mu,18.)),1.-exp(-fog));
  c+=vec3(1.,.58,.22)*pow(mu,48.)*.14;
+ }
  c*=exposure*(1.-.13*dot(q,q));
  // One non-finite HDR sample must not persist in the ping-pong buffers.
  // Even mix(fresh, NaN, 0.) can produce NaN, so bypass history on cuts.
@@ -116,6 +152,9 @@ export function renderer() {
     spread: { value: new T.Vector2() },
     orientation: { value: new T.Matrix3() },
     sun: { value: direction },
+    dustNoise: sky.material.uniforms.clouds,
+    eye: { value: new T.Vector3() },
+    millAir: { value: new T.Vector3() },
     retention: { value: 0 },
     exposure: { value: 0.91 },
   }
@@ -228,6 +267,11 @@ export function renderer() {
       }
       u.exposure.value += (desired - u.exposure.value) * 0.04
       u.orientation.value.setFromMatrix4(camera.matrixWorld)
+      const air = active.userData.millAir
+      if (air) {
+        u.eye.value.setFromMatrixPosition(camera.matrixWorld)
+        u.millAir.value.copy(air)
+      } else u.millAir.value.set(0,0,0)
       u.retention.value =
         resetHistory || mouseRunning
           ? 0

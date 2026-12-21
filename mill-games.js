@@ -21,7 +21,7 @@ const labels = {
   ],
   gears: [
     'Mlynářův převod',
-    'Vyber kolo a potom čep. Kola můžeš i přetáhnout.',
+    'Vyber kolo a potom čep. Ťuknutím na nasazené kolo ho sundáš.',
   ],
   grain: ['Cesta obilí', 'Otoč korýtka. Zrní musí dopadnout do násypky.'],
   scales: [
@@ -32,7 +32,7 @@ const labels = {
 const victory = {
   water: 'Voda roztáčí kolo! Hledej skulinu ve zdi mlýna.',
   gears: 'Převod se točí! Podívej, lávka se spouští.',
-  grain: 'Zrní padá mezi kameny. Už se mele mouka!',
+  grain: 'Zrní propadá sítem. Podívej se po oříšku!',
   scales: 'Obě misky váží stejně!',
 }
 const tau = 2 * Math.PI
@@ -45,6 +45,7 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     again = $('.more'),
     help = $('.help')
   const listen = $('.listen')
+  const proceed = $('.back')
   listen.onclick = explain
   listen.hidden = false
   let note = -1
@@ -178,10 +179,17 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
         )
     }
     timber(26, 27, 948, 269, '#45220599')
-    for (const [j, n] of [16, ...slots, 16].entries()) {
+    const drop = drag?.moved ? slotAt(drag.x, drag.y) : -1
+    if (drag?.moved && drag.slot !== null && drag.y >= shelfY) {
+      c.fillStyle = '#ffdb7233'
+      c.fillRect(12, shelfY, 976, 555 - shelfY)
+    }
+    const moving = drag?.n || sel
+    const row = [16, ...slots, 16]
+    for (const [j, n] of row.entries()) {
       const x = shafts[j]
       if (j > 0 && j < 5) text(j, x, 37, 20)
-      if (n && drag?.id !== n + ':' + j)
+      if (n && !(drag?.moved && drag.slot === j - 1))
         gear(
           x,
           158,
@@ -190,15 +198,42 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
             (j <= turning ? 1 : 0),
           j <= turning || (sel === n && j > 0 && j < 5)
         )
-      pin(x, 158, hint === j - 1 && hint >= 0)
+    }
+    // Draw the hubs last so even a jammed pair can be picked up.
+    for (const [j, x] of shafts.entries()) {
+      pin(
+        x,
+        158,
+        (hint === j - 1 && hint >= 0) || (drop >= 0 && drop === j - 1)
+      )
+      if (moving && j > 0 && j < 5 && !row[j] && placement(moving, j - 1))
+        round(x, 158, 30, '#ffdf6922', '#ffec9f', 3)
     }
     for (const [i, n] of rack.entries()) {
       const x = 150 + i * 230
-      if (!slots.includes(n)) text(i + 1, x, 546, 20)
-      if (!slots.includes(n) && drag?.id !== n + ':0')
+      if (slots.includes(n)) {
+        const active = drag?.n === n && drag.y >= shelfY
+        round(
+          x,
+          426,
+          n * 4.5,
+          '#30180566',
+          active ? '#ffeb99' : '#ffe6aa66',
+          active ? 5 : 2
+        )
+        const ink = active ? '#ffef9f' : '#ffdfaa91'
+        stroke(x, 400, x, 450, 7, ink)
+        stroke(x - 17, 433, x, 450, 7, ink)
+        stroke(x + 17, 433, x, 450, 7, ink)
+      } else text(i + 1, x, 546, 20)
+      if (!slots.includes(n) && !(drag?.moved && drag.rack === i))
         gear(x, 426, n, 0, sel === n || (hint >= 0 && n === teeth[hint + 1]))
     }
-    if (drag?.moved) gear(drag.x, drag.y, drag.n, 0, true)
+    if (drag?.moved) {
+      gear(drag.x, drag.y, drag.n, 0, true)
+      if (drop >= 0) round(shafts[drop + 1], 158, 26, '#ffb53744',
+        placement(drag.n, drop) ? '#fff4a8' : '#ff825c', 5)
+    }
   }
   const sluices =
     water && headrace(c, state, { stroke, timber, round, text, gear, pin })
@@ -282,7 +317,33 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
   // Each weight travels from its own recess to a spot on the moving pan.
   const lifts = weights.map(() => 0)
   const shelfX = (i) => 140 + i * 180
-  const panX = (i) => 771 + (i - 2) * 58
+  // Keep the beam rigid. Both hangers stay vertical as its ends travel in arcs.
+  const halfSpan = () => Math.sqrt(271 ** 2 - angle ** 2)
+  const panX = (i) => 500 + halfSpan() + (i - 2) * 58
+  const panTop = (s) => 104 + s * angle + 137
+  function hanger(x, y, top) {
+    // Brass eye bolted through the beam, with two straps on a common pin.
+    stroke(x, y, x, y + 20, 17, '#352113')
+    stroke(x, y, x, y + 20, 11, '#b48143')
+    stroke(x - 3, y, x - 3, y + 20, 3, '#ffe19b')
+    for (const d of [-1, 1]) {
+      const end = x + d * 154
+      stroke(x, y + 20, end, top + 9, 8, '#382313')
+      stroke(x, y + 20, end, top + 9, 5, '#b88447')
+      stroke(x, y + 18, end, top + 7, 2, '#ffe3a3')
+    }
+    round(x, y + 20, 8, '#dfa956')
+    round(x, y + 20, 3, '#5f381e', null)
+    pin(x, y, false)
+    stroke(x - 154, top + 11, x + 154, top + 11, 22, '#39210f')
+    stroke(x - 154, top + 10, x + 154, top + 10, 16, '#94602d')
+    stroke(x - 154, top + 4, x + 154, top + 4, 6, '#ebc57c')
+    for (const d of [-1, 1]) {
+      const end = x + d * 154
+      round(end, top + 9, 9, '#ba894d')
+      round(end - 1, top + 8, 4, '#ffe0a0', '#6b411f', 2)
+    }
+  }
   function balance(dt) {
     const sum = weightSum(bits)
     const load = weights.reduce((n, v, i) => n + v * lifts[i] ** 5, 0)
@@ -290,31 +351,33 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
       (Math.tanh((load - target) / 4) * 51 - angle) * (1 - Math.exp(-dt * 9))
     timber(474, 104, 52, 236)
     timber(355, 336, 290, 24)
-    stroke(229, 104 - angle, 771, 104 + angle, 24, '#342519')
-    stroke(229, 99 - angle, 771, 99 + angle, 10, '#bf905a')
+    const span = halfSpan()
+    const left = 500 - span, right = 500 + span
+    const leftY = 104 - angle, rightY = 104 + angle
+    stroke(left, leftY, right, rightY, 26, '#342519')
+    stroke(left, leftY, right, rightY, 18, '#906035')
+    stroke(left, leftY - 6, right, rightY - 6, 4, '#ebc57c')
     pin(500, 104, false)
     for (const s of [-1, 1]) {
-      const x = 500 + s * 271,
+      const x = 500 + s * span,
         y = 104 + s * angle
-      for (const d of [-1, 1]) stroke(x, y, x + d * 152, y + 145, 4, '#d7aa69')
-      stroke(x - 157, y + 149, x + 157, y + 149, 17, '#60401d')
-      stroke(x - 157, y + 145, x + 157, y + 145, 7, '#ebc57c')
+      hanger(x, y, panTop(s))
       if (s < 0) {
         const cloth = c.createLinearGradient(-79, 0, 79, 0)
         cloth.addColorStop(0, '#805435')
         cloth.addColorStop(0.42, '#f3d9a1')
         cloth.addColorStop(1, '#a07040')
         c.save()
-        c.translate(x, y + 141)
+        c.translate(x, panTop(s))
         const sack = new Path2D(
-          'M-65 0 Q-98 -36 -16 -92 L-33 -114 L-5 -110 L18 -118 L31 -109 L16 -92 Q98 -35 65 0 Z'
+          'M-65 0 Q-98 -36 -16 -78 L-28 -99 L-5 -94 L15 -101 L27 -97 L16 -78 Q98 -35 65 0 Z'
         )
         c.fillStyle = cloth
         c.fill(sack)
         c.strokeStyle = '#49280e'
         c.lineWidth = 3
         c.stroke(sack)
-        stroke(-19, -91, 19, -93, 7, '#71431b')
+        stroke(-19, -77, 19, -79, 7, '#71431b')
         text(target + ' kg', 0, -32, 29, '#412311')
         c.restore()
       }
@@ -345,7 +408,7 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
       c.save()
       c.translate(
         x + (panX(i) - x) * p,
-        493 + (245 + angle - 493) * p - 80 * Math.sin(p * Math.PI)
+        493 + (panTop(1) - 493) * p - 80 * Math.sin(p * Math.PI)
       )
       const k = 1 - 0.5 * p
       c.scale(k, k)
@@ -399,7 +462,9 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     again.hidden = !scale
     listen.hidden = true
     help.hidden = true
-    $('.back').textContent = scale ? 'Zpět do mlýna' : 'Pokračovat ›'
+    proceed.textContent = scale ? 'Zpět do mlýna' : 'Pokračovat'
+    panel.classList.add('solved')
+    proceed.focus({ preventScroll: true })
   }
   function toggle(i) {
     if (done || i < 0 || progress) return
@@ -441,21 +506,27 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     }
     if (!grain || !effects.pourGrain(i, progress > 0)) tone(210, 0.12, 0.035)
   }
+  function placement(n, index) {
+    const next = slots.slice()
+    const old = next.indexOf(n)
+    if (old >= 0) next[old] = index >= 0 ? next[index] : 0
+    if (index >= 0) next[index] = n
+    // A gap stops transmission but only an overlap prevents mounting.
+    return index < 0 || train(next) >= 0 ? next : null
+  }
   function place(n, index) {
-    const old = slots.indexOf(n),
-      copy = slots.slice()
-    if (old !== -1) copy[old] = 0
-    if (index >= 0) copy[index] = n
+    const previous = train(slots)
+    const next = placement(n, index)
     hint = -1
-    const drive = train(copy)
-    if (drive < 0) {
-      msg.textContent = 'Tohle kolo se sem nevejde.'
+    sel = 0
+    if (!next) {
+      msg.textContent = 'Tady se kola překrývají. Zkus jiný čep.'
       tone(112)
       return
     }
-    const engaged = drive > train(slots)
-    slots.splice(0, 4, ...copy)
-    sel = 0
+    slots.splice(0, slots.length, ...next)
+    const drive = train(slots)
+    const engaged = drive > 0 && drive > previous
     changed = clock
     progress = drive === 5 ? 4.65 : 0
     if (progress) {
@@ -466,10 +537,26 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     msg.textContent =
       drive === 5
         ? 'Všechna kola se točí!'
+        : index < 0
+        ? 'Kolo je zpátky dole. Zkus jiné místo.'
+        : drive < index + 1
+        ? 'Kolo sedí na čepu. Mezi koly je ještě mezera.'
         : drive
         ? 'Sleduj, kde se převod zastavil.'
         : 'Začni u levého kola.'
     if (!effects.gearContact(n, engaged)) tone(265, 0.13)
+  }
+  // The entire column around each shaft is a target, including its number.
+  // Reserve only the two fixed hubs. Size and fit never affect hit testing.
+  const shelfY = 296
+  function slotAt(x, y) {
+    if (y >= shelfY || x < shafts[0] + 34 || x > shafts[5] - 34) return -1
+    for (let i = 0; i < 3; i++)
+      if (x < (shafts[i + 1] + shafts[i + 2]) / 2) return i
+    return 3
+  }
+  function rackAt(x) {
+    return Math.max(0, Math.min(3, Math.round((x - 150) / 230)))
   }
   function point(e) {
     const rect = canvas.getBoundingClientRect()
@@ -479,13 +566,13 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     ]
   }
   canvas.onpointerdown = (e) => {
-    if (done || progress) return
+    if (done || progress || drag) return
     const [x, y] = point(e)
     if (!gears) {
       if (scale) {
         if (y > 392)
           toggle(weights.findIndex((_, i) => Math.abs(x - shelfX(i)) < 80))
-        else if (Math.abs(y - 220 - angle) < 48)
+        else if (Math.abs(y - (panTop(1) - 21)) < 48)
           toggle(
             weights.findIndex(
               (_, i) => bits & (1 << i) && Math.abs(x - panX(i)) <= 29
@@ -509,41 +596,73 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
         }
       return
     }
-    const index = shafts.slice(1, 5).findIndex((a) => Math.abs(a - x) < 79)
-    if (y < 302 && index >= 0 && sel) {
-      place(sel, index)
+    const slot = slotAt(x, y)
+    const source = y >= shelfY ? rackAt(x) : -1
+    if (slot >= 0 && !slots[slot] && sel) {
+      place(sel, slot)
       return
     }
-    const n =
-      y < 302
-        ? slots[index]
-        : rack.find(
-            (v, i) => Math.abs(150 + i * 230 - x) < 111 && !slots.includes(v)
-          )
-    if (!n || drag) return
-    canvas.setPointerCapture(e.pointerId)
-    drag = { n, id: n + ':' + (y < 302 ? index + 1 : 0), x, y, moved: false }
+    const n = slot >= 0 ? slots[slot] : rack[source]
+    if (!n) return
+    if (source >= 0 && slots.includes(n)) {
+      place(n, -1)
+      return
+    }
+    // A pointer capture can be lost before the release reaches the canvas.
+    // Listen across the page instead, including drags outside the board.
+    e.preventDefault()
+
+    drag = {
+      n,
+      pointer: e.pointerId,
+      mouse: e.pointerType === 'mouse',
+      slot: slot < 0 ? null : slot,
+      rack: source < 0 ? null : source,
+      startX: e.clientX,
+      startY: e.clientY,
+      x,
+      y,
+      moved: false,
+    }
   }
-  canvas.onpointermove = (e) => {
-    if (!drag) return
+  function moveGear(e) {
+    if (!drag || drag.pointer !== e.pointerId) return
+    if (drag.mouse && e.buttons === 0) {
+      dropGear(drag.x, drag.y)
+      return
+    }
+    // Measure finger jitter in CSS pixels, independent of the canvas scale.
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 10)
+      drag.moved = true
     const [x, y] = point(e)
-    if (Math.hypot(x - drag.x, y - drag.y) > 6) drag.moved = true
-    if (drag.moved) Object.assign(drag, { x, y })
+    Object.assign(drag, { x, y })
   }
-  canvas.onpointercancel = () => (drag = null)
-  canvas.onpointerup = (e) => {
+  function cancelGear(e) {
+    if (e.type === 'blur' || drag?.pointer === e.pointerId) drag = null
+  }
+  function releaseGear(e) {
     if (!drag) return
-    const [x, y] = point(e),
-      { n, moved } = drag
-    drag = null
-    if (moved)
-      place(
-        n,
-        y < 302 ? shafts.slice(1, 5).findIndex((a) => Math.abs(a - x) < 80) : -1
-      )
-    else if (slots.includes(n)) place(n, -1)
-    else sel = sel === n ? 0 : n
+    if (e.type === 'mouseup' ? !drag.mouse : drag.pointer !== e.pointerId) return
+    dropGear(...point(e))
   }
+  function dropGear(x,y) {
+    const { n, slot } = drag
+    drag = null
+    const target = slotAt(x, y)
+    if (slot !== null) {
+      // A tap anywhere in the same column, or a drop anywhere on the shelf,
+      // returns the gear. Dropping on another shaft moves or swaps it.
+      if (y >= shelfY || target === slot) place(n, -1)
+      else if (target >= 0) place(n, target)
+    } else if (target >= 0) place(n, target)
+    else if (y >= shelfY) sel = sel === n ? 0 : n
+  }
+  const gearEvents = {
+    pointermove: moveGear, pointerup: releaseGear, mouseup: releaseGear,
+    pointercancel: cancelGear, blur: cancelGear,
+  }
+  if (gears) for (const [type, handler] of Object.entries(gearEvents))
+    window.addEventListener(type, handler, true)
   function suggest() {
     if (done || progress) return
     if (scale) {
@@ -558,7 +677,13 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
         ' kg.'
     } else if (gears) {
       hint = slots.findIndex((v, i) => v !== teeth[i + 1])
-      if (hint >= 0) sel = teeth[hint + 1]
+      if (hint >= 0) {
+        const needed = teeth[hint+1]
+        const old = slots.indexOf(needed)
+        if (!slots[hint] && old >= 0) hint = old
+        sel = slots[hint] ? 0 : needed
+        msg.textContent = sel ? 'Polož zvýrazněné kolo na svítící čep.' : 'Sundej kolo ze svítícího čepu.'
+      }
     } else if (water) {
       hint = sluiceHint(state)
       msg.textContent =
@@ -580,7 +705,8 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     listen.hidden = false
     help.hidden = false
     msg.textContent = labels[kind][1]
-    $('.back').textContent = 'Zpět'
+    panel.classList.remove('solved')
+    proceed.textContent = 'Zpět'
   }
   reset()
   $('h2').textContent = labels[kind][0]
@@ -592,17 +718,14 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
     if (grain) effects.stopGrain()
     if (progress && !done) complete()
     closed = true
-    panel.oncancel =
-      canvas.onpointerdown =
-      canvas.onpointermove =
-      canvas.onpointerup =
-      canvas.onpointercancel =
-        null
-    listen.onclick = again.onclick = help.onclick = $('.back').onclick = null
+    if (gears) for (const [type, handler] of Object.entries(gearEvents))
+      window.removeEventListener(type, handler, true)
+    panel.oncancel = canvas.onpointerdown = null
+    listen.onclick = again.onclick = help.onclick = proceed.onclick = null
     panel.close()
     back()
   }
-  $('.back').onclick = close
+  proceed.onclick = close
   panel.oncancel = (e) => {
     e.preventDefault()
     close()
@@ -616,6 +739,7 @@ export function workshop(kind, win, back, tone, effects, explain, stopVoice) {
       e.preventDefault()
       if (e.repeat) return
       if (e.code === 'Escape') close()
+      if (drag) return
       if (e.code === 'KeyM') suggest()
       if (done && e.code === 'Space') close()
       if (

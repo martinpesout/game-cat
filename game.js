@@ -1,8 +1,8 @@
-import { millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?entry'
+import { millCue, millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?gift'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
 import { feeder, byFeeder } from './country.js'
-import { actions, groundAction } from './action.js?mill'
+import { actions, groundAction } from './action.js?gift'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -18,9 +18,9 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide, nestCue, narrator } from './guide.js?mill-lessons'
-import { album } from './album.js?mill-voice'
-import { badges, collect, count, stories } from './memories.js?mill'
+import { gameGuide, nestCue, narrator } from './guide.js?gift'
+import { album } from './album.js?journal-esc'
+import { badges, collect, count, stories } from './memories.js?gift'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
@@ -33,7 +33,7 @@ import {
   bridgeZ,
 } from './country.js?album'
 import { inPuddle, puddleIndex } from './play.js?album'
-import { foley } from './foley.js?mill-stream'
+import { foley } from './foley.js?gift'
 import { profileMenu, total, rescued, finished } from './profiles.js?mill'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
@@ -51,10 +51,10 @@ import {
   dozeDuration,
   eyelids,
 } from './orbit.js?moments'
-import { kitten } from './kitten.js?moments'
+import { kitten } from './kitten.js?gift'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?mill'
+import { renderer } from './render.js?mist'
 import { garden } from './garden.js?entry'
 import { advance } from './physics.js?mill'
 import { boxes, route, cottageRoute } from './world.js?story'
@@ -493,8 +493,8 @@ function prepareMill() {
   if (!preparing && performance.now() >= retryMillAt) {
     effects.prepareMill()
     preparing = Promise.all([
-      import('./mill-room.js?return'),
-      import('./mill-games.js?mill-stream'),
+      import('./mill-room.js?paws'),
+      import('./mill-games.js?mill-balance'),
     ])
       .then(([room, tools]) => {
         workbench = tools.workshop
@@ -528,13 +528,13 @@ function progressMill(n) {
 function faceRoom() {
   const direction = inside.reveal()
   roomTurn = Math.atan2(-direction.x, -direction.z)
-  pitch = inside.returning ? -0.38 : inside.tier === 7 ? -0.33 : inside.tier === 4 && millStage() === 3 ? 0.45 : -0.14
+  pitch = inside.returning ? -0.38 : inside.tier === 7 || inside.errand==='pickup' ? -0.33 : -0.14
 }
 const millVoice = narrator(document.createElement('span'), () => muted, music)
 function enterRoom(saved) {
   endSenses()
   inside = roomCache
-  inside.reset(Math.max(2, millStage()), saved)
+  inside.reset(Math.max(2, millStage()), saved, book.current.album)
   inside.scene.add(engine.camera)
   if (!muted) boards.squeeze()
   controls.hidden = true
@@ -555,10 +555,10 @@ function enterRoom(saved) {
   threshold = 0.68
   yaw = inside.tier >= 4 ? Math.PI : 0
   pitch = -0.12
-  faceRoom()
+  roomTurn = null
   progressMill(2)
   if (!muted) {
-    if (inside.tier === 7 && millStage() === 4) millVoice.speak('millNut')
+    if (inside.errand) millVoice.speak(inside.errand==='carry' && inside.tier===7 ? 'millNut' : millCue(book.current.album))
     else if (!saved || millStage() === 2) millVoice.speak('mill' + millStage())
   }
   engine.invalidateHistory()
@@ -606,7 +606,10 @@ function puzzle(kind) {
         progressMill(3)
         discover('transmission')
       }
-      if (k === 'grain') progressMill(4)
+      if (k === 'grain') {
+        book.current.album.millErrand='pickup'
+        progressMill(4)
+      }
       if (k === 'scales') discover('balance')
     },
     () => {
@@ -618,8 +621,10 @@ function puzzle(kind) {
           inside.solve(kind)
           if (!muted && !effects.lowerBridge()) boards.squeeze()
         }
-        if (kind === 'grain' && millStage() >= 4) inside.solve(kind)
-        if (kind !== 'scales') faceRoom()
+        if (kind === 'grain' && millStage() >= 4) {
+          inside.solve(kind)
+          if(!muted)effects.pourGrain(3,true)
+        }
       } else {
         effects.update(position, false)
         companion.enable(!muted)
@@ -639,14 +644,18 @@ function puzzle(kind) {
   )
   if (!muted) explain()
 }
+function actInMill() {
+  const forward = (key('KeyW') || key('ArrowUp')) && !key('KeyS') && !key('ArrowDown')
+  roomTurn = null
+  return interactMill(inside.action(forward, yaw))
+}
 function interactMill(action) {
   leavePortrait()
   if (action === 'millHint') return sense('mill')
   if (action === 'exit') return exitRoom()
-  if (action === 'nut') {
-    if (!muted) millVoice.speak('millWait')
-    paws.catchMouse(inside.nut)
-    tone(340)
+  if (action === 'nut' || action === 'pickNut') {
+    millVoice.stop()
+    velocity.setScalar(0)
     return
   }
   if (!roomCache && ['enterMill', 'water'].includes(action)) {
@@ -692,49 +701,67 @@ function roomFrame(dt) {
     pitch,
     cam,
     {
+      cat: mina,
+      tap: effects.nutTap,
+      story(errand,cue) {
+        book.current.album.millErrand=errand
+        saveProgress()
+        if(cue && !muted)millVoice.speak(cue)
+      },
       crunch: effects.crunch,
       fed() {
         if (!muted) millVoice.speak('mill5')
       },
       earn(id) {
-        if (id === 'dormouse') progressMill(5)
+        if (id === 'dormouse') {
+          delete book.current.album.millErrand
+          progressMill(5)
+        }
         discover(id)
         tone(610)
       },
       land(tier) {
         if (tier === 7) {
           discover('acrobat')
-          if (!muted && millStage() === 4) millVoice.speak('millNut')
+          if (!muted && inside.errand==='carry') millVoice.speak('millNut')
         }
-        faceRoom()
         saveProgress()
       },
     },
     time
   )
   if (state.leaving) return exitRoom()
-  if (priorTier === 4 && inside.tier === 3 && inside.returning) faceRoom()
-  if (priorTier === 3 && inside.tier === 4) {
-    if (millStage() === 3) faceRoom()
-    saveProgress()
-  }
+  if (state.bridgeReady && !muted) millVoice.speak('mill3')
+  if (priorTier !== inside.tier && (priorTier === 3 || priorTier === 4)) saveProgress()
   paws.rig.visible = !state.cut
   paws.update(dt, state.speed, state.air, pitch)
   if (state.cut) roomTurn = null
-  if (state.finishedEating) faceRoom()
+  if (state.cut) velocity.setScalar(0)
   if (!state.air && !muted) boards.walk(state.speed * dt)
-  if (state.point && !state.cut) markers.place(cam, state.point, 0.17, '', true)
+  if (state.point && !state.cut) {
+    markers.place(cam, state.point, 0.17, '', true)
+    if (state.extra) markers.place(cam, state.extra, 0.17)
+  }
   markers.finish()
   const action = state.item === 'nut' ? 'nutMill' : (state.item ?? 'jump')
   showAction(action)
   hint.hidden = !state.message
+  const directed = state.item === 'hop' || state.item === 'down'
   hint.textContent =
     (state.item
       ? (matchMedia('(pointer:coarse)').matches
-          ? actions[action].touch
-          : 'Mezerník') + ' · '
+          ? (directed ? 'Vpřed + ' : '') + actions[action].touch
+          : directed ? '↑ + mezerník' : 'Mezerník') + ' · '
       : '') + state.message
+  if (state.showCat) {
+    inside.scene.add(mina.root)
+    mina.root.visible=true
+  }
   engine.render(true, time, inside.scene)
+  if (state.showCat) {
+    mina.root.visible=false
+    engine.scene.add(mina.root)
+  }
 }
 
 function startActivity(id) {
@@ -783,6 +810,16 @@ function startActivity(id) {
     : playBells(audio,world.bells,progress,muted,record,leave)
 }
 
+// Escape may also release pointer lock asynchronously after the dialog closes.
+// Treat that release as part of returning from the journal, not a second pause.
+let journalEscapeUntil = 0
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' && event.code !== 'Escape') return
+  if (!journal.dialog.open) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (!event.repeat) journal.close(true)
+}, true)
 function openAlbum() {
   if (!running || journal.dialog.open || cinema.active || climb || inside?.busy) return
   millVoice.stop()
@@ -796,9 +833,10 @@ function openAlbum() {
   ambience.pause()
   playingWithLock = false
   document.exitPointerLock?.()
-  journal.open(book.current, save, (choice) => {
+  journal.open(book.current, save, (choice, escape) => {
     last = performance.now()
-    captureMouse()
+    journalEscapeUntil = escape ? performance.now() + 750 : 0
+    if (!escape) captureMouse()
     music.journal(false)
     if (!muted) {
       effects.enable(true)
@@ -902,6 +940,7 @@ function stop() {
   saveProgress()
   refresh()
   running = false
+  journalEscapeUntil = 0
   callStart = -1
   voice?.stop()
   squeak.stop()
@@ -1023,10 +1062,15 @@ document.onpointerlockchange = () => {
   }
   const lost = playingWithLock && !document.pointerLockElement
   playingWithLock = !!document.pointerLockElement
-  if (lost && running) stop()
+  if (lost && running && performance.now() >= journalEscapeUntil) stop()
 }
 onblur = () => {
-  if (!journal.dialog.open) stop()
+  if (journal.dialog.open) return
+  if (performance.now() >= journalEscapeUntil) return stop()
+  // Leaving fullscreen can momentarily move focus to the browser.
+  setTimeout(() => {
+    if (!document.hasFocus() && !journal.dialog.open && running) stop()
+  }, 750)
 }
 let callStart = -1,
   callDuration = 0.53
@@ -1401,7 +1445,7 @@ function currentAction() {
 function act() {
   if (!running || cinema.active || miniGame || climb || journal.dialog.open) return
   leavePortrait()
-  if(inside)return interactMill(inside.action())
+  if(inside)return actInMill()
   const action = currentAction()
   if (actions[action].paw) return swat()
   setSneak(false)
@@ -1458,7 +1502,10 @@ const movementKeys = new Set([
 onkeydown = (e) => {
   if (miniGame) return miniGame.keydown(e)
   if ($('#profiles').open || journal.dialog.open) return
-  if (e.code === 'Escape' && e.repeat) return
+  if (e.code === 'Escape') {
+    if (e.repeat) return
+    journalEscapeUntil = 0
+  }
   if (running && (e.code === 'KeyJ' || e.code === 'Tab')) {
     e.preventDefault()
     if (!e.repeat) openAlbum()
@@ -1516,7 +1563,15 @@ onkeydown = (e) => {
     if (!e.repeat) act()
   }
 }
-onkeyup = (e) => keys.delete(e.code)
+onkeyup = (e) => {
+  keys.delete(e.code)
+  if (e.code === 'Escape' && journalEscapeUntil) {
+    journalEscapeUntil = performance.now() + 750
+    requestAnimationFrame(() => {
+      if (running && !miniGame && !journal.dialog.open && document.hasFocus()) captureMouse()
+    })
+  }
+}
 function look(x, y) {
   if(inside?.busy)return
   if(inside && (x||y))roomTurn=null
@@ -1614,7 +1669,7 @@ function swat() {
     return
   leavePortrait()
   idle = 0
-  if(inside)return interactMill(inside.action())
+  if(inside)return actInMill()
   const millEvent=floor && millAction(position,millStage())
   if(millEvent)return interactMill(millEvent)
   if (climbTree.active) return strikeNut()
