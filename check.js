@@ -1865,6 +1865,28 @@ import {
   }
   const room = millRoom([])
   globalThis.document = original
+  // Check both ends of each suspension cord after the actual 3D rotations.
+  const hangers = [0, 0]
+  const matrix = new T.Matrix4()
+  for (const mesh of room.scene.children) {
+    if (!mesh.isInstancedMesh || mesh.material.color.getHex() !== 0xc39560) continue
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix)
+      const mid = new T.Vector3().setFromMatrixPosition(matrix)
+      if (Math.abs(mid.y - 0.81) > 0.04 || Math.abs(mid.z - 2.31) > 0.12 ||
+          Math.abs(mid.x + 0.26) > 0.6) continue
+      const side = mid.x < -0.26 ? 0 : 1
+      const x = side ? 0.17 : -0.69
+      const top = new T.Vector3(0, 0.5, 0).applyMatrix4(matrix)
+      const base = new T.Vector3(0, -0.5, 0).applyMatrix4(matrix)
+      assert.ok(top.distanceTo(new T.Vector3(x, 0.95, 2.31)) < 0.01)
+      assert.ok(Math.abs(base.y - 0.66) < 0.0235)
+      const radius = Math.hypot(base.x - x, base.z - 2.31)
+      assert.ok(radius > 0.15 && radius < 0.182)
+      hangers[side]++
+    }
+  }
+  assert.deepEqual(hangers, [3, 3])
   const camera = new T.PerspectiveCamera()
   const earned = []
   let crunches = 0, fed = 0

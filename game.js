@@ -493,7 +493,7 @@ function prepareMill() {
   if (!preparing && performance.now() >= retryMillAt) {
     effects.prepareMill()
     preparing = Promise.all([
-      import('./mill-room.js?paws'),
+      import('./mill-room.js?pan-hangers'),
       import('./mill-games.js?mill-balance'),
     ])
       .then(([room, tools]) => {

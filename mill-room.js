@@ -403,22 +403,30 @@ export function millRoom(textures) {
   // Balance on a low bench opposite the flour trail.
   crate(-0.26, 0, 2.31, 1.48, 0.41, 0.62)
   box(iron, -0.26, 0.7, 2.31, 0.033, 0.58, 0.033)
-  box(iron, -0.26, 0.95, 2.31, 0.98, 0.038, 0.045)
+  const arm = 0.43, beamY = 0.95, panY = 0.66, rim = 0.169
+  box(iron, -0.26, beamY, 2.31, 2 * (arm + 0.09), 0.038, 0.045)
   for (const s of [-1, 1]) {
-    drum(iron, -0.26 + 0.43 * s, 0.66, 2.31, 0.182, 0.047)
-    for (const a of [-1, 1])
+    const x = -0.26 + arm * s
+    drum(iron, x, panY, 2.31, 0.182, 0.047)
+    box(iron, x, beamY, 2.31, 0.052, 0.056, 0.058)
+    box(rope, x, beamY, 2.31, 0.022, 0.022, 0.065)
+    // Three suspension points on the rim converge inside the same collar.
+    const bottom = panY + 0.017, rise = beamY - bottom
+    for (let i = 0; i < 3; i++) {
+      const yaw = PI / 2 + i * 2 * PI / 3
       box(
         rope,
-        -0.26 + 0.43 * s + a * 0.068,
-        0.8,
-        2.31,
-        0.008,
-        0.332,
-        0.008,
+        x + cos(yaw) * rim / 2,
+        bottom + rise / 2,
+        2.31 - sin(yaw) * rim / 2,
+        0.009,
+        hypot(rim, rise),
+        0.009,
         0,
-        0,
-        -a * 0.45
+        yaw,
+        Math.atan2(rim, rise)
       )
+    }
   }
   crate(-0.69, 2.65, 2.31, 0.61, 0.41, 0.62)
   for (let i = 0; i < 48; i++)
