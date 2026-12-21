@@ -171,6 +171,9 @@ assert.ok(paws.rig.children[1].position.equals(initial[1]))
 paws.update(0.4, 0, false, 0)
 assert.ok(paws.rig.children[0].position.equals(initial[0]))
 assert.ok(statSync('assets/pawsteps.mp3').size > 0)
+assert.ok(statSync('assets/puzzle-win.mp3').size > 0)
+for (const clip of ['mill-bridge', 'gear-taps', 'gear-mesh', 'gear-drive', 'grain-shift', 'grain-pour', 'hazelnut'])
+  assert.ok(statSync('assets/' + clip + '.mp3').size > 0)
 function contacts(speed, airborne = false) {
   const feet = attachPaws(camera)
   let count = 0
@@ -197,7 +200,9 @@ const player = {
   },
 }
 const loftPlayer = { ...player, src: 'assets/misty-village-paths.mp3' }
-const songs = soundtrack(player, loftPlayer)
+const millPlayer = { ...player, src: 'assets/little-tracks-in-the-old-mill.mp3' }
+assert.ok(statSync(millPlayer.src).size > 3000000)
+const songs = soundtrack(player, loftPlayer, millPlayer)
 songs.play()
 for (const file of ['assets/chase-2.mp3', 'assets/chase.mp3']) {
   player.onended()
@@ -221,7 +226,32 @@ player.onended()
 assert.equal(player.paused, true)
 songs.restart()
 assert.equal(player.src, 'assets/chase.mp3')
-console.log('Music rotation and restart passed')
+songs.play()
+songs.inMill(true, 0)
+songs.update(700)
+assert.ok(!player.paused && !millPlayer.paused && loftPlayer.paused)
+assert.equal(player.volume, 0.12)
+assert.equal(millPlayer.volume, 0.135)
+songs.update(1400)
+assert.ok(player.paused && !millPlayer.paused)
+songs.journal(true, 1400)
+songs.update(1850)
+assert.equal(millPlayer.volume, 0.27 * 0.75)
+songs.duck(true)
+assert.ok(millPlayer.volume < 0.06)
+songs.duck(false)
+songs.journal(false, 1850)
+songs.update(2300)
+songs.pause()
+assert.ok(millPlayer.paused)
+songs.restart(true)
+songs.play()
+assert.ok(player.paused && loftPlayer.paused && !millPlayer.paused)
+songs.inMill(false, 2300)
+songs.update(3700)
+assert.ok(!player.paused && loftPlayer.paused && millPlayer.paused)
+songs.pause()
+console.log('Music rotation, mill crossfades, ducking and restart passed')
 
 const visitor = new T.Vector3(-4.95, 0, -11.54)
 for (const direction of [-1, 1]) {
@@ -511,11 +541,12 @@ import { profiles, progress } from './profiles.js'
     pose: [-6, 0, -19, 0, 0],
   })
   assert.ok(load().players[1].won)
-  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 5/)
+  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 6/)
   for(let i=0;i<3;i++)collect(second.current,'nuts',i)
   second.save(second.current.save)
   assert.doesNotMatch(progress(load().players[1]), /Dohráno/)
   for(let i=0;i<4;i++)collect(second.current,'nest',i)
+  second.current.album.millStep = 5
   second.current.album.birds = 37
   for (let i = 0; i < 5; i++) collect(second.current, 'concert', i)
   second.save(second.current.save)
@@ -1713,4 +1744,167 @@ import { playConcert } from './concert.js'
     else globalThis[key] = value
   }
   console.log('Concert cues, listening lock, replay, retry, audio failure and mute passed')
+}
+
+import { millRoom } from './mill-room.js'
+import {
+  millAction,
+  sluice,
+  hatch,
+  train,
+  flow,
+  weightSum,
+} from './mill-story.js'
+{
+  assert.equal(millAction(sluice, 0), 'water')
+  assert.equal(millAction(hatch, 0), 'millHint')
+  assert.equal(millAction(hatch, 1), 'enterMill')
+  assert.equal(flow([1, -1, 1, -1]), 4)
+  assert.equal(flow([1, -1, 1, 1]), 3)
+  assert.equal(flow([1, -1, 1]), 3)
+  assert.equal(flow([1, 1, 1]), 1)
+  assert.equal(train([12, 24, 16, 20]), 5)
+  assert.equal(train([12, 0, 16, 20]), 1)
+  assert.equal(train([24, 12, 16, 20]), -1)
+  const sums = Array.from({ length: 32 }, (_, i) => weightSum(i))
+  for (let i = 4; i <= 17; i++) assert.ok(sums.includes(i))
+  const original = globalThis.document
+  globalThis.document = {
+    createElement: () => ({ getContext: () => ({ fillRect() {} }) }),
+  }
+  const room = millRoom([])
+  globalThis.document = original
+  const camera = new T.PerspectiveCamera()
+  const earned = []
+  let crunches = 0, fed = 0
+  const events = {
+    land() {},
+    fed() { assert.equal(crunches, 1); fed++ },
+    earn: (id) => earned.push(id),
+    crunch() {
+      assert.equal(earned.at(-1), 'dormouse')
+      assert.ok(room.busy)
+      crunches++
+    },
+  }
+  function move(ticks, x = 0, z = 0, yaw = 0) {
+    let state
+    for (let i = 0; i < ticks; i++)
+      state = room.update(1 / 30, new T.Vector3(x, 0, z), yaw, 0, camera, events, 0)
+    return state
+  }
+  function climb() {
+    for (let i = 0; i < 3; i++) {
+      assert.equal(room.action(), 'hop')
+      assert.equal(room.action(), undefined)
+      move(21,0,0,room.tier>=4 ? Math.PI : 0)
+    }
+  }
+  room.reset(2, { tier: 7 })
+  assert.equal(room.tier, 3)
+  room.reset(2)
+  move(30, 0, -1)
+  climb()
+  assert.equal(room.action(), 'gears')
+  move(150, 1)
+  assert.equal(room.tier, 3)
+  room.solve('gears')
+  move(90)
+  assert.ok(room.busy)
+  move(30)
+  assert.ok(!room.busy)
+  move(122, 1)
+  assert.equal(room.action(), 'grain')
+  room.solve('grain')
+  climb()
+  move(49, -1)
+  assert.equal(room.action(), 'nut')
+  move(90)
+  assert.deepEqual(earned, ['flour'])
+  move(44, 1)
+  move(150)
+  assert.deepEqual(earned, ['flour', 'dormouse'])
+  assert.equal(crunches, 1)
+  assert.equal(fed,1)
+  assert.ok(room.returning)
+  assert.equal(move(1).leaving, false)
+  move(110,0,-1)
+  assert.equal(room.tier,4)
+  assert.equal(move(1, 0, 0, Math.PI / 2).item, undefined)
+  move(160,-1)
+  assert.equal(room.tier,3)
+  assert.ok(move(170,0,1,Math.PI).leaving)
+  assert.equal(room.tier,0)
+  room.reset(5)
+  move(36, 1)
+  assert.equal(room.action(), 'scales')
+  assert.equal(crunches, 1)
+  room.dispose()
+  console.log(
+    'Mill puzzles, climb, bridge, dormouse, checkpoints and scales passed'
+  )
+}
+{
+  const kitten = new T.Vector3(9.7, 0, -4)
+  const reach = (x, z) => {
+    const v = new T.Vector3(x - kitten.x, 0, z - kitten.z)
+    const ticks = Math.ceil(v.length() * 120)
+    v.normalize()
+    for (let i = 0; i < ticks; i++) advance(kitten, v, 0, 1 / 120)
+    assert.ok(Math.hypot(x - kitten.x, z - kitten.z) < 0.03)
+  }
+  reach(16.8, -2)
+  reach(16.8, 0.62)
+  assert.equal(millAction(kitten, 0), 'water')
+  reach(11.35, 2.18)
+  assert.equal(millAction(kitten, 1), 'enterMill')
+  reach(10, -4)
+  const album = { millStep: 3 }
+  assert.deepEqual(stories({ album }).at(-1).slice(1, 4), [3, 5, 'mill3'])
+  const storage = new Map()
+  const load = () =>
+    profiles(
+      () => ({
+        getItem: (k) => storage.get(k) ?? null,
+        setItem: (k, v) => storage.set(k, v),
+      }),
+      () => assert.fail()
+    )
+  const book = load()
+  book.name('Mlynářka')
+  book.current.album = album
+  book.save({
+    index: 0,
+    points: 0,
+    pose: [11.35, 0, 2.18, Math.PI, 0],
+    mill: { tier: 4 },
+  })
+  assert.equal(load().players[1].save.mill.tier, 4)
+  assert.equal(load().players[1].album.millStep, 3)
+  assert.match(progress(load().players[1]), /Starý mlýn/)
+}
+console.log('Mill approach from village, return and profile reload passed')
+
+import { initialGates, sluiceFlow, sluiceHint, sluiceHit } from './sluices.js'
+{
+  const open = [2,0,2,0,2]
+  assert.equal(sluiceFlow(initialGates).power, 0)
+  assert.equal(sluiceFlow(open).power, 1)
+  assert.equal(sluiceFlow([2,2,2,2,2]).power, 0.25)
+  assert.equal(sluiceFlow([2,0,1,0,2]).power, 0.5)
+  assert.equal(sluiceFlow([2,0,0,2,2]).outlets[1], 0)
+  for (let n=0;n<3**5;n++) {
+    const gates = Array.from({length:5}, (_,i)=>Math.floor(n/3**i)%3)
+    const {power}=sluiceFlow(gates)
+    assert.equal(power===1,gates.every((v,i)=>v===open[i]))
+    for (let j=0;j<10 && sluiceHint(gates)!==-1;j++) {
+      const i=sluiceHint(gates)
+      gates[i]=(gates[i]+1)%3
+    }
+    assert.deepEqual(gates,open)
+  }
+  for(const [i,[x,y]] of [[146,55],[176,366],[441,182],[588,366],[734,182]].entries())
+    assert.equal(sluiceHit(x,y),i)
+  assert.equal(sluiceHit(880,182),-1)
+  console.log('All 243 sluice states, hints and touch targets passed')
 }

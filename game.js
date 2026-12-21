@@ -1,7 +1,8 @@
+import { millAction, millStep, hatch, sluice } from './mill-story.js'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
 import { feeder, byFeeder } from './country.js'
-import { actions, groundAction } from './action.js'
+import { actions, groundAction } from './action.js?mill'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -17,9 +18,9 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide, nestCue } from './guide.js?concert'
-import { album } from './album.js?concert'
-import { badges, collect, count, stories } from './memories.js?concert'
+import { gameGuide, nestCue, narrator } from './guide.js?mill-lessons'
+import { album } from './album.js?mill-voice'
+import { badges, collect, count, stories } from './memories.js?mill'
 import { moments, farewellDuration } from './moments.js'
 import { idleRoutine } from './idle.js'
 import {
@@ -32,8 +33,8 @@ import {
   bridgeZ,
 } from './country.js?album'
 import { inPuddle, puddleIndex } from './play.js?album'
-import { foley } from './foley.js?calls'
-import { profileMenu, total, rescued, finished } from './profiles.js?concert'
+import { foley } from './foley.js?mill-stream'
+import { profileMenu, total, rescued, finished } from './profiles.js?mill'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
@@ -42,7 +43,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?journal-audio'
+} from './music.js?mill-music'
 import {
   portrait,
   idleDelay,
@@ -53,14 +54,14 @@ import {
 import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?history'
-import { garden } from './garden.js?concert'
-import { advance } from './physics.js?walnut'
+import { renderer } from './render.js?mill'
+import { garden } from './garden.js?mill'
+import { advance } from './physics.js?mill'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false
 const $ = (s) => document.querySelector(s)
-const music = soundtrack($('#music'), $('#loftMusic'))
+const music = soundtrack($('#music'), $('#loftMusic'), $('#millMusic'))
 const companion = gameGuide(music)
 const menu = $('main'),
   hud = $('#hud'),
@@ -157,6 +158,10 @@ function endSenses() {
   hud.classList.remove('listening')
 }
 function sense(choice) {
+  if(inside){
+    if (!inside.busy) faceRoom()
+    return
+  }
   if (!running || journal.dialog.open || cinema.active || climb) return
   if (climbTree.active) {
     treeSense = time + 6
@@ -185,6 +190,10 @@ function sense(choice) {
   if (upstairs) {
     p = upstairs.landing
     label = 'Žebřík dolů'
+  } else if (choice==='mill' || (choice==null && position.distanceTo(millGoal())<4)) {
+    story='mill'
+    p=millGoal()
+    label=millStage()?'Skulina ve zdi':'Stavidla'
   } else if (choice === 'concert' || (choice == null && feederPoint.distanceTo(position) < 2.75)) {
     story = 'concert'
     label = 'Krmítko'
@@ -251,9 +260,9 @@ function sense(choice) {
       id = mind.hidden ? 'leaves' : mind.mode === 'shy' ? 'sneak' : 'follow'
     }
   }
-  if ((story === 'nest' || story === 'concert') && position.x < 9 && position.z > -16) {
+  if ((story === 'nest' || story === 'concert' || story === 'mill') && position.x < 9 && position.z > -16) {
       // The hedges cannot be crossed away from the logs.
-      barrier = beams.find(b => (position.z - b.z) * (p.z - b.z) < 0 &&
+      barrier = beams.find(b => (position.z - b.z) * ((story === 'mill' ? gateZ : p.z) - b.z) < 0 &&
         !beams.some(other => (position.z - other.z) * (b.z - other.z) < 0))
       if (barrier) {
         p = new T.Vector3(barrier.x, barrier.h, barrier.z)
@@ -273,9 +282,9 @@ function sense(choice) {
     extras,
     story,
     barrier,
-    targetZ: story === 'concert' ? feeder.z : world.hog.goal(position).z,
+    targetZ: story === 'mill' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
     start: time,
-    hint: badges.find((b) => b[0] === id)?.[2],
+    hint: story === 'mill' && !barrier && p === next ? (millStage() ? 'Hledej skulinu dole u modré zdi.' : 'Najdi stavidla na břehu u mlýna.') : badges.find((b) => b[0] === id)?.[2],
     turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
   }
   hud.classList.add('listening')
@@ -283,13 +292,15 @@ function sense(choice) {
     ambience.listen()
     if (p === next && story === 'chick') effects.peep(1)
     if (p === next && story === 'mouse') squeak.play()
-    companion.suggest(id)
+    if(id)companion.suggest(id)
   }
 }
 function drawPaws(camera) {
   if (!climb && focus) {
     markers.place(camera, focus.p, 0.39, focus.label, true)
     for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
+  } else if (!climb && !upstairs && millStage()<5 && position.distanceTo(millGoal())<5) {
+    markers.place(camera,millGoal(),.43,millStage()?'Skulina':'Stavidla')
   } else if (!climb && !upstairs && !book.current.album?.concert && position.distanceTo(feederPoint)<4.4) {
     markers.place(camera,feederPoint,.35,'Krmítko')
   } else if (!climb && !upstairs && !world.hog.done &&
@@ -318,7 +329,7 @@ function drawPaws(camera) {
 function task() {
   if (upstairs || climb) return
   const q = world.rescue
-  const title = helping()
+  const title = focus?.story==='mill' ? 'Starý mlýn' : helping()
     ? 'Ježkův domeček'
     : position.x > 9.5
       ? 'Za zahradou'
@@ -395,12 +406,13 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function allDone() {
-  return completed() && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
+  return completed() && millStage()===5 && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
 }
 function remainingStory() {
   if (book.current.album?.nuts !== 7) return 'Na ořešáku tě čeká veverka.'
   if (book.current.album?.nest !== 15) return 'Pomoz ježkovi připravit pelíšek pod jabloní.'
   if (book.current.album?.concert !== completeConcert) return 'U krmítka tě čeká Ptačí koncert.'
+  if (millStage()<5)return 'Odhal tajemství starého mlýna.'
 }
 function showPlayer() {
   const active = world && loadedPlayer === book.current
@@ -458,6 +470,269 @@ function captureMouse() {
 }
 
 let miniGame = null
+let inside = null,
+  roomCache = null,
+  workbench = null,
+  evict,
+  preparing = null
+let retryMillAt = 0
+let outsideView,
+  roomTurn = null,
+  threshold = 0
+function millStage() {
+  return millStep(book.current.album)
+}
+const entrance = new T.Vector3().copy(hatch),
+  floodgate = new T.Vector3().copy(sluice)
+const millGoal = () => (millStage() ? entrance : floodgate)
+function prepareMill() {
+  clearTimeout(evict)
+  evict = null
+  if (!preparing && performance.now() >= retryMillAt) {
+    effects.prepareMill()
+    preparing = Promise.all([
+      import('./mill-room.js?return'),
+      import('./mill-games.js?mill-stream'),
+    ])
+      .then(([room, tools]) => {
+        workbench = tools.workshop
+        roomCache = room.millRoom(world.textures)
+      })
+      .catch((err) => {
+        preparing = null
+        retryMillAt = performance.now() + 8000
+        console.warn('Mlýn se nepodařilo načíst', err)
+      })
+  }
+  return preparing
+}
+function retireMill() {
+  if (!roomCache || evict || inside) return
+  evict = setTimeout(() => {
+    evict = null
+    if (inside) return
+    roomCache?.dispose()
+    roomCache = null
+    preparing = null
+  }, 30000)
+}
+function progressMill(n) {
+  const album = (book.current.album ??= {})
+  album.millStep = Math.max(n, millStage())
+  world.mill.power(!!album.millStep)
+  score()
+  saveProgress()
+}
+function faceRoom() {
+  const direction = inside.reveal()
+  roomTurn = Math.atan2(-direction.x, -direction.z)
+  pitch = inside.returning ? -0.38 : inside.tier === 7 ? -0.33 : inside.tier === 4 && millStage() === 3 ? 0.45 : -0.14
+}
+const millVoice = narrator(document.createElement('span'), () => muted, music)
+function enterRoom(saved) {
+  endSenses()
+  outsideView = [yaw, pitch]
+  inside = roomCache
+  inside.reset(Math.max(2, millStage()), saved)
+  inside.scene.add(engine.camera)
+  if (!muted) boards.squeeze()
+  controls.hidden = true
+  hud.hidden = false
+  $('#treePad').hidden = false
+  music.inMill(true)
+  effects.leaveGarden()
+  ambience.pause()
+  companion.leaveScene()
+  velocity.setScalar(0)
+  keys.clear()
+  drag = null
+  idle = 0
+  setSneak(false)
+  paws.rig.visible = true
+  hud.classList.add('inMill')
+  $('#task').textContent = 'Starý mlýn'
+  threshold = 0.68
+  yaw = inside.tier >= 4 ? Math.PI : 0
+  pitch = -0.12
+  faceRoom()
+  progressMill(2)
+  if (!muted) {
+    if (inside.tier === 7 && millStage() === 4) millVoice.speak('millNut')
+    else if (!saved || millStage() === 2) millVoice.speak('mill' + millStage())
+  }
+  engine.invalidateHistory()
+}
+function exitRoom() {
+  if (!inside || inside.busy || miniGame || journal.dialog.open) return
+  millVoice.stop()
+  engine.scene.add(engine.camera)
+  inside = null
+  hud.classList.remove('inMill')
+  shadeEyes(0)
+  controls.hidden = false
+  $('#treePad').hidden = true
+  yaw = outsideView[0]
+  pitch = outsideView[1]
+  velocity.setScalar(0)
+  keys.clear()
+  music.inMill(false)
+  if (!muted) {
+    boards.squeeze()
+    ambience.play(position.z, position, yaw)
+    companion.enable(true)
+    if (allDone()) companion.announce('finished')
+  }
+  saveProgress()
+  task()
+  engine.invalidateHistory()
+  transition()
+}
+function puzzle(kind) {
+  keys.clear()
+  drag = null
+  playingWithLock = false
+  document.exitPointerLock?.()
+  companion.leaveScene()
+  const explain = () => millVoice.speak('mill' + kind[0].toUpperCase() + kind.slice(1))
+  music.journal(true)
+  miniGame = workbench(
+    kind,
+    (k) => {
+      millVoice.stop()
+      if (!muted && !effects.puzzleWin()) tone(740)
+      if (k === 'water') progressMill(1)
+      if (k === 'gears') {
+        progressMill(3)
+        discover('transmission')
+      }
+      if (k === 'grain') progressMill(4)
+      if (k === 'scales') discover('balance')
+    },
+    () => {
+      millVoice.stop()
+      miniGame = null
+      music.journal(false)
+      if (inside) {
+        if (kind === 'gears' && millStage() >= 3) {
+          inside.solve(kind)
+          if (!muted && !effects.lowerBridge()) boards.squeeze()
+        }
+        if (kind === 'grain' && millStage() >= 4) inside.solve(kind)
+        if (kind !== 'scales') faceRoom()
+      } else {
+        effects.update(position, false)
+        companion.enable(!muted)
+        if (millStage()) sense('mill')
+      }
+      last = performance.now()
+      if (document.hasFocus() && running) captureMouse()
+      transition()
+    },
+    tone,
+    effects,
+    explain,
+    () => millVoice.stop()
+  )
+  if (!muted) explain()
+}
+function interactMill(action) {
+  leavePortrait()
+  if (action === 'millHint') return sense('mill')
+  if (action === 'exit') return exitRoom()
+  if (action === 'nut') {
+    if (!muted) millVoice.speak('millWait')
+    paws.catchMouse(inside.nut)
+    tone(340)
+    return
+  }
+  if (!roomCache && ['enterMill', 'water'].includes(action)) {
+    prepareMill()
+    return
+  }
+  if (action === 'enterMill') {
+    rememberPose()
+    enterRoom()
+  } else if (['water', 'gears', 'grain', 'scales'].includes(action)) {
+    puzzle(action)
+  }
+}
+function roomFrame(dt) {
+  const cam = engine.camera
+  threshold = Math.max(0, threshold - dt)
+  shadeEyes(threshold / 0.68)
+  if (roomTurn !== null) {
+    const d = roomTurn - yaw
+    yaw +=
+      Math.atan2(Math.sin(d), Math.cos(d)) *
+      (reducedMotion.matches ? 1 : 1 - Math.exp(-7 * dt))
+    if (Math.cos(d) > 0.999) roomTurn = null
+  }
+  const turn = key('ArrowRight') - key('ArrowLeft')
+  if (turn) roomTurn = null
+  yaw -= turn * dt * 1.9
+  const wish = new T.Vector3(
+    key('KeyD') - key('KeyA'),
+    0,
+    key('KeyS') + key('ArrowDown') - key('KeyW') - key('ArrowUp')
+  )
+  wish.normalize().applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+  velocity.lerp(
+    wish.multiplyScalar(sneak ? 0.48 : key('ShiftLeft') ? 2 : 1.24),
+    1 - Math.exp(-dt * 15)
+  )
+  const priorTier = inside.tier
+  const state = inside.update(
+    dt,
+    velocity,
+    yaw,
+    pitch,
+    cam,
+    {
+      crunch: effects.crunch,
+      fed() {
+        if (!muted) millVoice.speak('mill5')
+      },
+      earn(id) {
+        if (id === 'dormouse') progressMill(5)
+        discover(id)
+        tone(610)
+      },
+      land(tier) {
+        if (tier === 7) {
+          discover('acrobat')
+          if (!muted && millStage() === 4) millVoice.speak('millNut')
+        }
+        faceRoom()
+        saveProgress()
+      },
+    },
+    time
+  )
+  if (state.leaving) return exitRoom()
+  if (priorTier === 4 && inside.tier === 3 && inside.returning) faceRoom()
+  if (priorTier === 3 && inside.tier === 4) {
+    if (millStage() === 3) faceRoom()
+    saveProgress()
+  }
+  paws.rig.visible = !state.cut
+  paws.update(dt, state.speed, state.air, pitch)
+  if (state.cut) roomTurn = null
+  if (state.finishedEating) faceRoom()
+  if (!state.air && !muted) boards.walk(state.speed * dt)
+  if (state.point && !state.cut) markers.place(cam, state.point, 0.17, '', true)
+  markers.finish()
+  const action = state.item === 'nut' ? 'nutMill' : (state.item ?? 'jump')
+  showAction(action)
+  hint.hidden = !state.message
+  hint.textContent =
+    (state.item
+      ? (matchMedia('(pointer:coarse)').matches
+          ? actions[action].touch
+          : 'Mezerník') + ' · '
+      : '') + state.message
+  engine.render(true, time, inside.scene)
+}
+
 function startActivity(id) {
   leavePortrait()
   endSenses()
@@ -505,7 +780,8 @@ function startActivity(id) {
 }
 
 function openAlbum() {
-  if (!running || journal.dialog.open || cinema.active || climb) return
+  if (!running || journal.dialog.open || cinema.active || climb || inside?.busy) return
+  millVoice.stop()
   const save = { index, rescued: !world.rescue.active, chick: world.rescue }
   saveProgress()
   keys.clear()
@@ -522,9 +798,10 @@ function openAlbum() {
     music.journal(false)
     if (!muted) {
       effects.enable(true)
-      companion.enable(true)
-      ambience.play(upstairs ? -19 : position.z, position, yaw)
+      companion.enable(!inside)
+      if(!inside)ambience.play(upstairs ? -19 : position.z, position, yaw)
     }
+    if (inside && choice && choice!=='mill') exitRoom()
     if (choice !== undefined) sense(choice)
   })
 }
@@ -538,6 +815,7 @@ function saveProgress() {
     index,
     points,
     pose: safePose.slice(),
+    mill:inside?{tier:inside.tier}:null,
     rescued: !q.active,
     chick: q.active ? { called: q.called, x: q.p.x, z: q.p.z } : null,
   })
@@ -555,6 +833,10 @@ function updateLoftTask() {
   endSenses()
 }
 function reset(saved) {
+  if(inside){engine.scene.add(engine.camera);inside=null}
+  hud.classList.remove('inMill')
+  shadeEyes(0)
+  world.mill.power(millStage()>0)
   endSenses()
   companion.reset(!saved)
   $('#newBadge').hidden = true
@@ -608,6 +890,7 @@ function reset(saved) {
   celebrationUntil = 0
 }
 function stop() {
+  millVoice.stop()
   miniGame?.close()
   companion.enable(false)
   effects?.enable(false)
@@ -648,7 +931,7 @@ async function start(replay) {
     boards ??= floorboards(audio)
     ambience ??= gardenSounds(audio)
     if (fresh) {
-      music.restart()
+      music.restart(!!saved?.mill)
       music.blend(saved && saved.pose[1] >= 3 ? 1 : 0)
     }
     if (!muted) {
@@ -670,12 +953,20 @@ async function start(replay) {
       engine.scene.add(mina.root)
     }
     engine.invalidateHistory()
-    if (fresh) reset(saved)
+    if (fresh) {
+      reset(saved)
+      if (saved?.mill) {
+        await prepareMill()
+        if (roomCache) enterRoom(saved.mill)
+        else music.inMill(false)
+      }
+    }
     loadedPlayer = book.current
     menu.hidden = true
     hud.hidden = pause.hidden = false
     running = true
-    companion.enable(!muted)
+    companion.enable(!muted&&!inside)
+    if(inside)ambience.pause()
     saveProgress()
     last = performance.now()
     if (fresh && !saved) meow()
@@ -698,9 +989,10 @@ async function start(replay) {
 }
 $('#sound').onclick = (e) => {
   muted = !muted
-  companion.enable(running && !muted)
+  companion.enable(running && !muted && !inside)
   effects?.enable(running && !muted)
   if (muted) {
+    millVoice.stop()
     voice?.stop()
     squeak?.stop()
     boards?.stop()
@@ -708,7 +1000,7 @@ $('#sound').onclick = (e) => {
     ambience?.pause()
   } else if (running) {
     music.play()
-    ambience.play(upstairs ? -19 : position.z, position, yaw)
+    if (!inside) ambience.play(upstairs ? -19 : position.z, position, yaw)
   }
   e.currentTarget.classList.toggle('mute', muted)
   e.currentTarget.ariaLabel = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
@@ -737,7 +1029,7 @@ let callStart = -1,
 function meow() {
   if (!running || view?.washAt != null) return
   const called = world.rescue.called
-  world.rescue.call(position)
+  if(!inside)world.rescue.call(position)
   if (world.rescue.called !== called) {
     endSenses()
     score()
@@ -758,6 +1050,7 @@ function jawOpening() {
   )
 }
 function groom() {
+  if(inside)return
   if (climbTree.active) return
   if (!running || view?.washAt != null) return
   if (!view?.seated) showPortrait(true)
@@ -828,6 +1121,7 @@ function showPortrait(seated, automatic = false) {
 }
 $('#groom').onclick = groom
 function togglePortrait() {
+  if(inside)return
   if (climbTree.active) {
     treeView = !treeView
     treeLook = treeView ? -0.92 : 0
@@ -1084,7 +1378,7 @@ function currentAction() {
   if (climbTree.active)
     return reachableNut() >= 0 && !world.friend.busy ? 'nut' : 'branch'
   if (!floor || climb || catchTime !== null) return 'jump'
-  return groundAction({
+  return millAction(position,millStage()) ?? groundAction({
     ladder: atLadder(position) && (upstairs ? 'down' : 'up'),
     inBox: insideCarton(position),
     beam: position.y < 0.1 && beams.some(b =>
@@ -1103,6 +1397,7 @@ function currentAction() {
 function act() {
   if (!running || cinema.active || miniGame || climb || journal.dialog.open) return
   leavePortrait()
+  if(inside)return interactMill(inside.action())
   const action = currentAction()
   if (actions[action].paw) return swat()
   setSneak(false)
@@ -1219,6 +1514,8 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => keys.delete(e.code)
 function look(x, y) {
+  if(inside?.busy)return
+  if(inside && (x||y))roomTurn=null
   if (cinema.active) return
   if (climbTree.active && (climbTree.lane < 0 || treeView)) {
     treeLook = T.MathUtils.clamp(treeLook - x, -1.45, 0.62)
@@ -1313,6 +1610,9 @@ function swat() {
     return
   leavePortrait()
   idle = 0
+  if(inside)return interactMill(inside.action())
+  const millEvent=floor && millAction(position,millStage())
+  if(millEvent)return interactMill(millEvent)
   if (climbTree.active) return strikeNut()
   if (floor && !swipe && byFeeder(position)) return startActivity('concert')
   if (floor && !swipe && byBells(position)) return startActivity('melody')
@@ -1628,6 +1928,7 @@ function playStory(dt, speed) {
 function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
+  if(focus?.story==='mill')return millStage()?'Hledej skulinu dole u modré zdi.':'Stavidla jsou u mlýna na této straně potoka.'
   if (focus?.story === 'concert' && !focus.barrier) return 'Zůstaň na zahradě. Krmítko je kousek za brankou u živého plotu.'
   if (focus?.story === 'nest') return localHint()
   if (focus?.story === 'walnut') return 'Ořešák roste za lávkou, naproti zvoničce.'
@@ -1722,6 +2023,11 @@ function frame(now) {
   if (miniGame) {
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
     last = now
+    if($('#workshop').open){
+      miniGame.frame(dt)
+      requestAnimationFrame(frame)
+      return
+    }
     miniGame.frame(engine.camera, dt, reducedMotion.matches)
     world.update(time, 0, 0, 0, position, 0)
     engine.render(true, time)
@@ -1735,6 +2041,14 @@ function frame(now) {
   if (reducedMotion.matches && !cinema.drinking) cinema.cancel()
   const dt = Math.max(0, Math.min(0.09, (now - last) / 1000)) * cinema.rate
   last = now
+  if(inside){
+    roomFrame(dt)
+    requestAnimationFrame(frame)
+    return
+  }
+  if(position.x>9.2 && position.x<20 && position.z> -5 && position.z<5){
+    if(!preparing||evict)prepareMill()
+  }else retireMill()
   const inBed = resting(position)
   if (
     !view &&
@@ -2035,6 +2349,10 @@ function frame(now) {
     hint.hidden = false
     hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +
       ' · ' + label
+  }
+  if(!roomCache && (actionName==='enterMill'||actionName==='water')){
+    hint.hidden=false
+    hint.textContent=preparing?'Chystám mlýn…':'Mlýn se nenačetl. Za chvíli to zkusím znovu.'
   }
   requestAnimationFrame(frame)
 }

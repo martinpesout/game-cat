@@ -1,11 +1,21 @@
-import { badges } from './memories.js?concert'
+import { millTasks } from './mill-story.js'
+import { badges } from './memories.js?mill'
 
 import { species } from './species.js'
 const birdLines = Object.fromEntries(species.flatMap(b => [
   ['meet_'+b.id, b.name+'. '+b.info],
   ['find_'+b.id, 'Kde je '+b.name.toLowerCase()+'?']
 ]))
+const millLines = Object.fromEntries(millTasks.map((v,i) => ['mill' + i, v]))
 export const lines = {
+  ...millLines,
+  millNut: 'Vidíš ten oříšek? Přibliž se k němu a pošťouchni ho tlapkou.',
+  millWait: 'Teď kousek couvni a počkej. Plch se trochu bojí.',
+  millWater: 'Vidíš, kudy voda utíká? Ťukej na stavidla. Otevři cestu ke kolu a zavři oba boční odtoky.',
+  millGears: 'Pomůžeme Míně spustit lávku. Vyber ozubené kolo a potom ťukni na čep. Zoubky sousedních kol do sebe musí zapadnout.',
+  millGrain: 'Kam nám padá zrní? Ťuknutím otoč korýtko, aby zrní sklouzlo do dalšího. Dole ho musí zachytit násypka.',
+  millScales: 'Zkus vyvážit pytlík mouky. Ťukni na závaží a Mína ho položí na druhou misku. Dalším ťuknutím ho sundáš. Obě misky mají být stejně vysoko.',
+
   ...birdLines,
   birdSong: 'Kdo se ozval?',
   birdPair: 'Kdo se ozval jako první a kdo potom?',
@@ -173,6 +183,12 @@ export function gameGuide(music, makeClip = (src) => new Audio(src)) {
       pending = newGame ? 'intro' : null
       quiet = newGame ? 0.9 : 4
       candidate = null
+      enabled = false
+    },
+    leaveScene() {
+      clip?.pause()
+      release()
+      candidate = pending = null
       enabled = false
     },
     enable(value) {

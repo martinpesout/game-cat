@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 63 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 80 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -261,3 +261,73 @@ Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneti
 ## concert.mp3
 
 [warmly] Jdi podél pravého plotu kousek za branku. U živého plotu stojí dřevěné krmítko. Poslouchej ptáčky a zkus poznat, kdo se ozval.
+
+# Tajemství starého mlýna
+
+## mill0.mp3
+
+[curious] U mlýna před lávkou najdi stavidla na břehu. Doveď vodu ke kolu.
+
+## mill1.mp3
+
+[whispers] Podél modré zdi mlýna hledej skulinu mezi prkny.
+
+## mill2.mp3
+
+[encouraging] Sleduj stopy v mouce. Po bednách vyskoč k převodu a sestav čtyři kola.
+
+## mill3.mp3
+
+[guiding] Přejdi lávku k násypce. Otoč korýtka, aby zrní doputovalo mezi kameny.
+
+## mill4.mp3
+
+[gently] Za násypkou vyskoč do podkroví. Pošli plchovi oříšek a o kousek ustup.
+
+## mill5.mp3
+
+[warmly] Plch už si pochutnává na oříšku. Zkus ještě mlynářovy váhy!
+
+## flour.mp3
+
+[playfully] Proběhni rozsypanou moukou u beden ve mlýně.
+
+## transmission.mp3
+
+[encouraging] Sestav převod, který spustí lávku ve mlýně.
+
+## acrobat.mp3
+
+[excited] Vyskákej po bednách až do podkroví mlýna.
+
+## dormouse.mp3
+
+[whispers] Pošli plchovi oříšek a nech mu trochu místa.
+
+## balance.mp3
+
+[curious] Vyvaž pytlík mouky na vahách v přízemí mlýna.
+
+## millWater.mp3
+
+[curious] Vidíš, kudy voda utíká? [encouraging] Ťukej na stavidla. Otevři cestu ke kolu a zavři oba boční odtoky.
+
+## millGears.mp3
+
+[warmly] Pomůžeme Míně spustit lávku. [guiding] Vyber ozubené kolo a potom ťukni na čep. Zoubky sousedních kol do sebe musí zapadnout.
+
+## millGrain.mp3
+
+[curious] Kam nám padá zrní? [gently] Ťuknutím otoč korýtko, aby zrní sklouzlo do dalšího. Dole ho musí zachytit násypka.
+
+## millScales.mp3
+
+[encouraging] Zkus vyvážit pytlík mouky. [gently] Ťukni na závaží a Mína ho položí na druhou misku. Dalším ťuknutím ho sundáš. Obě misky mají být stejně vysoko.
+
+## millNut.mp3
+
+[curious] Vidíš ten oříšek? [encouraging] Přibliž se k němu a pošťouchni ho tlapkou.
+
+## millWait.mp3
+
+[gently] Teď kousek couvni a počkej. [whispers] Plch se trochu bojí.

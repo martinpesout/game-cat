@@ -90,7 +90,7 @@ function makeTail(root) {
   }
 }
 
-export function createMouse() {
+export function createMouse(dormouse = null) {
   const root = new T.Group(),
     body = new T.Group(),
     head = new T.Group()
@@ -108,7 +108,7 @@ export function createMouse() {
       [0.105, 0.129, 0.065, 0.067],
       [0.146, 0.122, 0, 0],
     ],
-    1,
+    1, 12500, false, dormouse?.body,
   )
   head.position.set(0, 0.141, 0.098)
   coat(
@@ -122,7 +122,7 @@ export function createMouse() {
       [0.137, -0.017, 0.032, 0.029],
       [0.158, -0.016, 0, 0],
     ],
-    2,
+    2, 12500, false, dormouse?.face,
   )
   const ball = new T.SphereGeometry(1, 28, 20)
   function oval(parent, mat, x, y, z, w, h, d) {
@@ -160,21 +160,33 @@ export function createMouse() {
       [0.1, 0, 0, 0],
     ],
     3,
-    3200,
+    3200, false, dormouse?.body,
   )
   const whiskers = []
   const whiskerColors = []
   for (const s of [-1, 1]) {
     const shell = ear()
     shell.position.set(0.079 * s, 0.074, -0.015)
+    if (dormouse) shell.scale.set(.74,.67,.8)
     head.add(shell)
     ears.push({ s, shell })
     const eye = new T.Group()
     eye.position.set(0.064 * s, 0.029, 0.076)
     head.add(eye)
+
     eyes.push(eye)
-    oval(eye, dark, 0, 0, 0, 0.019, 0.02, 0.019)
-    oval(eye, glint, 0.007 * s, 0.008, 0.016, 0.004, 0.004, 0.003)
+    if (dormouse) {
+      // Seat the cornea in the cheek, facing outward along the skull.
+      eye.position.set(.058*s, .026, .073)
+      eye.rotation.set(-.31, .91*s, 0, 'YXZ')
+      oval(eye, new T.MeshStandardMaterial({color:0x372926,roughness:.72}), 0,0,0,.027,.024,.014)
+      oval(eye, dark, 0,0,.004,.024,.0215,.016)
+      oval(eye, new T.MeshStandardMaterial({color:0x08070a,roughness:.13}),0,.0005,.010,.019,.018,.011)
+      oval(eye, glint, -.006*s,.008,.0187,.003,.0022,.001)
+    } else {
+      oval(eye, dark, 0, 0, 0, 0.019, 0.02, 0.019)
+      oval(eye, glint, 0.007 * s, 0.008, 0.016, 0.004, 0.004, 0.003)
+    }
     for (let j = 0; j < 6; j++) {
       const ray = new T.QuadraticBezierCurve3(
         new T.Vector3(s * 0.024, -0.017, 0.13 - j * 0.002),
@@ -230,10 +242,10 @@ export function createMouse() {
       }),
     ),
   )
-  const tail = makeTail(root)
+  const tail = dormouse ? dormouse.tail(root) : makeTail(root)
   let phase = 0,
     run = 0
-  function animate(t, dt, distance, jump, pose = true) {
+  function animate(t, dt, distance, jump, pose = true, nibble = 0, chew = 0) {
     phase = (phase + (tau * distance) / 0.51) % (tau * 2)
     run = lerp(
       run,
@@ -244,17 +256,17 @@ export function createMouse() {
     const stride = run * (1 - jump),
       idle = 1 - run
     const bob = 0.014 * stride * (1 + sin(phase)) + 0.003 * idle * sin(5 * t)
-    body.position.y = bob
-    body.rotation.x = 0.095 * stride * cos(phase)
+    body.position.y = bob + .016 * nibble
+    body.rotation.x = -.35*nibble + 0.095 * stride * cos(phase)
     body.scale.y = 1 + 0.022 * idle * sin(5 * t) - 0.045 * run
     head.rotation.set(
-      0.08 * stride * sin(phase) + idle * (0.09 + 0.08 * sin(4 * t)),
-      0.16 * idle * sin(2.5 * t),
+      0.08 * stride * sin(phase) + idle * (0.09 + 0.08 * sin(4 * t)) + nibble * (.21 + .067 * chew),
+      0.16 * idle * sin(2.5 * t) * (1 - .86*nibble),
       0.048 * sin(3 * t),
     )
     nose.position.y = -0.013 + 0.002 * sin(28 * t)
     for (const eye of eyes)
-      eye.scale.y = 1 - 0.96 * Math.pow(Math.max(0, cos(t * 1.87)), 400)
+      eye.scale.y = 1 - 0.96 * Math.pow(Math.max(0, cos(t * 1.87 + (dormouse ? .5*sin(t*.71) : 0))), dormouse ? 190 : 400)
     for (const { shell, s } of ears) {
       shell.rotation.set(
         -0.24 - run * 0.39,
@@ -267,8 +279,11 @@ export function createMouse() {
       const reach = 0.083 * stride * cos(a) + (rear ? -1 : 1) * 0.067 * jump
       const lift = Math.max(0, -sin(a)) * 0.054 * stride + 0.031 * jump
       paw.position.set(s * 0.072, 0.012 + lift, (rear ? -0.109 : 0.087) + reach)
+      if (!rear && nibble) {
+        paw.position.lerp(new T.Vector3(s*.035,.111-.004*chew,.179),nibble)
+      }
       paw.rotation.x = lift * 6
-      hip.position.y = (rear ? 0.09 : 0.075) + bob
+      hip.position.y = (rear ? 0.09 : 0.075) + bob + (rear ? 0 : .055*nibble)
       hip.rotation.x = -reach * 5
       hip.position.z = (rear ? -0.112 : 0.073) + reach * 0.23
       const ankle = paw.position.clone()
@@ -283,5 +298,5 @@ export function createMouse() {
     tail(t, phase, run, jump, bob)
   }
   animate(0, 0, 0, 0)
-  return { root, animate }
+  return { root, head, animate }
 }

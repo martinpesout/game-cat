@@ -1,7 +1,7 @@
 import { route } from './world.js?story'
 
-import { stories, total, finished } from './memories.js?concert'
-export { total, rescued, finished } from './memories.js?concert'
+import { stories, total, finished } from './memories.js?mill'
+export { total, rescued, finished } from './memories.js?mill'
 const key = 'game-cat.players.v1'
 function validSave(save) {
   if (save == null) return true
@@ -113,7 +113,7 @@ export function progress(player) {
   const place =
     done === tales.length
       ? 'Dohráno'
-      : s.pose[0] > 9.5
+      : s.mill ? 'Starý mlýn' : s.pose[0] > 9.5
         ? 'Za zahradou'
         : s.pose[1] >= 3
           ? 'Půda'

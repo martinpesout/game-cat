@@ -6,7 +6,7 @@
     content="width=device-width, initial-scale=1, user-scalable=no"
   />
   <title>Mína na zahradě</title>
-  <link rel="stylesheet" href="style.css?cues" />
+  <link rel="stylesheet" href="style.css?mill-route" />
   <script type="importmap">
     {
       "imports": {
@@ -16,6 +16,7 @@
     }
   </script>
   <body>
+    <audio id="millMusic" src="assets/little-tracks-in-the-old-mill.mp3" preload="none" loop></audio>
     <audio id="loftMusic" src="assets/misty-village-paths.mp3" preload="metadata" loop></audio>
     <audio id="music" src="assets/chase.mp3" preload="metadata"></audio>
     <svg style="position: absolute; width: 0; height: 0">
@@ -161,6 +162,17 @@
         <button class="back">Zpět do hry</button>
       </div>
     </dialog>
+    <dialog id="workshop" aria-labelledby="workTitle">
+      <h2 id="workTitle"></h2>
+      <p aria-live="polite"></p>
+      <canvas width="1000" height="560" aria-label="Hádanka ve mlýně"></canvas>
+      <div>
+        <button class="help">Nápověda · M</button>
+        <button class="listen">Poslechnout znovu</button>
+        <button class="more" hidden>Další vážení</button>
+        <button class="back">Zpět</button>
+      </div>
+    </dialog>
     <dialog id="concert" aria-label="Ptačí koncert">
       <div class="question" aria-live="polite" aria-atomic="true">
         <small></small>
@@ -240,6 +252,6 @@
         </svg>
       </button>
     </nav>
-    <script type="module" src="game.js?cues"></script>
+    <script type="module" src="game.js?mill-stream"></script>
   </body>
 </html>

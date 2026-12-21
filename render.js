@@ -198,7 +198,7 @@ export function renderer() {
     scene,
     camera,
     canvas: gpu.domElement,
-    render(mouseRunning = false, time = 0) {
+    render(mouseRunning = false, time = 0, active = scene) {
       const weather = sky.material.uniforms
       weather.time.value = time
       weather.rain.value = rainAt(time)
@@ -206,9 +206,15 @@ export function renderer() {
       sun.intensity =
         4.4 - 1.65 * weather.rain.value + 0.75 * weather.clearing.value
       sky.position.copy(camera.position)
-      scene.userData.prepareView?.(camera, gpu.shadowMap.autoUpdate)
+      // A saved game may start indoors. Each scene needs its own first shadow pass.
+      const first = !active.userData.lit
+      active.userData.prepareView?.(camera, first)
       gpu.setRenderTarget(base)
-      gpu.render(scene, camera)
+      if (first) {
+        gpu.shadowMap.needsUpdate = true
+        active.userData.lit = true
+      }
+      gpu.render(active, camera)
       gpu.shadowMap.autoUpdate = false
       if (tick++ % 18 === 0 && !reading) {
         draw(average, meter)

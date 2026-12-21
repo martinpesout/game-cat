@@ -1,3 +1,4 @@
+import { sluice, hatch } from './mill-story.js'
 import { cottageLoft, gardenLoft } from './loft.js?hay'
 import { path, gardenRoute } from './world.js?story'
 const { sin, cos, abs, min, max } = Math
@@ -142,6 +143,8 @@ export const boundaries = []
 function block(x, y, z, w, h, d) {
   boundaries.push({ x, y: y + h / 2, z, w, h, d, solid: true })
 }
+block(sluice.x+.14,0,sluice.z,.18,.94,.18)
+block(hatch.x,0,hatch.z,1.1,.55,.18)
 block(spruce.x, terrain(spruce.x, spruce.z) - 0.2, spruce.z, 0.52, 12, 0.52)
 for (const [x, z] of hives) block(x, terrain(x, z) - 0.14, z, 0.66, 1.33, 0.78)
 for (const [x, y, z] of cartons) {

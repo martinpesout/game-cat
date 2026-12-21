@@ -30,6 +30,10 @@ Under the shingled canopy on the bridge side of the bell tower, press Space or t
 Jump into a carton near the house, the mill or in either attic and jump again to leave. Walk through the puddle to leave paw prints. In the kitchen use Space near the cup or milk bowl and C by the bed to rest. Standing still in the bed for three seconds starts a sequence of sleepy blinks before Mína settles down. Move or press C to wake up. Reduced motion keeps this manual.
 
 The full adventure awards 13 points for 11 catches, the rescue and batting the yarn. Crossing beams and doorways earns no extra points.
+**Tajemství starého mlýna** starts on the near bank beside the footbridge. Open the sluices, find the low hatch in the blue wall and follow the flour tracks. Press Space to climb, repair the gear train, cross the lowered bridge and aim the grain chutes. Nudge the hazelnut in the loft and back away. Try the optional scales near the entrance as often as you like. Use M for a hint. Walk down the crates, cross the bridge back and leave through the low sunlit opening. Puzzles support clicks, touch and number keys. Named profiles resume from the last safe platform. The journal plays the recorded Czech guide for all six story steps and five badge hints, with device speech as a fallback.
+
+The village keeps its exterior mill. Approaching it dynamically imports the workshop and a separate interior scene. Only the active scene renders, sharing the renderer and existing textures. After 30 seconds away, the game releases interior geometry, materials and private textures.
+
 After the last point, Mína can keep exploring. Pause to resume or choose **Začít příběh znovu** to replay the story. Named profiles remember where Mína last stood in free play.
 Follow the rescued chick up the ramp and through the small opening of the coop to visit its straw nest. Two other chicks still freely explore the garden.
 The soundtrack alternates between two tracks.

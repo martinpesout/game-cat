@@ -1,13 +1,16 @@
 import { fireVolume, pit, pitDistance } from './pit.js?stone'
-export function soundtrack(player, loft) {
+export function soundtrack(player, loft, mill) {
   const sources = [player.src, 'assets/chase-2.mp3']
   let track = 0,
     active = false
   let mix = 0, level = 1
+  let millMix = 0, millFade = null
   let journalGain = 1, fade = null
   function volume() {
-    player.volume = 0.24 * (1 - mix) * level * journalGain
-    loft.volume = 0.29 * mix * level * journalGain
+    const gain = level * journalGain
+    player.volume = 0.24 * (1 - mix) * (1 - millMix) * gain
+    loft.volume = 0.29 * mix * (1 - millMix) * gain
+    mill.volume = 0.27 * millMix * gain
   }
   volume()
   function start(track) {
@@ -18,8 +21,11 @@ export function soundtrack(player, loft) {
   }
   function play() {
     active = true
-    if (mix < 1) start(player)
-    if (mix > 0) start(loft)
+    if (millMix > 0 || millFade?.to === 1) start(mill)
+    if (millMix < 1 || millFade?.to === 0) {
+      if (mix < 1) start(player)
+      if (mix > 0) start(loft)
+    }
   }
   player.onended = () => {
     track = (track + 1) % sources.length
@@ -28,14 +34,33 @@ export function soundtrack(player, loft) {
   }
   return {
     play,
+    inMill(inside, now = performance.now()) {
+      const to = inside ? 1 : 0
+      if ((millFade?.to ?? millMix) === to) return
+      millFade = { start: now, from: millMix, to }
+      if (active) play()
+    },
     journal(open, now = performance.now()) {
       fade = { start: now, from: journalGain, to: open ? 0.75 : 1 }
     },
     update(now) {
-      if (!fade) return
-      const t = Math.max(0, Math.min(1, (now - fade.start) / 450))
-      journalGain = fade.from + (fade.to - fade.from) * t * t * (3 - 2 * t)
-      if (t === 1) fade = null
+      if (!fade && !millFade) return
+      if (millFade) {
+        const t = Math.max(0, Math.min(1, (now - millFade.start) / 1400))
+        millMix = millFade.from + (millFade.to - millFade.from) * t * t * (3 - 2 * t)
+        if (t === 1) {
+          millFade = null
+          if (millMix === 1) {
+            player.pause()
+            loft.pause()
+          } else mill.pause()
+        }
+      }
+      if (fade) {
+        const t = Math.max(0, Math.min(1, (now - fade.start) / 450))
+        journalGain = fade.from + (fade.to - fade.from) * t * t * (3 - 2 * t)
+        if (t === 1) fade = null
+      }
       volume()
     },
     duck(speaking) {
@@ -55,8 +80,13 @@ export function soundtrack(player, loft) {
       active = false
       player.pause()
       loft.pause()
+      mill.pause()
     },
-    restart() {
+    restart(inside = false) {
+      millFade = null
+      millMix = inside ? 1 : 0
+      if (mill.currentTime) mill.currentTime = 0
+      volume()
       loft.currentTime = 0
       track = 0
       player.src = sources[track]

@@ -3,7 +3,7 @@ import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
-import { countryside } from './mill.js?madonna'
+import { countryside } from './mill.js?mill'
 import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
 import { furnishings } from './play.js'
 import { horse, hen } from './farm.js'
@@ -17,7 +17,7 @@ import { villageMaterials, buildVillage } from './village.js?lane'
 import { butterflies } from './butterflies.js?gaze'
 import { plantGarden } from './plants.js?nest'
 import { createChick, createBrood } from './chick.js?calls'
-import { createMouse } from './mouse.js'
+import { createMouse } from './mouse.js?mill'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { hedgehog } from './hedgehog.js'
@@ -460,7 +460,7 @@ export async function garden(scene, voices = {}) {
   return {
     hog,
     friend,
-    songbirds,
+    songbirds, mill, textures,
     bells,
     mouse,
     toys,

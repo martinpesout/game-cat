@@ -794,3 +794,24 @@ footer svg {
  #concert[data-stage=ask] .birdChoices b {animation:birdReady .48s ease-out}
  @keyframes birdReady {from {scale:.7} 60% {scale:1.16;box-shadow:0 0 22px #ffe393}}
 }
+
+#album [data-art=mill] .picture,#stamps .millArt,#badgeArt.millArt {
+  background:url(assets/mill.webp) center/contain no-repeat!important;
+}
+#hud.inMill #portrait {display:none}
+#workshop {
+  width:min(94vw,130dvh,1000px);padding:clamp(8px,2vh,20px);
+  text-align:center;background:linear-gradient(#493022,#24150e);
+  color:#fff0d4;border:2px solid #d2a463;border-radius:18px;
+  box-shadow:0 12px 50px #100905aa;
+}
+#workshop::backdrop {background:#140e09ad}
+#workshop h2 {margin:0;color:#ffdc95;font: bold clamp(18px,3.8vh,32px) Georgia,serif}
+#workshop p {margin:1vh 0 1.5vh;font-size:clamp(14px,2.4vh,20px)}
+#workshop canvas {position:static;display:block;width:100%;height:auto;touch-action:none;cursor:pointer;border-radius:9px}
+#workshop div {margin-top:1.5vh;display:flex;justify-content:space-between}
+#workshop button {width:auto;height:auto;background:#ffdf9a;color:#40200f;border-radius:24px;padding:1.2vh 1.4em;font-size:clamp(13px,2.3vh,17px)}
+#workshop .back {background:#fff3dc}
+@media (max-width: 520px) {
+  #workshop button {padding: 8px 7px;font-size:12px}
+}

@@ -150,8 +150,86 @@ export function foley(audio) {
     gain.gain.setTargetAtTime(0, end - 0.07, 0.013)
     source.connect(gain).connect(output)
     source.start(t, offset, duration)
+    return gain.gain
   }
 
+  let winClip, bridgeClip, loadingMill, taps, mesh, drive
+  let grainShift, grainPour, grainGain, hazelnut
+  function prepareMill() {
+    loadingMill ??= Promise.all([
+      load('puzzle-win.mp3').then(buffer => { winClip = buffer }),
+      load('hazelnut.mp3').then(buffer => { hazelnut = buffer }),
+      load('grain-shift.mp3').then(buffer => { grainShift = buffer }),
+      load('grain-pour.mp3').then(buffer => { grainPour = buffer }),
+      load('gear-taps.mp3').then(buffer => { taps = buffer }),
+      load('gear-mesh.mp3').then(buffer => { mesh = buffer }),
+      load('gear-drive.mp3').then(buffer => { drive = buffer }),
+      load('mill-bridge.mp3').then(buffer => { bridgeClip = buffer }),
+    ])
+    return loadingMill
+  }
+  function playCue(clip, level) {
+    if (!enabled || !clip) return false
+    sample(clip, 0, clip.duration, 1, level)
+    return true
+  }
+  // The larger wheels land lower. Only teeth connected to the axle rattle.
+  function gearContact(teeth, engaged) {
+    if (!enabled || !taps) return false
+    const rate = 1.08 - (teeth - 12) * 0.02
+    sample(taps, engaged ? 0.07 : 0.67, 0.25, rate, 0.82)
+    if (engaged && mesh) sample(mesh, 0, 0.62, rate, 0.25)
+    return true
+  }
+  function gearNote(index) {
+    if (!enabled) return
+    const hz = [262, 330, 392, 349, 392, 523][index]
+    const now = audio.currentTime
+    if (taps) sample(taps, .07, .19, hz / 350, .32)
+    for (const harmonic of [1, 2, 3.94]) {
+      const o = audio.createOscillator(), gain = audio.createGain()
+      o.frequency.value = hz * harmonic
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(.085 / harmonic, now + .006)
+      gain.gain.exponentialRampToValueAtTime(.0001, now + .68 / harmonic)
+      o.connect(gain).connect(bus)
+      o.start(now)
+      o.stop(now + .7)
+    }
+  }
+  let driveGain
+  function runDrive() {
+    if (enabled && drive) driveGain = sample(drive, 0, drive.duration, .86, .23)
+  }
+  function stopDrive() {
+    if (!driveGain) return
+    const now = audio.currentTime
+    driveGain.cancelScheduledValues(now)
+    driveGain.setTargetAtTime(0, now, .045)
+    driveGain = null
+  }
+  function stopGrain() {
+    if (!grainGain) return
+    const now = audio.currentTime
+    grainGain.cancelScheduledValues(now)
+    grainGain.setTargetAtTime(0, now, 0.012)
+    grainGain = null
+  }
+  function pourGrain(chute, solved) {
+    stopGrain()
+    const clip = solved ? grainPour : grainShift
+    if (!enabled || !clip) return false
+    // Let the full pour settle before the success cue.
+    grainGain = solved
+      ? sample(clip, 0.28, 4.65, 1, 3.2)
+      : sample(clip, [0.72, 1.71, 2.18, 2.85][chute], 0.53, 1.04 - chute * 0.05, 2.8)
+    return true
+  }
+  function lowerBridge() {
+    // The drive layer winds down just as the bridge hits its stops.
+    playCue(drive, 0.17)
+    return playCue(bridgeClip, 0.21)
+  }
   function effect(kind) {
     const t = audio.currentTime
     if (water && (kind === 'water' || kind === 'splash'))
@@ -206,6 +284,24 @@ export function foley(audio) {
   }
   return {
     effect,
+    prepareMill,
+    puzzleWin: () => playCue(winClip, 0.48),
+    gearContact,
+    gearNote,
+    runDrive,
+    stopDrive,
+    leaveGarden() {
+      brook(0)
+      bees(0)
+      purr(0)
+    },
+    fullStream() {
+      if (enabled) brook(1.32, .62)
+    },
+    crunch: () => playCue(hazelnut, 0.38),
+    pourGrain,
+    stopGrain,
+    lowerBridge,
     pawstep,
     hen,
     peep,
@@ -214,6 +310,8 @@ export function foley(audio) {
     enable(on) {
       enabled = on
       if (!on) {
+        stopDrive()
+        stopGrain()
         purr(0)
         bees(0)
         brook(0)

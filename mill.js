@@ -1,3 +1,4 @@
+import { hatch, sluice } from './mill-story.js'
 import { apiary } from './apiary.js'
 import { stream } from './stream.js'
 import * as T from 'three'
@@ -160,6 +161,31 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
         0.017
       )
   }
+  // A low, broken board over the old flour delivery hatch.
+  const hx = hatch.x
+  add('iron', hx, 0.198, 2.944, 0.78, 0.402, 0.055)
+  for (const s of [-1, 1]) {
+    add('timber', hx + s * 0.417, 0.257, 2.896, 0.105, 0.52, 0.153)
+    add('iron', hx + s * 0.417, 0.38, 2.816, 0.033, 0.034, 0.02)
+    add('plank', hx + s * 0.32, 0.25, 2.89, 0.1, 0.47, 0.074, 0, 0, s * 0.14)
+    add('timber', 18.72 + s * 0.56, 0.38, 1.22, 0.134, 1.35, 0.16)
+  }
+  add('timber', hx, 0.475, 2.869, 1.1, 0.132, 0.18, 0, 0, 0.068)
+  add('plank', hx - 0.05, 0.045, 2.755, 0.82, 0.055, 0.45, 0.04, -0.11)
+  add('wood', 18.72, 0.912, 1.22, 1.4, 0.15, 0.25)
+  add('timber', sluice.x + 0.14, 0.456, sluice.z, 0.18, 0.94, 0.18)
+  add('iron', sluice.x + 0.14, 0.81, sluice.z, 0.23, 0.09, 0.22)
+  add('wood', sluice.x, 0.91, sluice.z, 0.59, 0.071, 0.071, 0, 0, 0.34)
+  const gate = mesh(
+    scene,
+    new T.BoxGeometry(1.02, 0.52, 0.116),
+    wood,
+    18.72,
+    0.13,
+    1.19
+  )
+  let powered = false
+
   // Oak undershot wheel fixed to the gable on the far side of the mill.
   const wheel = new T.Group()
   wheel.position.set(18.74, 1.21, 6)
@@ -421,6 +447,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
   const fly = apiary(scene, add, mats, shapes, textures, plants)
   return {
     water,
+    power(on){powered=on},
     ring() {
       elapsed = 0
     },
@@ -438,7 +465,9 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
       }
       fly(t, player)
       water.update(t, player)
-      wheel.rotation.x = -0.36 * t
+      gate.position.y+=((powered?.62:.13)-gate.position.y)*(1-Math.exp(-dt*2))
+      wheel.rotation.x -= dt*(.024+.336*(gate.position.y-.13)/.49)
+      water.chute.position.y=powered?-.074:-.21
       elapsed += dt
       bell.rotation.x = 0.72 * sin(7 * elapsed) * Math.exp(-elapsed * 0.73)
       pull.rotation.z = 0.14 * sin(9 * elapsed) * Math.exp(-elapsed * 1.4)

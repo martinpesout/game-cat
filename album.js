@@ -1,6 +1,6 @@
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?concert'
-import { narrator, lines } from './guide.js?concert'
+import { badges, stories, count } from './memories.js?mill'
+import { narrator, lines } from './guide.js?mill-voice'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -50,6 +50,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('millArt', ['flour','transmission','acrobat','dormouse','balance'].includes(badges[i][0]))
     element.classList.toggle('concertArt', badges[i][0] === 'concert')
     element.classList.toggle('nestArt', badges[i][0] === 'nest')
     element.classList.toggle('walnutArt', badges[i][0] === 'nuts')
@@ -177,6 +178,11 @@ export function album(muted, music) {
           name: 'Ježek',
           info: 'Za šera hledám potravu čichem. Na zimu si stavím pelíšek ze suchého listí.',
         },
+        {
+          id: 'mill',
+          name: 'Plch velký',
+          info: 'Večer se vydávám za oříšky. Když šplhám po trámech, pomáhá mi huňatý ocas.',
+        },
       ]
       $('#atlas').replaceChildren(
         ...animals.map((a, i) => {
@@ -195,7 +201,7 @@ export function album(muted, music) {
             ? seen
               ? '✓ ' + a.latin
               : 'Objev u krmítka'
-            : 'Ze zahrady'
+            : a.id === 'mill' ? 'Ze mlýna' : 'Ze zahrady'
           leaf.querySelector('h3').textContent = a.name
           leaf.querySelector('p').textContent = a.info
           if (a.src) {
