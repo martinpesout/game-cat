@@ -1,3 +1,4 @@
+import { millEntry, trimMillGrass } from './mill-entry.js'
 import { hatch, sluice } from './mill-story.js'
 import { apiary } from './apiary.js'
 import { stream } from './stream.js'
@@ -124,6 +125,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
         0.65 + r() * 0.31
       )
   }
+  trimMillGrass(meadow)
   plants.meadow(meadow)
   const water = stream(scene, add, mats, shapes, textures)
   for (let s of [-1, 1]) {
@@ -162,6 +164,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
       )
   }
   // A low, broken board over the old flour delivery hatch.
+  const updateEntry = millEntry(scene, wood)
   const hx = hatch.x
   add('iron', hx, 0.198, 2.944, 0.78, 0.402, 0.055)
   for (const s of [-1, 1]) {
@@ -463,6 +466,7 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
           ((goal - pivot.rotation.x) * 138 - board.velocity * 13) * dt
         pivot.rotation.x += board.velocity * dt
       }
+      updateEntry(powered,dt)
       fly(t, player)
       water.update(t, player)
       gate.position.y+=((powered?.62:.13)-gate.position.y)*(1-Math.exp(-dt*2))

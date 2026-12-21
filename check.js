@@ -1749,6 +1749,8 @@ import { playConcert } from './concert.js'
 import { millRoom } from './mill-room.js'
 import {
   millAction,
+  walkingIntoMill,
+  flourBend,
   sluice,
   hatch,
   train,
@@ -1856,8 +1858,17 @@ import {
   reach(16.8, -2)
   reach(16.8, 0.62)
   assert.equal(millAction(kitten, 0), 'water')
+  reach(flourBend.x, flourBend.z)
   reach(11.35, 2.18)
   assert.equal(millAction(kitten, 1), 'enterMill')
+  reach(hatch.x, 2.58)
+  const forward = new T.Vector3(0,0,1)
+  assert.ok(walkingIntoMill(kitten, forward, Math.PI))
+  assert.ok(!walkingIntoMill(kitten, forward, 0))
+  assert.ok(!walkingIntoMill(kitten, new T.Vector3(1,0,0), Math.PI/2))
+  assert.ok(!walkingIntoMill(kitten, new T.Vector3(), Math.PI))
+  assert.ok(!walkingIntoMill(kitten.clone().setX(hatch.x + .6), forward, Math.PI))
+  assert.ok(!walkingIntoMill(kitten.clone().setY(.3), forward, Math.PI))
   reach(10, -4)
   const album = { millStep: 3 }
   assert.deepEqual(stories({ album }).at(-1).slice(1, 4), [3, 5, 'mill3'])

@@ -1,4 +1,4 @@
-import { millAction, millStep, hatch, sluice } from './mill-story.js'
+import { millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?entry'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
 import { feeder, byFeeder } from './country.js'
@@ -55,7 +55,7 @@ import { kitten } from './kitten.js?moments'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?mill'
-import { garden } from './garden.js?mill'
+import { garden } from './garden.js?entry'
 import { advance } from './physics.js?mill'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
@@ -193,7 +193,7 @@ function sense(choice) {
   } else if (choice==='mill' || (choice==null && position.distanceTo(millGoal())<4)) {
     story='mill'
     p=millGoal()
-    label=millStage()?'Skulina ve zdi':'Stavidla'
+    label=millStage()?'Vchod do mlýna':'Stavidla'
   } else if (choice === 'concert' || (choice == null && feederPoint.distanceTo(position) < 2.75)) {
     story = 'concert'
     label = 'Krmítko'
@@ -269,10 +269,12 @@ function sense(choice) {
         label = 'Přeskoč kládu'
       }
     }
-  const next = upstairs ? p : waypoint(position, p)
+  const byMill = p === entrance && position.x > 14.6 && position.x < 18.1 &&
+    position.z > -1 && position.z < 2.9
+  const next = byMill ? flourPoint : upstairs ? p : waypoint(position, p)
   if (next !== p) {
     label =
-      next.z === gateZ ? 'Volné plaňky' : next.z === bridgeZ ? 'Lávka' : 'Dveře'
+      byMill ? 'Moučné stopy' : next.z === gateZ ? 'Volné plaňky' : next.z === bridgeZ ? 'Lávka' : 'Dveře'
     id = next.z === gateZ ? 'gate' : null
     extras = []
   }
@@ -284,7 +286,7 @@ function sense(choice) {
     barrier,
     targetZ: story === 'mill' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
     start: time,
-    hint: story === 'mill' && !barrier && p === next ? (millStage() ? 'Hledej skulinu dole u modré zdi.' : 'Najdi stavidla na břehu u mlýna.') : badges.find((b) => b[0] === id)?.[2],
+    hint: story === 'mill' && !barrier && (p === next || byMill) ? (millStage() ? 'Jdi po moučných stopách ke skulině v modré zdi.' : 'Najdi stavidla na břehu u mlýna.') : badges.find((b) => b[0] === id)?.[2],
     turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
   }
   hud.classList.add('listening')
@@ -300,7 +302,7 @@ function drawPaws(camera) {
     markers.place(camera, focus.p, 0.39, focus.label, true)
     for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
   } else if (!climb && !upstairs && millStage()<5 && position.distanceTo(millGoal())<5) {
-    markers.place(camera,millGoal(),.43,millStage()?'Skulina':'Stavidla')
+    markers.place(camera,millGoal(),.43,millStage()?'Vchod do mlýna':'Stavidla')
   } else if (!climb && !upstairs && !book.current.album?.concert && position.distanceTo(feederPoint)<4.4) {
     markers.place(camera,feederPoint,.35,'Krmítko')
   } else if (!climb && !upstairs && !world.hog.done &&
@@ -476,13 +478,13 @@ let inside = null,
   evict,
   preparing = null
 let retryMillAt = 0
-let outsideView,
-  roomTurn = null,
+let roomTurn = null,
   threshold = 0
 function millStage() {
   return millStep(book.current.album)
 }
 const entrance = new T.Vector3().copy(hatch),
+  flourPoint = new T.Vector3().copy(flourBend),
   floodgate = new T.Vector3().copy(sluice)
 const millGoal = () => (millStage() ? entrance : floodgate)
 function prepareMill() {
@@ -531,7 +533,6 @@ function faceRoom() {
 const millVoice = narrator(document.createElement('span'), () => muted, music)
 function enterRoom(saved) {
   endSenses()
-  outsideView = [yaw, pitch]
   inside = roomCache
   inside.reset(Math.max(2, millStage()), saved)
   inside.scene.add(engine.camera)
@@ -571,8 +572,8 @@ function exitRoom() {
   shadeEyes(0)
   controls.hidden = false
   $('#treePad').hidden = true
-  yaw = outsideView[0]
-  pitch = outsideView[1]
+  yaw = 0
+  pitch = -0.1
   velocity.setScalar(0)
   keys.clear()
   music.inMill(false)
@@ -622,7 +623,10 @@ function puzzle(kind) {
       } else {
         effects.update(position, false)
         companion.enable(!muted)
-        if (millStage()) sense('mill')
+        if (millStage()) {
+          sense('mill')
+          if (!muted) millVoice.speak('mill1')
+        }
       }
       last = performance.now()
       if (document.hasFocus() && running) captureMouse()
@@ -1928,7 +1932,7 @@ function playStory(dt, speed) {
 function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
-  if(focus?.story==='mill')return millStage()?'Hledej skulinu dole u modré zdi.':'Stavidla jsou u mlýna na této straně potoka.'
+  if(focus?.story==='mill')return millStage()?'Jdi po moučných stopách ke skulině v modré zdi.':'Stavidla jsou u mlýna na této straně potoka.'
   if (focus?.story === 'concert' && !focus.barrier) return 'Zůstaň na zahradě. Krmítko je kousek za brankou u živého plotu.'
   if (focus?.story === 'nest') return localHint()
   if (focus?.story === 'walnut') return 'Ořešák roste za lávkou, naproti zvoničce.'
@@ -2135,9 +2139,14 @@ function frame(now) {
     if ((position.z - z) * (focus.targetZ - z) > 0) sense(focus.story)
   }
   if (focus) {
+    if (focus.p === flourPoint && position.x <= 14.6) {
+      focus.p = entrance
+      focus.label = 'Vchod do mlýna'
+      focus.turn = null
+    }
     const age = time - focus.start
     if (
-      age >= (focus.barrier ? 20 : 6) ||
+      age >= (focus.barrier || focus.p === entrance || focus.p === flourPoint ? 20 : 6) ||
       climb ||
       (focus.p.distanceTo(position) < 0.32 && focus.story == null)
     )
@@ -2157,6 +2166,12 @@ function frame(now) {
     for (let i = 0; i < 5; i++) move(dt / 5)
     if (!muted && onBoards && floor && position.y === upstairs.deck)
       boards.walk(Math.hypot(ox - position.x, oz - position.z))
+  }
+  if (roomCache && floor && !climb && !cinema.active && millStage() &&
+      walkingIntoMill(position, velocity, yaw)) {
+    interactMill('enterMill')
+    requestAnimationFrame(frame)
+    return
   }
   const between =
     Math.abs(position.x - 9) < (squeezing ? 0.59 : 0.37) &&
@@ -2350,6 +2365,8 @@ function frame(now) {
     hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +
       ' · ' + label
   }
+  if (actionName === 'enterMill' && floor && !cut)
+    hint.textContent = 'Projdi skulinou nebo ' + (matchMedia('(pointer:coarse)').matches ? 'ťukni na tlapku.' : 'stiskni mezerník.')
   if(!roomCache && (actionName==='enterMill'||actionName==='water')){
     hint.hidden=false
     hint.textContent=preparing?'Chystám mlýn…':'Mlýn se nenačetl. Za chvíli to zkusím znovu.'

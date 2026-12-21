@@ -1,6 +1,8 @@
 // Outdoor positions stay in village coordinates. Interior checkpoints are local.
 export const hatch = { x: 11.35, y: 0.18, z: 2.91 }
 export const sluice = { x: 17.65, y: 0.4, z: 0.62 }
+// A clear patch on the stream side of the carton beside the mill.
+export const flourBend = { x: 14.14, y: 0.02, z: 1.22 }
 export const millTasks = [
   'U mlýna před lávkou najdi stavidla na břehu. Doveď vodu ke kolu.',
   'Podél modré zdi mlýna hledej skulinu mezi prkny.',
@@ -11,6 +13,17 @@ export const millTasks = [
 ]
 export function millStep(album) {
   return Math.min(5, Math.max(0, album?.millStep | 0))
+}
+// Only walk through from the front. Crossing the flour trail sideways is safe.
+export function walkingIntoMill(pos, velocity, yaw) {
+  return (
+    Math.abs(pos.x - hatch.x) < 0.44 &&
+    pos.z > hatch.z - 0.53 &&
+    pos.z < hatch.z &&
+    pos.y < 0.1 &&
+    velocity.z > 0.08 &&
+    Math.cos(yaw) < -0.18
+  )
 }
 export function millAction(pos, stage) {
   const close = (p, r) => Math.hypot(p.x - pos.x, p.z - pos.z) < r
