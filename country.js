@@ -1,3 +1,4 @@
+import { coop, inCoop } from './coop.js'
 import { sluice, hatch } from './mill-story.js'
 import { cottageLoft, gardenLoft } from './loft.js?hay'
 import { path, gardenRoute } from './world.js?story'
@@ -72,21 +73,30 @@ export const leafSites = [
   [4.4, 4.35],
   [5, -6.6],
 ]
-export const cartons = [
-  [-6.58, 0, -14.02],
-  [-1.42, 0, -17.24],
-  [-1.54, cottageLoft.deck, -17.85],
-  [-13.1, gardenLoft.deck, -2.75],
-  [15, 0, 1.98],
+// x, floor, z, half width, half depth, rim height, type, camera side.
+// Order is the bit order in album.hideaway. The chick sleeps on the right.
+export const hideaways = [
+  [-6.58, 0, -14.02, .32, .28, .295, 'apple', 1],
+  [-1.42, 0, -17.24, .33, .29, .33, 'linen', -1],
+  [-1.54, cottageLoft.deck, -17.85, .36, .29, .26, 'case', -1],
+  [-13.48, gardenLoft.deck, -2.91, .34, .31, .23, 'hay', -1],
+  [coop.x - .42, .18, coop.z + .09, .18, .24, .08, 'coop', 0],
 ]
-// Distance from a ground decoration to the outside of the nearest carton.
-// Attic cartons must not clear the soil underneath the house.
-const groundCartons = cartons.filter(([, y]) => y === 0)
-export function cartonClearance(x, z) {
+export function nearbyHideaway(p, yaw) {
+  return hideaways.findIndex(([x,y,z,w,d,h,kind,side]) => {
+    if (kind === 'coop') return inCoop(p) && p.y < .21
+    const dx = p.x-x, dz = p.z-z, dist = Math.hypot(dx,dz)
+    return abs(p.y-y) < .1 && dist <= 1.07 &&
+      (dx*sin(yaw)+dz*cos(yaw)) > dist*.35 &&
+      (kind !== 'case' || dz * side > -.02)
+  })
+}
+const groundHides = hideaways.filter(([, y]) => y === 0)
+export function hideawayClearance(x, z) {
   let distance = Infinity
-  for (const [cx, , cz] of groundCartons) {
-    const dx = abs(x - cx) - 0.41,
-      dz = abs(z - cz) - 0.35
+  for (const [cx, , cz, w, d] of groundHides) {
+    const dx = abs(x - cx) - w - .03,
+      dz = abs(z - cz) - d - .03
     if (dx < distance && dz < distance)
       distance = Math.min(distance, Math.hypot(max(0, dx), max(0, dz)))
   }
@@ -133,11 +143,11 @@ export const bed = { x: -2.96, z: -17.04, height: 0.085 }
 export const bowl = { x: bed.x - 0.79, z: bed.z - 0.16 }
 export const resting = (p) =>
   p.y < 0.15 && Math.hypot((p.x - bed.x) / 0.52, (p.z - bed.z) / 0.44) < 1
-export const insideCarton = (p) => cartonIndex(p) >= 0
-export const cartonIndex = (p) =>
-  cartons.findIndex(
-    ([x, y, z]) =>
-      Math.abs(p.y - y) < 0.12 && abs(p.x - x) < 0.4 && abs(p.z - z) < 0.34
+export const inHideaway = (p) => hideawayIndex(p) >= 0
+export const hideawayIndex = (p) =>
+  hideaways.findIndex(
+    ([x, y, z, w, d]) =>
+      abs(p.y - y) < .07 && abs(p.x - x) < w && abs(p.z - z) < d
   )
 export const boundaries = []
 function block(x, y, z, w, h, d) {
@@ -147,10 +157,11 @@ block(sluice.x+.14,0,sluice.z,.18,.94,.18)
 block(hatch.x,0,hatch.z,1.1,.55,.18)
 block(spruce.x, terrain(spruce.x, spruce.z) - 0.2, spruce.z, 0.52, 12, 0.52)
 for (const [x, z] of hives) block(x, terrain(x, z) - 0.14, z, 0.66, 1.33, 0.78)
-for (const [x, y, z] of cartons) {
+for (const [x, y, z, w, d, h, kind] of hideaways) {
+  if (kind === 'coop') continue // Already part of coopWalls.
   for (const s of [-1, 1]) {
-    block(x + s * 0.4, y, z, 0.022, 0.44, 0.69)
-    block(x, y, z + s * 0.34, 0.82, 0.44, 0.022)
+    block(x + s*w, y, z, .022, h, d*2)
+    block(x, y, z + s*d, w*2, kind === 'case' && s > 0 ? .78 : h, .022)
   }
 }
 block(bowl.x, 0, bowl.z, 0.32, 0.11, 0.32)

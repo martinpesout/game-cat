@@ -1,5 +1,5 @@
 import { apples } from './orchard.js'
-import { boundaries, leafSites } from './country.js'
+import { boundaries, leafSites } from './country.js?hideaways'
 import * as T from 'three'
 import { boxes, random, trees } from './world.js?story'
 import { ladderBlocks } from './loft.js?hay'

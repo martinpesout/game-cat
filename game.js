@@ -1,8 +1,9 @@
+import { hidingPose } from './hideaways.js?hideaways'
 import { millCue, millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?gift'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
 import { feeder, byFeeder } from './country.js'
-import { actions, groundAction } from './action.js?gift'
+import { actions, groundAction } from './action.js?hideaways'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -17,22 +18,22 @@ import {
   angle,
   wrap,
 } from './walnut.js'
-import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?bells'
-import { gameGuide, nestCue, narrator } from './guide.js?gift'
-import { album } from './album.js?journal-esc'
-import { badges, collect, count, stories } from './memories.js?gift'
-import { moments, farewellDuration } from './moments.js'
+import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?hideaways'
+import { gameGuide, nestCue, narrator } from './guide.js?hideaways'
+import { album } from './album.js?hideaways'
+import { badges, collect, count, stories } from './memories.js?hideaways'
+import { moments, farewellDuration } from './moments.js?hideaways'
 import { idleRoutine } from './idle.js'
 import {
   bed,
   resting,
-  insideCarton,
-  cartonIndex,
-  cartons,
+  inHideaway,
+  hideawayIndex,
+  nearbyHideaway,
   gateZ,
   bridgeZ,
-} from './country.js?album'
-import { inPuddle, puddleIndex } from './play.js?album'
+} from './country.js?hideaways'
+import { inPuddle, puddleIndex } from './play.js?hideaways'
 import { foley } from './foley.js?gift'
 import { profileMenu, total, rescued, finished } from './profiles.js?mill'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
@@ -51,12 +52,12 @@ import {
   dozeDuration,
   eyelids,
 } from './orbit.js?moments'
-import { kitten } from './kitten.js?gift'
+import { kitten } from './kitten.js?hideaways'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?mist'
-import { garden } from './garden.js?entry'
-import { advance } from './physics.js?mill'
+import { garden } from './garden.js?hideaways'
+import { advance } from './physics.js?hideaways'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false
@@ -1130,12 +1131,36 @@ function leavePortrait() {
   idle = 0
   shadeEyes(0)
   if (!view) return
+  if (view.hide != null) {
+    world.props.hides[view.hide](0)
+    engine.invalidateHistory()
+  }
   view = null
   controls.classList.remove('viewing')
   $('#cameraKey').textContent = 'Posadit Mínu'
   transition()
 }
+function hide(i) {
+  intro = idle = 0
+  keys.clear()
+  drag = null
+  endSenses()
+  velocity.setScalar(0)
+  showAction('emerge')
+  const respond = world.props.hides[i]
+  view = {
+    hide: i, elapsed: 0, orbitTime: 0,
+    pose: hidingPose(i, engine.camera, mina, position, reducedMotion.matches, respond, () => {
+      if (!muted && (i === 0 || i === 2)) boards.squeeze()
+      else rustle()
+      discover('hideaway', i)
+    })
+  }
+  transition()
+  engine.invalidateHistory()
+}
 function showPortrait(seated, automatic = false) {
+  if (view?.hide != null) return leavePortrait()
   if (!running || !floor || catchTime !== null || byCoop(position)) return
   if (swipe || cinema.active) return
   if (view && view.seated === seated) return leavePortrait()
@@ -1426,9 +1451,9 @@ function currentAction() {
   if (climbTree.active)
     return reachableNut() >= 0 && !world.friend.busy ? 'nut' : 'branch'
   if (!floor || climb || catchTime !== null) return 'jump'
-  return millAction(position,millStage()) ?? groundAction({
+  const choice = millAction(position,millStage()) ?? groundAction({
     ladder: atLadder(position) && (upstairs ? 'down' : 'up'),
-    inBox: insideCarton(position),
+    inHideaway: inHideaway(position),
     beam: position.y < 0.1 && beams.some(b =>
       Math.abs(position.x - b.x) < b.w / 2 + 0.1 &&
       Math.abs(position.z - b.z) < 0.98 &&
@@ -1441,9 +1466,13 @@ function currentAction() {
     item: nearestItem(),
     position, velocity,
   })
+  if (choice === 'jump' && !inHideaway(position) && nearbyHideaway(position, yaw) >= 0)
+    return 'hide'
+  return choice
 }
 function act() {
   if (!running || cinema.active || miniGame || climb || journal.dialog.open) return
+  if (view?.hide != null) return leavePortrait()
   leavePortrait()
   if(inside)return actInMill()
   const action = currentAction()
@@ -1456,6 +1485,7 @@ function act() {
     }
     return
   }
+  if (action === 'hide') return hide(nearbyHideaway(position, yaw))
   if (action === 'tree') {
     if (!swipe) mount()
     return
@@ -1548,6 +1578,10 @@ onkeydown = (e) => {
     if (e.code === 'Space') return
   }
   if (view && e.repeat) return
+  if (view?.hide != null && e.code === 'Space') {
+    e.preventDefault()
+    return leavePortrait()
+  }
   leavePortrait()
   if (climbTree.active && e.code === 'KeyX') return
   if (e.code === 'KeyX') {
@@ -1613,7 +1647,7 @@ onpointerdown = (e) => {
 }
 onpointermove = (e) => {
   if (!running || miniGame || journal.dialog.open) return
-  if (intro > 0 || climb || cinema.active) return
+  if (intro > 0 || climb || cinema.active || view?.hide != null) return
   if (document.pointerLockElement) {
     if (e.movementX || e.movementY) leavePortrait()
     look(e.movementX * 0.0022, e.movementY * 0.0022)
@@ -2039,10 +2073,9 @@ function localHint() {
     return 'Pššt… ježek už spí.'
   if (resting(position))
     return 'Lehni si do pelíšku · ' + (touch ? 'Mína' : 'C')
-  if (insideCarton(position))
+  if (inHideaway(position))
     return 'Schovaná! Ven vyskočíš · ' + (touch ? 'Skok' : 'Mezerník')
-  if (cartons.some(([a, b, c]) => Math.hypot(x - a, y - b, z - c) < 1.17))
-    return 'Zkus skočit do krabice!'
+  if (nearbyHideaway(position, yaw) >= 0) return 'Tady se můžeš schovat!'
   if (x > 6 && x < 11.5 && Math.abs(z - gateZ) < 2)
     return 'Vedle zavřené branky se protáhneš mezi plaňkami.'
   if (x > 9.5) {
@@ -2127,7 +2160,7 @@ function frame(now) {
     else if (
       !inBed &&
       idle >= idleDelay &&
-      !insideCarton(position) &&
+      !inHideaway(position) &&
       !squeezing
     )
       showPortrait(false)
@@ -2147,6 +2180,13 @@ function frame(now) {
   hud.hidden = intro > 0 || !!view
   paws.rig.visible = !hud.hidden
   if (view) {
+    if (view.hide != null) {
+      hud.hidden = false
+      markers.finish()
+      hint.hidden = false
+      hint.textContent = matchMedia('(pointer:coarse)').matches
+        ? 'Ťukni na Ven pro návrat.' : 'Ven ze skrýše · Mezerník nebo pohyb'
+    }
     view.elapsed += dt
     if (view.automatic && !reducedMotion.matches)
       shadeEyes(1 - T.MathUtils.smoothstep(view.elapsed, 0.06, 0.61))
@@ -2251,8 +2291,8 @@ function frame(now) {
     moment('splash')
     discover('puddle', puddleIndex(position))
   }
-  const box = floor && !climb ? cartonIndex(position) : -1
-  if (box >= 0 && !(book.current.album?.box & (1 << box))) discover('box', box)
+  const spot = floor && !climb ? hideawayIndex(position) : -1
+  if (spot >= 0 && !(book.current.album?.hideaway & (1 << spot))) discover('hideaway', spot)
   if (splash) effects.effect(splash)
   effects.update(position, drowsy)
   ambience.move(upstairs ? -19 : position.z, position, yaw)
@@ -2271,7 +2311,7 @@ function frame(now) {
         T.MathUtils.smoothstep(position.z, coop.z - 0.79, coop.z - 0.36) *
         (1 - T.MathUtils.smoothstep(Math.abs(position.x - coop.x), 0.26, 0.55))
       : 0) -
-    (box >= 0 ? 0.145 : crouch) +
+    (spot >= 0 ? 0.145 : crouch) +
     (floor ? Math.sin(step) * speed * 0.011 : 0) -
     land
   camera.rotation.set(
@@ -2414,7 +2454,7 @@ function frame(now) {
     hint.hidden = false
     hint.textContent = 'Pelíšek je hotový! Podívej se na ježka.'
   } else if (floor && !climb && !cut && (actions[actionName].paw ||
-      actionName === 'tree' || actionName === 'leap')) {
+      actionName === 'hide' || actionName === 'tree' || actionName === 'leap')) {
     const { label, touch } = actions[actionName]
     hint.hidden = false
     hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +

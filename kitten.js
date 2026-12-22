@@ -266,6 +266,8 @@ export function kitten() {
     gesture = {}
   ) {
     const {
+      tuck = 0,
+      duck = 0,
       stretch = 0,
       yawn = 0,
       attention = 0,
@@ -403,6 +405,9 @@ export function kitten() {
     }
     head.position.y -=
       0.044 * landing + nap * 0.182 + 0.122 * stretch + 0.074 * swat
+    head.position.y -= .204 * duck
+    head.position.z -= .052 * duck
+    head.rotation.x += .19 * duck
     head.rotation.x -= 0.75 * pitch
     head.rotation.y *= 1 - air
     head.rotation.z *= 1 - air
@@ -465,6 +470,12 @@ export function kitten() {
       -1.095 * sit - nap * 1.14,
       'YXZ'
     )
+    // Lift the tail alongside the flank to keep it inside a narrow basket.
+    if (tuck) {
+      tail.rotation.x += (.17 - tail.rotation.x) * tuck
+      tail.rotation.y += (-1.56 + .022 * sin(2*t) - tail.rotation.y) * tuck
+      tail.rotation.z += (-.78 - tail.rotation.z) * tuck
+    }
     expression(
       t,
       Math.max(call, yawn, (gesture.grip || 0) * 0.62),

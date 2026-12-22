@@ -1,28 +1,8 @@
 import * as T from 'three'
-import { bowl, cartons, puddles, poolRadius, terrain, rope } from './country.js'
+import { bowl, puddles, poolRadius, terrain, rope } from './country.js'
 import { turned } from './mill.js'
 import { random } from './world.js'
 const { sin, cos, PI } = Math
-function cardboard() {
-  const rand = random(134),
-    pixels = new Uint8Array(256 * 256 * 4)
-  for (let i = 0; i < pixels.length; i += 4) {
-    const n =
-      rand() * 22 + 6 * sin(i * 0.19) + 5 * cos(Math.floor(i / 1024) * 1.5)
-    pixels.set([161 + n, 112 + n, 64 + n, 255], i)
-  }
-  const map = new T.DataTexture(pixels, 256, 256)
-  map.colorSpace = T.SRGBColorSpace
-  map.generateMipmaps = true
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.needsUpdate = true
-  return new T.MeshStandardMaterial({
-    map,
-    bumpMap: map,
-    bumpScale: 0.0015,
-    roughness: 0.92,
-  })
-}
 export function furnishings(scene, add, mats, mill) {
   const items = [],
     rand = random(54)
@@ -39,54 +19,6 @@ export function furnishings(scene, add, mats, mill) {
       },
     }
     items.push(prop)
-  }
-  mats.card = cardboard()
-  for (const [x, y, z] of cartons) {
-    add('card', x, y + 0.01, z, 0.8, 0.019, 0.68, 0, 0, 0, 0.49)
-    for (const s of [-1, 1]) {
-      add('card', x + s * 0.4, y + 0.22, z, 0.012, 0.44, 0.68, 0, 0, 0, 0.83)
-      add('card', x, y + 0.22, z + s * 0.34, 0.81, 0.44, 0.012)
-      add(
-        'card',
-        x + s * 0.526,
-        y + 0.453,
-        z,
-        0.26,
-        0.009,
-        0.675,
-        0,
-        0,
-        s * 0.12,
-        0.91
-      )
-      add(
-        'card',
-        x,
-        y + 0.4,
-        z + s * 0.456,
-        0.79,
-        0.01,
-        0.247,
-        0,
-        s * 0.346,
-        0,
-        0.79
-      )
-      for (let j = 0; j < 4; j++)
-        add(
-          'card',
-          x + s * 0.41,
-          y + 0.155,
-          z - 0.13 + j * 0.044,
-          0.003,
-          0.075,
-          0.016,
-          0,
-          0,
-          0,
-          0.19
-        )
-    }
   }
   for (const s of [-1, 1]) {
     const geo = new T.PlaneGeometry(0.51, 1.56, 44, 22)

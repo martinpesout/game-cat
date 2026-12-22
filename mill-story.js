@@ -1,7 +1,7 @@
 // Outdoor positions stay in village coordinates. Interior checkpoints are local.
 export const hatch = { x: 11.35, y: 0.18, z: 2.91 }
 export const sluice = { x: 17.65, y: 0.4, z: 0.62 }
-// A clear patch on the stream side of the carton beside the mill.
+// A clear patch beside the mill on the stream side.
 export const flourBend = { x: 14.14, y: 0.02, z: 1.22 }
 export const millTasks = [
   'U mlýna před lávkou najdi stavidla na břehu. Doveď vodu ke kolu.',

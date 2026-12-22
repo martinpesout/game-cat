@@ -8,6 +8,8 @@ Značka v hranatých závorkách určuje přednes následujícího úseku. Pro k
 
 Při nahrávání `melody.mp3` pošli do ElevenLabs slovo „zvoničky“ foneticky jako „zvoňičky“, aby zaznělo měkké ň. V textu pro děti ponech správný pravopis.
 
+Při nahrávání `hideaway.mp3` použij fonetické „Najďi“.
+
 Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 
 ## intro.mp3
@@ -126,9 +128,9 @@ Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 
 [cheerfully] Skoč do každé kaluže. Zkus i cestu za vesnicí.
 
-## box.mp3
+## hideaway.mp3
 
-[mischievously] Zkus se schovat ve všech krabicích. [softly] Hledej i na půdách.
+[reassuringly] Najdi s Mínou pět skrýší. [softly] Zkus se podívat do košíků, na obě půdy a do kurníku.
 
 ## bell.mp3
 

@@ -1,6 +1,6 @@
 import { rack, tunes } from './bells.js'
 import { Vector3 } from 'three'
-import { bed, bowl, cartons, puddles, rope, gateZ, bridgeZ } from './country.js'
+import { bed, bowl, hideaways, puddles, rope, gateZ, bridgeZ } from './country.js?hideaways'
 import { lofts } from './loft.js?hay'
 
 // Only look through playthings on demand. Live positions follow rolling toys.
@@ -27,9 +27,9 @@ export function discoveries(player, toys, origin) {
     if (!pile.opened) add('pile', pile.p, i)
   })
   puddles.forEach(({ x, y, z }, i) => add('puddle', new Vector3(x, y, z), i))
-  cartons.forEach(([x, y, z], i) => {
+  hideaways.forEach(([x, y, z], i) => {
     const loft = y > 1 && lofts.find((l) => l.deck === y)
-    add('box', loft ? loft.foot : new Vector3(x, y, z), i)
+    add('hideaway', loft ? loft.foot : new Vector3(x, y, z), i)
   })
   lofts.forEach((room, i) => add('loft', room.foot, i))
   for (let i = 0; i < tunes.length; i++) {

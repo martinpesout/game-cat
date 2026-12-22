@@ -1,6 +1,6 @@
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?gift'
-import { narrator, lines } from './guide.js?gift'
+import { badges, stories, count } from './memories.js?hideaways'
+import { narrator, lines } from './guide.js?hideaways'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -50,6 +50,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('hideArt', badges[i][0] === 'hideaway')
     element.classList.toggle('millArt', ['flour','transmission','acrobat','dormouse','balance'].includes(badges[i][0]))
     element.classList.toggle('concertArt', badges[i][0] === 'concert')
     element.classList.toggle('nestArt', badges[i][0] === 'nest')

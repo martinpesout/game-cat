@@ -11,6 +11,8 @@ export const actions = {
   pickNut: { label: 'Vzít oříšek', touch: 'Vzít' },
   exit: paw('Vylézt ven'),
   hop: {label:'Vyskočit výš',touch:'Skok'},
+  hide: { label: 'Schovat se', touch: 'Schovat' },
+  emerge: { label: 'Vylézt ze skrýše', touch: 'Ven' },
   jump: { label: 'Skok', touch: 'Skok' },
   up: { label: 'Vylézt na půdu', touch: 'Nahoru' },
   down: { label: 'Sestoupit', touch: 'Dolů' },
@@ -30,8 +32,8 @@ export const actions = {
   melody: paw('Zahrát na zvonečky'),
 }
 
-export function groundAction({ ladder, inBox, beam, tree, bells, concert, mouse, item, position, velocity }) {
-  if (inBox || beam) return 'jump'
+export function groundAction({ ladder, inHideaway, beam, tree, bells, concert, mouse, item, position, velocity }) {
+  if (inHideaway || beam) return 'jump'
   if (ladder) return ladder
   if (tree) return 'tree'
   if (concert) return 'concert'

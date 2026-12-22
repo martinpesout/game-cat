@@ -3,7 +3,7 @@ import { rounds } from './species.js'
 import { tunes } from './bells.js'
 import { route } from './world.js?story'
 
-import { cartons, puddles, leafSites } from './country.js'
+import { hideaways, puddles, leafSites } from './country.js?hideaways'
 
 export const total = route.filter((stop) => stop[2] !== 'pass').length + 1
 // Before free exploration a rescue was mandatory after the first catch.
@@ -33,10 +33,10 @@ export const badges = [
     puddles.length,
   ],
   [
-    'box',
-    'Královna krabic',
-    'Zkus se schovat ve všech krabicích. Hledej i na půdách.',
-    cartons.length,
+    'hideaway',
+    'Mistryně schovávaček',
+    'Najdi s Mínou pět skrýší. Zkus se podívat do košíků, na obě půdy a do kurníku.',
+    hideaways.length,
   ],
   [
     'bell',

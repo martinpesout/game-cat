@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from 'three'
-import { bowl, groundAt, insideCarton } from './country.js'
+import { bowl, groundAt, inHideaway } from './country.js?hideaways'
 import { gardenBlocks } from './orbit.js?moments'
 import { mouseHole } from './world.js?story'
 import { CONTACT_TIME } from './paws.js'
@@ -51,7 +51,7 @@ export function moments() {
       shot ||
       time < next ||
       time < (repeat.get(kind) ?? 0) ||
-      insideCarton(p)
+      inHideaway(p)
     )
       return
     const facing = target
@@ -94,7 +94,7 @@ export function moments() {
     if (
       t >= lengths[kind] ||
       sinceContact >= 0.18 ||
-      (kind !== 'farewell' && insideCarton(p))
+      (kind !== 'farewell' && inHideaway(p))
     ) {
       cancel()
       return false

@@ -152,6 +152,7 @@ for (const bird of birds) {
 }
 console.log('Both chicks flutter away and land')
 
+import { hidingPose, buildHideaways } from './hideaways.js'
 import { attachPaws } from './paws.js'
 import { kitten } from './kitten.js'
 const catModel = kitten()
@@ -581,9 +582,10 @@ import { profiles, progress } from './profiles.js'
 import {
   lane,
   gateZ,
-  cartons,
-  cartonClearance,
-  insideCarton,
+  hideaways,
+  nearbyHideaway,
+  hideawayClearance,
+  inHideaway,
   puddles,
   hives,
   terrain,
@@ -679,25 +681,52 @@ import { hen, horse } from './farm.js'
   cat.set(17, 0, 1)
   for (let i = 0; i < 240; i++) advance(cat, { x: 2, z: 0 }, 0, 1 / 120)
   assert.ok(cat.x < river(1) - 1.31)
-  for (const [x, y, z] of cartons) {
+  for (const [x, y, z, w, d, , , side] of hideaways) {
     if(y===0){
-      assert.equal(cartonClearance(x,z),0)
-      assert.equal(cartonClearance(x+.4,z+.34),0)
-      assert.ok(cartonClearance(x+.7,z)>.25)
+      assert.equal(hideawayClearance(x,z),0)
+      assert.equal(hideawayClearance(x+w,z+d),0)
+      assert.ok(hideawayClearance(x+.7,z)>.25)
     }
     cat.set(x, y, z)
-    assert.ok(insideCarton(cat))
+    assert.ok(inHideaway(cat))
+    const approach = side ? {x, y, z:z+.77*side} : {x:coop.x,y:.09,z:coop.z}
+    assert.equal(nearbyHideaway(approach, side < 0 ? Math.PI : 0), hideaways.findIndex(h=>h[0]===x))
     advance(cat, { x: 0, z: 0 }, 0, 1 / 120)
     assert.equal(cat.y, y)
   }
+  const responses = buildHideaways(scene, () => {}, { track() {} })
+  assert.equal(responses.length, 5)
+  for (const [i, [x, y, z, , , , , side]] of hideaways.entries()) {
+    const start = side ? new T.Vector3(x, y, z + side * .8) : new T.Vector3(coop.x, .09, coop.z)
+    const safe = start.clone()
+    const cam = new T.PerspectiveCamera()
+    for (const still of [false, true]) {
+      let contacts = 0
+      const pose = hidingPose(i, cam, catModel, start, still, responses[i], () => contacts++)
+      pose(0, 0)
+      assert.equal(contacts, still ? 1 : 0)
+      pose(1.4, 0)
+      const lowered = catModel.head.position.y
+      pose(3, 0)
+      pose(6, 0)
+      assert.equal(contacts, 1)
+      if (!still) assert.ok(catModel.head.position.y > lowered + .15)
+      assert.ok(cam.quaternion.toArray().every(Number.isFinite))
+      assert.ok(start.equals(safe))
+      assert.equal(catModel.root.position.x, x)
+      assert.equal(catModel.root.position.z, z)
+    }
+  }
+  assert.equal(nearbyHideaway({ x: coop.x, y: 0, z: coop.z - .6 }, Math.PI), -1)
+  assert.equal(hideawayIndex({ x: 15, y: 0, z: 1.98 }), -1)
   // Jump in and out using the same launch speed as the space key.
-  const [cx, cy, cz] = cartons[0]
+  const [cx, cy, cz] = hideaways[0]
   cat.set(cx, cy, cz + 0.82)
   for (const dir of [-1, 1]) {
     let vy = 4.05
     for (let i = 0; i < 115; i++)
       vy = advance(cat, { x: 0, z: i < 86 ? dir * 1.17 : 0 }, vy, 1 / 120).vy
-    assert.equal(insideCarton(cat), dir === -1)
+    assert.equal(inHideaway(cat), dir === -1)
   }
   assert.equal(puddles.length, 3)
   for (const pool of puddles) {
@@ -761,7 +790,7 @@ import { hen, horse } from './farm.js'
     assert.ok(o.matrixWorld.elements.every(Number.isFinite))
   )
   console.log(
-    'Loose pickets both ways, locked gate, bridge, paddock, bell, cartons, water, mug, bed and animals passed'
+    'Loose pickets both ways, locked gate, bridge, paddock, bell, hideaways, water, mug, bed and animals passed'
   )
 }
 
@@ -1114,8 +1143,8 @@ for (const id of Object.keys(lines)) {
   assert.ok(statSync(`assets/guide/${id}.mp3`).size > 4000, id)
 }
 import {
-  cartonIndex,
-  cartons as locations,
+  hideawayIndex,
+  hideaways as locations,
   puddles as pools,
 } from './country.js'
 import { puddleIndex } from './play.js'
@@ -1137,6 +1166,8 @@ import { puddleIndex } from './play.js'
   players.save(fresh)
   assert.equal(data, null)
   players.name('Míša')
+  players.current.album = {box:31}
+  assert.equal(count(players.current, badges.find(b=>b[0]==='hideaway')), 0)
   assert.equal(count(players.current, badges[0]), 0)
   for (const badge of badges) {
     const [id, , , goal = 1] = badge
@@ -1168,7 +1199,7 @@ import { puddleIndex } from './play.js'
   }
   assert.equal(stories({ index: 1 })[1][1], 2)
   assert.equal(stories()[1][1], 0)
-  locations.forEach(([x, y, z], i) => assert.equal(cartonIndex({ x, y, z }), i))
+  locations.forEach(([x, y, z], i) => assert.equal(hideawayIndex({ x, y, z }), i))
   pools.forEach((pool, i) => assert.equal(puddleIndex(pool), i))
   console.log(
     'Album badges, locations, replay, profiles, guest and story narration passed'
@@ -1543,7 +1574,7 @@ import { actions, groundAction } from './action.js'
   assert.equal(action({ item: pile, velocity: new T.Vector3(0, 0, 2) }), 'leaves')
   assert.equal(action({ item: pile, velocity: new T.Vector3(0, 0, -0.52) }), 'leaves')
   assert.equal(action({ item: {}, beam: true }), 'jump')
-  assert.equal(action({ item: {}, inBox: true }), 'jump')
+  assert.equal(action({ item: {}, inHideaway: true }), 'jump')
   assert.equal(action({ item: {}, ladder: 'down' }), 'down')
   assert.equal(action({ item: {}, tree: true }), 'tree')
   assert.equal(action({ item: {}, mouse: true }), 'mouse')

@@ -837,3 +837,4 @@ footer svg {
 @media (max-width: 520px) {
   #workshop button {padding: 8px 7px;font-size:12px}
 }
+#stamps .hideArt,#badgeArt.hideArt {background:url(assets/hideaway.webp) center/contain no-repeat!important}

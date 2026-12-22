@@ -4,10 +4,11 @@ import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
 import { countryside } from './mill.js?entry'
-import { terrain, puddles, shore, cartonClearance } from './country.js?cartons'
-import { furnishings } from './play.js'
+import { terrain, puddles, shore, hideawayClearance } from './country.js?hideaways'
+import { buildHideaways } from './hideaways.js?hideaways'
+import { furnishings } from './play.js?hideaways'
 import { horse, hen } from './farm.js'
-import { playthings } from './playthings.js?senses'
+import { playthings } from './playthings.js?hideaways'
 import { rescue } from './adventure.js?calls'
 import { firePit } from './fire.js?ember'
 import { pitDistance } from './pit.js?stone'
@@ -15,7 +16,7 @@ import { attic } from './attic.js?hay'
 import { furnish } from './cottage.js?lane'
 import { villageMaterials, buildVillage } from './village.js?lane'
 import { butterflies } from './butterflies.js?gaze'
-import { plantGarden } from './plants.js?nest'
+import { plantGarden } from './plants.js?hideaways'
 import { createChick, createBrood } from './chick.js?calls'
 import { createMouse } from './mouse.js?mill'
 import * as T from 'three'
@@ -172,7 +173,7 @@ export async function garden(scene, voices = {}) {
   const groups = new Map(),
     obj = new T.Object3D()
   function add(k, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0, tint = 1) {
-    if (k === 'leaf' && cartonClearance(x, z) < Math.hypot(w, h) / 2) return
+    if (k === 'leaf' && hideawayClearance(x, z) < Math.hypot(w, h) / 2) return
     // Oak boards use the original instance index to select the grain.
     const simple =
       !village.shapes[k] && !['apple', 'pumpkin', 'picket', 'post'].includes(k)
@@ -231,7 +232,9 @@ export async function garden(scene, voices = {}) {
   const mill = countryside(scene, add, mats, village.shapes, textures, plants)
   const songbirds = aviary(scene, add)
   const bells = instrument(scene, add, textures[16])
+  const hides = buildHideaways(scene, add, view)
   const props = furnishings(scene, add, mats, mill)
+  props.hides = hides
   const mare = horse(scene),
     chicken = hen(scene, voices.hen)
   const flock = butterflies(scene, textures[11])
