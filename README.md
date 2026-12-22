@@ -6,6 +6,8 @@ Run `npm ci` and `npm start` with Node.js and Python 3 installed. Open
 http://127.0.0.1:5173/ in a browser with WebGL 2 and half-float render targets.
 The game serves local assets and Three.js r185. No external runtime services.
 
+The outdoor soundtrack opens with Autumn Whispers in Moravia. After each song, 20–50 seconds of village ambience precede the next weather-based selection. Moravian Morning Mist is preferred in rain or cloud, and the two original Moravian Meadows tracks share a 23% chance during clear spells. No song plays twice in a row. The attics and mill keep their own music. Light rain follows the visible shower and sounds softer indoors.
+
 The game opens as **Host** (guest) every time. Guest progress lasts only until the page closes, reloads or another player starts. Choose **Profily** on the title or pause screen to add a nickname, rename the current player or switch players. Each profile saves one adventure in this browser on this device. The last grounded position, view, route, score and chick escort are saved automatically. Movable objects and the mouse's evasive movements reset when loading a save. Clearing site data removes all profiles.
 
 Click or press a movement key to skip the opening camera move. Hold Shift to run.

@@ -1,6 +1,22 @@
 import { fireVolume, pit, pitDistance } from './pit.js?stone'
-export function soundtrack(player, loft, mill) {
-  const sources = [player.src, 'assets/chase-2.mp3']
+import { rainAt, clearingAt } from './weather.js'
+
+// Prefer the quieter pair. On a wet day, return to A if B just ended.
+export function nextSong(previous, time, random = Math.random) {
+  const sunny = rainAt(time) === 0 && clearingAt(time) > 0.3
+  if (sunny && random() < 0.23) {
+    if (previous >= 2) return previous === 2 ? 3 : 2
+    return random() < 0.5 ? 2 : 3
+  }
+  if (previous === 0) return 1
+  if (previous === 1) return 0
+  return sunny ? 0 : 1
+}
+
+export function soundtrack(player, loft, mill, random = Math.random) {
+  const sources = [player.src, 'assets/morning-mist.mp3', 'assets/chase.mp3', 'assets/chase-2.mp3']
+  const levels = [0.2, 0.185, 0.135, 0.125]
+  let silence = 0, lastTick = null, envelope = 0
   let track = 0,
     active = false
   let mix = 0, level = 1
@@ -8,7 +24,7 @@ export function soundtrack(player, loft, mill) {
   let journalGain = 1, fade = null
   function volume() {
     const gain = level * journalGain
-    player.volume = 0.24 * (1 - mix) * (1 - millMix) * gain
+    player.volume = levels[track] * envelope * (1 - mix) * (1 - millMix) * gain
     loft.volume = 0.29 * mix * (1 - millMix) * gain
     mill.volume = 0.27 * millMix * gain
   }
@@ -23,14 +39,39 @@ export function soundtrack(player, loft, mill) {
     active = true
     if (millMix > 0 || millFade?.to === 1) start(mill)
     if (millMix < 1 || millFade?.to === 0) {
-      if (mix < 1) start(player)
+      if (mix < 1 && !silence) start(player)
       if (mix > 0) start(loft)
     }
   }
   player.onended = () => {
-    track = (track + 1) % sources.length
-    player.src = sources[track]
-    if (active) play()
+    silence = 20000 + random() * 30000
+    lastTick = null
+    envelope = 0
+    volume()
+  }
+  function outdoor(now, time) {
+    if (!active || mix === 1 || millMix === 1 || (silence && millFade)) {
+      lastTick = null
+      return
+    }
+    if (silence) {
+      if (lastTick !== null) silence = Math.max(0, silence - Math.max(0, now - lastTick))
+      lastTick = now
+      if (silence) return
+      track = nextSong(track, time, random)
+      player.src = sources[track]
+      start(player)
+      return
+    }
+    // Follow the recording clock so pauses and buffering also stop the fades.
+    const t = player.currentTime
+    const left = Number.isFinite(player.duration) ? player.duration - t : Infinity
+    const u = Math.max(0, Math.min(1, t / 4, left / 5))
+    const next = u * u * (3 - 2 * u)
+    if (next !== envelope) {
+      envelope = next
+      volume()
+    }
   }
   return {
     play,
@@ -43,7 +84,8 @@ export function soundtrack(player, loft, mill) {
     journal(open, now = performance.now()) {
       fade = { start: now, from: journalGain, to: open ? 0.75 : 1 }
     },
-    update(now) {
+    update(now, time = 0) {
+      outdoor(now, time)
       if (!fade && !millFade) return
       if (millFade) {
         const t = Math.max(0, Math.min(1, (now - millFade.start) / 1400))
@@ -70,7 +112,7 @@ export function soundtrack(player, loft, mill) {
     blend(value) {
       if (value === mix) return
       if (active && mix === 0) start(loft)
-      if (active && mix === 1) start(player)
+      if (active && mix === 1 && !silence) start(player)
       mix = value
       volume()
       if (mix === 1) player.pause()
@@ -78,6 +120,7 @@ export function soundtrack(player, loft, mill) {
     },
     pause() {
       active = false
+      lastTick = null
       player.pause()
       loft.pause()
       mill.pause()
@@ -85,6 +128,8 @@ export function soundtrack(player, loft, mill) {
     restart(inside = false) {
       millFade = null
       millMix = inside ? 1 : 0
+      silence = envelope = 0
+      lastTick = null
       if (mill.currentTime) mill.currentTime = 0
       volume()
       loft.currentTime = 0
@@ -179,6 +224,14 @@ function sampleSequence(context, url, calls) {
 export function gardenSounds(context) {
   const background = context.createGain()
   background.connect(context.destination)
+  const rain = new Audio('assets/light-rain.mp3')
+  rain.loop = true
+  const patter = context.createGain()
+  patter.gain.value = 0
+  const roof = context.createBiquadFilter()
+  roof.type = 'lowpass'
+  context.createMediaElementSource(rain).connect(roof).connect(patter).connect(background)
+  let rainLevel = 0
   const birds = new Audio('assets/birds.mp3')
   birds.loop = true
   const filter = context.createBiquadFilter()
@@ -203,7 +256,7 @@ export function gardenSounds(context) {
   let last,
     previousLevel = 0,
     previousPan = 0
-  function move(z, position, yaw) {
+  function move(z, position, yaw, time = 0) {
     const distance = position ? pitDistance(position.x, position.z) : Infinity
     const level = fireVolume(distance)
     if (level !== previousLevel) {
@@ -221,9 +274,15 @@ export function gardenSounds(context) {
       }
     }
     const inside = Math.min(1, Math.max(0, (-z - 15.6) / 2.4))
+    const wet = rainAt(time) * (0.34 - 0.26 * inside)
+    if (Math.abs(wet - rainLevel) > 0.002 || (!wet && rainLevel)) {
+      patter.gain.setTargetAtTime(wet, context.currentTime, 0.35)
+      rainLevel = wet
+    }
     if (last === inside) return
     last = inside
     const now = context.currentTime
+    roof.frequency.setTargetAtTime(15500 - 13800 * inside, now, 0.22)
     filter.frequency.setTargetAtTime(16500 - 13700 * inside, now, 0.15)
     volume.gain.setTargetAtTime(1.5 - 0.9 * inside, now, 0.18)
   }
@@ -235,8 +294,12 @@ export function gardenSounds(context) {
       background.gain.setTargetAtTime(0.28, now, 0.12)
       background.gain.setTargetAtTime(1, now + 2.4, 0.6)
     },
-    play(z, position, yaw) {
-      move(z, position, yaw)
+    play(z, position, yaw, time) {
+      move(z, position, yaw, time)
+      rain.play().catch((error) => {
+        if (error.name !== 'AbortError')
+          console.warn('Déšť se nepodařilo přehrát', error)
+      })
       crackle.play().catch((error) => {
         if (error.name !== 'AbortError')
           console.warn('Oheň se nepodařilo přehrát', error)
@@ -247,6 +310,7 @@ export function gardenSounds(context) {
       })
     },
     pause() {
+      rain.pause()
       birds.pause()
       crackle.pause()
     },

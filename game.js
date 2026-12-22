@@ -44,7 +44,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?mill-music'
+} from './music.js?weather-music'
 import {
   portrait,
   idleDelay,
@@ -580,7 +580,7 @@ function exitRoom() {
   music.inMill(false)
   if (!muted) {
     boards.squeeze()
-    ambience.play(position.z, position, yaw)
+    ambience.play(position.z, position, yaw, time)
     companion.enable(true)
     if (allDone()) companion.announce('finished')
   }
@@ -793,7 +793,7 @@ function startActivity(id) {
       effects.enable(true)
       companion.enable(true)
       music.play()
-      ambience.play(position.z, position, yaw)
+      ambience.play(position.z, position, yaw, time)
     }
     if (document.hasFocus()) captureMouse()
     transition()
@@ -842,7 +842,7 @@ function openAlbum() {
     if (!muted) {
       effects.enable(true)
       companion.enable(!inside)
-      if(!inside)ambience.play(upstairs ? -19 : position.z, position, yaw)
+      if(!inside)ambience.play(upstairs ? -19 : position.z, position, yaw, time)
     }
     if (inside && choice && choice!=='mill') exitRoom()
     if (choice !== undefined) sense(choice)
@@ -983,7 +983,7 @@ async function start(replay) {
       ambience.play(
         fresh ? 0 : upstairs ? -19 : position.z,
         fresh ? null : position,
-        yaw
+        yaw, fresh ? 0 : time
       )
     }
     captureMouse()
@@ -1044,7 +1044,7 @@ $('#sound').onclick = (e) => {
     ambience?.pause()
   } else if (running) {
     music.play()
-    if (!inside) ambience.play(upstairs ? -19 : position.z, position, yaw)
+    if (!inside) ambience.play(upstairs ? -19 : position.z, position, yaw, time)
   }
   e.currentTarget.classList.toggle('mute', muted)
   e.currentTarget.ariaLabel = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
@@ -1345,7 +1345,7 @@ function treeFrame(dt) {
     paws.update(dt, speed, false, pitch)
   }
   effects.update(position, false)
-  ambience.move(position.z, position, yaw)
+  ambience.move(position.z, position, yaw, time)
   const { distance, leap } = moveMouse(dt)
   world.update(time, dt, distance, leap, position, 0)
   engine.render(true, time)
@@ -2111,7 +2111,7 @@ function spokenHint(nearby, barrier) {
 
 function frame(now) {
   if (!running) return
-  music.update(now)
+  music.update(now, time)
   if (miniGame) {
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
     last = now
@@ -2211,6 +2211,7 @@ function frame(now) {
     view.pose(view.elapsed, jawOpening(), wash, view.orbitTime, gesture)
     time += dt
     const { distance, leap } = moveMouse(dt)
+    ambience.move(upstairs ? -19 : position.z, position, yaw, time)
     world.update(time, dt, distance, leap, position, 0)
     engine.render(true, time)
     requestAnimationFrame(frame)
@@ -2295,7 +2296,7 @@ function frame(now) {
   if (spot >= 0 && !(book.current.album?.hideaway & (1 << spot))) discover('hideaway', spot)
   if (splash) effects.effect(splash)
   effects.update(position, drowsy)
-  ambience.move(upstairs ? -19 : position.z, position, yaw)
+  ambience.move(upstairs ? -19 : position.z, position, yaw, time)
   const { camera } = engine,
     { mouse } = world
   const speed = climb

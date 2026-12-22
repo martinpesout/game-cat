@@ -189,9 +189,11 @@ assert.equal(contacts(1.17), 10)
 assert.equal(contacts(2.12), 18)
 console.log('Kitten, paw swipe and footfall cadence passed')
 
-import { soundtrack } from './music.js'
+import { soundtrack, nextSong, gardenSounds } from './music.js'
 const player = {
-  src: 'assets/chase.mp3',
+  src: 'assets/autumn-whispers.mp3',
+  currentTime: 0,
+  duration: 240,
   paused: true,
   async play() {
     this.paused = false
@@ -203,12 +205,52 @@ const player = {
 const loftPlayer = { ...player, src: 'assets/misty-village-paths.mp3' }
 const millPlayer = { ...player, src: 'assets/little-tracks-in-the-old-mill.mp3' }
 assert.ok(statSync(millPlayer.src).size > 3000000)
-const songs = soundtrack(player, loftPlayer, millPlayer)
+const songs = soundtrack(player, loftPlayer, millPlayer, () => 0)
+for (const name of ['autumn-whispers', 'morning-mist', 'chase', 'chase-2'])
+  assert.ok(statSync('assets/' + name + '.mp3').size > 3000000)
+assert.ok(statSync('assets/light-rain.mp3').size > 600000)
+for (const previous of [0, 1, 2, 3]) {
+  for (const t of [0, 30, 55, 80]) {
+    for (const draw of [0, 0.22, 0.23, 0.99]) {
+      const next = nextSong(previous, t, () => draw)
+      assert.notEqual(next, previous)
+      if (rainAt(t) > 0) assert.equal(next, previous === 1 ? 0 : 1)
+    }
+  }
+}
+assert.equal(nextSong(2, 55, () => 0.8), 0)
+assert.equal(nextSong(2, 55, () => 0.1), 3)
 songs.play()
-for (const file of ['assets/chase-2.mp3', 'assets/chase.mp3']) {
+assert.equal(player.volume, 0)
+player.currentTime = 2
+songs.update(2000)
+assert.equal(player.volume, 0.1)
+player.currentTime = 237.5
+songs.update(237500, 30)
+assert.equal(player.volume, 0.1)
+assert.equal(player.src, 'assets/autumn-whispers.mp3')
+player.pause()
+player.onended()
+songs.update(240000, 55)
+songs.update(250000, 55)
+songs.blend(1)
+songs.update(310000, 55)
+songs.blend(0)
+songs.update(311000, 55)
+songs.pause()
+songs.play()
+songs.update(320000, 55)
+songs.update(329999, 55)
+assert.ok(player.paused)
+songs.update(330000, 30)
+assert.equal(player.src, 'assets/morning-mist.mp3')
+assert.ok(!player.paused)
+for (const file of ['assets/chase.mp3', 'assets/chase-2.mp3']) {
+  player.pause()
   player.onended()
+  songs.update(0, 30)
+  songs.update(20000, 55)
   assert.equal(player.src, file)
-  assert.ok(statSync(file).size > 3000000)
   assert.equal(player.paused, false)
 }
 assert.ok(statSync(loftPlayer.src).size > 3000000)
@@ -226,12 +268,13 @@ songs.pause()
 player.onended()
 assert.equal(player.paused, true)
 songs.restart()
-assert.equal(player.src, 'assets/chase.mp3')
+assert.equal(player.src, 'assets/autumn-whispers.mp3')
+player.currentTime = 10
 songs.play()
 songs.inMill(true, 0)
 songs.update(700)
 assert.ok(!player.paused && !millPlayer.paused && loftPlayer.paused)
-assert.equal(player.volume, 0.12)
+assert.equal(player.volume, 0.1)
 assert.equal(millPlayer.volume, 0.135)
 songs.update(1400)
 assert.ok(player.paused && !millPlayer.paused)
@@ -250,9 +293,51 @@ songs.play()
 assert.ok(player.paused && loftPlayer.paused && !millPlayer.paused)
 songs.inMill(false, 2300)
 songs.update(3700)
+songs.update(3800)
 assert.ok(!player.paused && loftPlayer.paused && millPlayer.paused)
 songs.pause()
 console.log('Music rotation, mill crossfades, ducking and restart passed')
+
+{
+  const original = globalThis.Audio
+  const clips = {}
+  globalThis.Audio = class {
+    constructor(src) { clips[src] = this }
+    async play() { this.paused = false }
+    pause() { this.paused = true }
+  }
+  const param = () => ({ setTargetAtTime(value) { this.value = value } })
+  const node = () => ({
+    connect(next) { this.next = next; return next },
+    gain: param(), frequency: param(), pan: param(),
+  })
+  try {
+    const sounds = gardenSounds({
+      createGain: node, createBiquadFilter: node, createStereoPanner: node,
+      createMediaElementSource: clip => (clip.output = node()),
+      destination: node(), currentTime: 0,
+    })
+    const rain = clips['assets/light-rain.mp3']
+    const roof = rain.output.next
+    const gain = roof.next.gain
+    sounds.play(0, null, 0, 0)
+    assert.ok(rain.loop && !rain.paused)
+    assert.equal(gain.value, 0)
+    sounds.move(0, null, 0, 30)
+    assert.ok(gain.value > 0.3)
+    const open = roof.frequency.value
+    sounds.move(-19, null, 0, 30)
+    assert.ok(gain.value > 0 && gain.value < 0.1 && roof.frequency.value < open)
+    sounds.move(0, null, 0, 55)
+    assert.equal(gain.value, 0)
+    sounds.pause()
+    assert.ok(Object.values(clips).every(clip => clip.paused))
+  } finally {
+    if (original) globalThis.Audio = original
+    else delete globalThis.Audio
+  }
+  console.log('Rain follows weather, shelter and ambience pause passed')
+}
 
 const visitor = new T.Vector3(-4.95, 0, -11.54)
 for (const direction of [-1, 1]) {
@@ -1258,7 +1343,7 @@ import { gameGuide, narrator } from './guide.js'
   assert.ok(player.volume < 0.1)
   guide.enable(false)
   assert.ok(clips[0].paused)
-  assert.equal(player.volume, 0.24)
+  assert.equal(player.volume, 0.2)
   guide.enable(true)
   assert.ok(!clips[0].paused)
   guide.announce('firstCatch')
@@ -1284,7 +1369,7 @@ import { gameGuide, narrator } from './guide.js'
   guide.enable(true)
   guide.update(10, null, false)
   assert.equal(clips.length, 3)
-  assert.equal(player.volume, 0.24)
+  assert.equal(player.volume, 0.2)
   console.log('New game introduction, music balance, pause, hint timing and priority passed')
 }
 
