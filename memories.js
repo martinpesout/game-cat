@@ -1,3 +1,4 @@
+import { shoeStep, cues, trailLines } from './trail.js?woodland1'
 import { millStep, millCue } from './mill-story.js?gift'
 import { rounds } from './species.js'
 import { tunes } from './bells.js'
@@ -84,9 +85,11 @@ export const badges = [
   ['transmission', 'Malá mlynářka', 'Sestav převod, který spustí lávku ve mlýně.'],
   ['acrobat', 'Kočičí akrobatka', 'Vyskákej po bednách až do podkroví mlýna.'],
   ['dormouse', 'Kamarádka ze mlýna', 'Dones plchovi ztracený oříšek a nech mu trochu místa.'],
+  ['shoe', 'Malá stopařka', trailLines.shoe],
   ['balance', 'Mlynářovy váhy', 'Vyvaž pytlík mouky na vahách v přízemí mlýna.'],
 ]
 export function stories(save) {
+  const shoe = shoeStep(save?.album)
   const mill = millStep(save?.album)
   const n = save?.index ?? 0
   const catches = route.slice(0, n).filter((s) => s[2] !== 'pass').length
@@ -154,6 +157,7 @@ export function stories(save) {
       'concert',
     ],
     ['Tajemství starého mlýna', mill, 5, millCue(save?.album), 'Kroky', 'mill'],
+    ['Ztracená podkova', shoe, 7, cues[shoe], 'Kroky', 'shoe'],
   ]
 }
 // A location counts only once, even after replaying a story.

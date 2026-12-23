@@ -105,14 +105,14 @@ export function renderer() {
   sun.position.multiplyScalar(1.3)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, {
-    left: -56,
+    left: -73,
     right: 17,
     top: 11,
     bottom: -16,
     near: 0.1,
     far: 72,
   })
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(2560, 2048)
   sun.shadow.normalBias = 0.018
   sun.shadow.bias = -0.00015
   sun.shadow.radius = 3

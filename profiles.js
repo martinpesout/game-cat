@@ -1,7 +1,7 @@
 import { route } from './world.js?story'
 
-import { stories, total, finished } from './memories.js?mill'
-export { total, rescued, finished } from './memories.js?mill'
+import { stories, total, finished } from './memories.js?woodland1'
+export { total, rescued, finished } from './memories.js?woodland1'
 const key = 'game-cat.players.v1'
 function validSave(save) {
   if (save == null) return true

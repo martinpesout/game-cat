@@ -175,8 +175,8 @@ function bayCoat(node, sections, seed, count, pigment) {
 }
 // A bay with dark points, a tapering blaze and two white socks.
 export function horse(scene) {
-  const body = group(scene, 32.1, 0.55, 2.83)
-  body.rotation.y = -2.24
+  const body = group(scene, 32.1, 0.55, 3.52)
+  body.rotation.y = -2.73
   const bay = 0x6a301b,
     dark = 0x281713,
     hoof = 0x392c24,
@@ -376,11 +376,13 @@ export function horse(scene) {
         0.0015 + r() * 0.0022
       )
   }
+  const legs=[]
   for (const s of [-1, 1])
     for (const front of [true, false]) {
       const z = (front ? 0.58 : -0.68) + s * (front ? 0.052 : 0.12),
         x = s * 0.192
       const leg = group(body, x, 0, z)
+      legs.push({leg,z,phase:(front?.25:0)+(s===1?.5:0)})
       // Scapula or thigh, knee or hock, cannon bone, fetlock and angled pastern.
       const sections = front
         ? [
@@ -464,19 +466,35 @@ export function horse(scene) {
       shadow(leg, 0.34, 0.43).position.z = toe
     }
   for (const node of [tail, head, neck]) batchDetail(node)
-  return (t, p, show) => {
+  let approach=0, thanks=0
+  function pose(t,p,show,dt=.016){
+    const target=p && Math.hypot(p.x-31.05,p.z-.47)<3.2?1:0
+    approach=T.MathUtils.clamp(approach+Math.sign(target-approach)*dt*.48,0,1)
+    thanks=Math.max(0,thanks-dt)
+    const walk=T.MathUtils.smoothstep(approach,0,1)
+    body.position.x=32.1-.31*walk
+    body.position.z=3.52-.69*walk
     if (show && !show(body, 3.5)) return
+    for(const {leg,z,phase} of legs){
+      const u=(walk+phase)%1
+      const lift=Math.max(0,Math.sin(2*PI*u))
+      const swing=(.37*Math.cos(2*PI*u))*Math.sin(PI*walk)
+      leg.rotation.x=swing
+      leg.position.z=z-1.22*sin(swing)
+      leg.position.y=1.22*(1-cos(swing))+.078*lift*Math.sin(PI*walk)
+    }
+    const nuzzle=sin(PI*thanks/3)**2
     const near = p
       ? 1 -
-        T.MathUtils.smoothstep(Math.hypot(p.x - 32.1, p.z - 2.83), 3.35, 5.75)
+        T.MathUtils.smoothstep(Math.hypot(p.x - 32.1, p.z - 3.52), 3.35, 5.75)
       : 0
     const graze = T.MathUtils.lerp(
       0.5 + 0.5 * sin(0.48 * t),
       0.31 + 0.054 * sin(t * 1.15),
       near
     )
-    neck.rotation.x = 1.48 * graze + 0.016 * sin(t * 3)
-    neck.rotation.y = T.MathUtils.lerp(0.09 * sin(t), 0.18, near)
+    neck.rotation.x = .27*walk+.26*nuzzle + 1.48 * graze + 0.016 * sin(t * 3)
+    neck.rotation.y = T.MathUtils.lerp(0.09 * sin(t), 0.18 - walk*.27 + nuzzle*.12*sin(4*t), near)
     head.rotation.x = 0.93 - 0.64 * graze + 0.026 * sin(4 * t)
     tail.rotation.z =
       0.12 * sin(t * 2) + 0.55 * sin(t * 6) * Math.max(0, cos(t * 0.83)) ** 12
@@ -488,6 +506,8 @@ export function horse(scene) {
       e.parent.rotation.x = PI / 2 - head.rotation.x - neck.rotation.x
     })
   }
+  pose.greet=()=>{thanks=3}
+  return pose
 }
 export function hen(scene, onMove) {
   const root = group(scene, 0, 0, 0),

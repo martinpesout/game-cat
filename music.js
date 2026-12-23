@@ -1,3 +1,4 @@
+import {underRoof} from './hay-shelter.js'
 import { fireVolume, pit, pitDistance } from './pit.js?stone'
 import { rainAt, clearingAt } from './weather.js'
 
@@ -274,7 +275,7 @@ export function gardenSounds(context) {
       }
     }
     const inside = Math.min(1, Math.max(0, (-z - 15.6) / 2.4))
-    const wet = rainAt(time) * (0.34 - 0.26 * inside)
+    const wet = rainAt(time) * (0.34 - 0.26 * inside - (position && underRoof(position.x,position.z) ? .17 : 0))
     if (Math.abs(wet - rainLevel) > 0.002 || (!wet && rainLevel)) {
       patter.gain.setTargetAtTime(wet, context.currentTime, 0.35)
       rainLevel = wet

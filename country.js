@@ -1,3 +1,4 @@
+import { hayShelter,barn } from './hay-shelter.js'
 import { coop, inCoop } from './coop.js'
 import { sluice, hatch } from './mill-story.js'
 import { cottageLoft, gardenLoft } from './loft.js?hay'
@@ -7,7 +8,7 @@ function ease(t) {
   t = min(1, max(0, t))
   return t * t * (3 - 2 * t)
 }
-export const meadowEnd = 53.7
+export const meadowEnd = 70.7
 export const spruce = { x: 45, z: 2.6 }
 export const hives = [
   [43, -6.3],
@@ -27,7 +28,9 @@ export const lane = (x) =>
     : -2 +
       2.6 * ease((x - 22) / 10) -
       3.3 * ease((x - 31) / 10) +
-      4.2 * ease((x - 42) / 11)
+      4.2 * ease((x - 42) / 11) -
+      3 * ease((x - 54) / 8) + 4 * ease((x - 62) / 9) -
+      4 * ease((x - 71) / 6)
 function naturalGround(x, z) {
   const hills =
     ease((x - 21) / 5) *
@@ -60,6 +63,7 @@ export function groundAt(x, z) {
 export function accessible(x, z) {
   if (x <= 8.62) return true
   if (x < 9.5) return abs(z - gateZ) < 0.235
+  if (abs(x-54)<.2 && (z<.24 || z>2.76)) return false
   if (x > meadowEnd || z < -9 || z > 10.9) return false
   if (z > 0.64 && z < 5.4 && x > 18.04 && x < 19.29) return false
   if (abs(x - river(z)) < 1.32 && !bridge(x, z)) return false
@@ -129,6 +133,10 @@ export function poolRadius(pool, x, z) {
 }
 export function terrain(x, z) {
   const y = naturalGround(x, z)
+  if (x > 54 && x < 60 && z < -1.5) {
+    const d=max(abs(x-barn.x)-1.6,abs(z-barn.z)-1.2)
+    if(d<.9)return barn.y+(y-barn.y)*ease(d/.9)
+  }
   if (x < 41 || Math.abs(z) > 5) return y
   // A level basin keeps the water horizontal even on the sloping lane.
   for (const pool of puddles) {
@@ -156,6 +164,18 @@ function block(x, y, z, w, h, d) {
 block(sluice.x+.14,0,sluice.z,.18,.94,.18)
 block(hatch.x,0,hatch.z,1.1,.55,.18)
 block(spruce.x, terrain(spruce.x, spruce.z) - 0.2, spruce.z, 0.52, 12, 0.52)
+// Same trunk centres for the renderer and collisions, including the distant bend.
+hayShelter(null,block)
+block(barn.x,barn.y,barn.z-1.15,2.88,1.84,.05)
+export const logs=[[59,5.8,2.4],[62.6,-4.4,2.8],[67,4.7,2.1]]
+for(const [x,z,len] of logs) block(x,terrain(x,z)-.1,z,len,.44,.38)
+export const woodland = [
+ [55.8,-7,1],[57,4.7,.86],[60,-4.5,.86],[59,8,1.08],[61,3,1.12],
+ [62,-6.7,1],[63.2,6.6,.81],[65,3.8,.92],[66,-4.2,1.05],
+ [68,7,1.15],[68,-1.7,.96],[69,-8,1.08],[70,5.1,.84],[70.3,-4.3,.77],
+ [72.4,.1,.84],[73,6.2,1],[74,-5,1.18],[76,2.1,1.12],[77,-2.8,.95]
+]
+for(const [x,z,s] of woodland)block(x,terrain(x,z)-.35,z,.63*s,12*s,.63*s)
 for (const [x, z] of hives) block(x, terrain(x, z) - 0.14, z, 0.66, 1.33, 0.78)
 for (const [x, y, z, w, d, h, kind] of hideaways) {
   if (kind === 'coop') continue // Already part of coopWalls.

@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {barn, underRoof} from './hay-shelter.js'
 import { random } from './world.js'
-import { hives, spruce, lane, terrain } from './country.js'
+import { hives, spruce, lane, terrain, woodland } from './country.js?woodland1'
 
 const { PI, sin, cos, hypot } = Math
 
@@ -108,7 +109,8 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
     if (gap < 0.88 || hypot(x - spruce.x, z - spruce.z) < 1.9) continue
     const size =
       (0.11 + 0.17 * r() + 0.05 * sin(x * 3 + z)) * Math.min(1, gap - 0.48)
-    grass.push([x, z, size, 6 * r(), r(), terrain(x, z)])
+    const tuft = [x, z, size, 6 * r(), r(), terrain(x, z)]
+    if (!underRoof(x, z)) grass.push(tuft)
   }
   plants.meadow(grass)
 
@@ -129,8 +131,19 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
       const h = 1.48 + tier * 0.55
       for (let j = 0; j < 8; j++) {
         const a = tier * 2.35 + (j * PI) / 4 + r() * 0.32
-        const reach = (3.1 - tier * 0.148) * (0.72 + 0.32 * r())
+        let reach = (3.1 - tier * 0.148) * (0.72 + 0.32 * r())
         const slope = 0.19 - tier * 0.026 + r() * 0.11
+        // Keep a needle spray's width clear of the eaves and the entrance.
+        if (x > 54 && y + (h - reach * slope) * scale < barn.y + 3.35) {
+          for (let d = 0.1; d <= reach; d += 0.1) {
+            if (Math.abs(x + d * scale * sin(a) - barn.x) < 2.45 &&
+                Math.abs(z + d * scale * cos(a) - barn.z) < 2.09) {
+              reach = d - 0.1
+              break
+            }
+          }
+          if (reach < .15) continue
+        }
         const dx = reach * sin(a),
           dz = reach * cos(a),
           dy = -reach * slope
@@ -169,8 +182,14 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
     }
   }
   tree(spruce.x, spruce.z, 1)
-  for (let i = 0; i < 14; i++)
-    tree(55 + r() * 5, -16 + i * 2.5, 0.57 + r() * 0.6)
+  for (const [x,z,s] of woodland) tree(x,z,s)
+  for(const z of [-13,14]) for(let i=0;i<6;i++)tree(55+i*4,z+r()*2,.75+r()*.5)
+  const verge=[]
+  for(let i=0;i<7100;i++){
+    const x=59.6+r()*16,z=r()*27-12,gap=Math.abs(z-lane(x))
+    if(gap>1)verge.push([x,z,(.07+r()*.21)*Math.min(1,gap-.6),r()*6,r(),terrain(x,z)])
+  }
+  plants.meadow(verge)
   // Follow the slope with a continuous, uneven mat, sinking the edges into the soil.
   const { x, z } = spruce
   const mat = new T.PlaneGeometry(4, 4, 112, 112).rotateX(-PI / 2)

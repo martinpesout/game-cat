@@ -1,9 +1,11 @@
+import { goals, cues, labels, shoeStep, trailAction, trailPoint, trailLines } from './trail.js?woodland1'
+import { playTracks } from './tracking-game.js?woodland1'
 import { hidingPose } from './hideaways.js?hideaways'
 import { millCue, millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?gift'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
-import { feeder, byFeeder } from './country.js'
-import { actions, groundAction } from './action.js?hideaways'
+import { feeder, byFeeder } from './country.js?woodland1'
+import { actions, groundAction } from './action.js?woodland1'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -19,9 +21,9 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?hideaways'
-import { gameGuide, nestCue, narrator } from './guide.js?hideaways'
-import { album } from './album.js?hideaways'
-import { badges, collect, count, stories } from './memories.js?hideaways'
+import { gameGuide, nestCue, narrator } from './guide.js?woodland1'
+import { album } from './album.js?woodland1'
+import { badges, collect, count, stories } from './memories.js?woodland1'
 import { moments, farewellDuration } from './moments.js?hideaways'
 import { idleRoutine } from './idle.js'
 import {
@@ -32,10 +34,10 @@ import {
   nearbyHideaway,
   gateZ,
   bridgeZ,
-} from './country.js?hideaways'
+} from './country.js?woodland1'
 import { inPuddle, puddleIndex } from './play.js?hideaways'
 import { foley } from './foley.js?gift'
-import { profileMenu, total, rescued, finished } from './profiles.js?mill'
+import { profileMenu, total, rescued, finished } from './profiles.js?woodland1'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
@@ -44,7 +46,7 @@ import {
   gardenSounds,
   floorboards,
   mouseVoice,
-} from './music.js?weather-music'
+} from './music.js?woodland1'
 import {
   portrait,
   idleDelay,
@@ -55,9 +57,9 @@ import {
 import { kitten } from './kitten.js?hideaways'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?mist'
-import { garden } from './garden.js?hideaways'
-import { advance } from './physics.js?hideaways'
+import { renderer } from './render.js?woodland1'
+import { garden } from './garden.js?woodland1'
+import { advance } from './physics.js?woodland1'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false
@@ -191,6 +193,15 @@ function sense(choice) {
   if (upstairs) {
     p = upstairs.landing
     label = 'Žebřík dolů'
+  } else if (choice==='shoe' || (choice==null && position.x>27 && stage()<7 && !climbTree.active && !nearTree(position))) {
+    story='shoe'
+    const n=stage()
+    p=goals[n]
+    label=labels[n]
+    if ((position.x-54)*(p.x-54)<0 && position.x>22) {
+      p=trailPoint(54+Math.sign(p.x-54)*.35)
+      label='Cesta za úly'
+    }
   } else if (choice==='mill' || (choice==null && position.distanceTo(millGoal())<4)) {
     story='mill'
     p=millGoal()
@@ -261,9 +272,9 @@ function sense(choice) {
       id = mind.hidden ? 'leaves' : mind.mode === 'shy' ? 'sneak' : 'follow'
     }
   }
-  if ((story === 'nest' || story === 'concert' || story === 'mill') && position.x < 9 && position.z > -16) {
+  if ((story === 'nest' || story === 'concert' || story === 'shoe' || story === 'mill') && position.x < 9 && position.z > -16) {
       // The hedges cannot be crossed away from the logs.
-      barrier = beams.find(b => (position.z - b.z) * ((story === 'mill' ? gateZ : p.z) - b.z) < 0 &&
+      barrier = beams.find(b => (position.z - b.z) * ((story === 'mill' || story === 'shoe' ? gateZ : p.z) - b.z) < 0 &&
         !beams.some(other => (position.z - other.z) * (b.z - other.z) < 0))
       if (barrier) {
         p = new T.Vector3(barrier.x, barrier.h, barrier.z)
@@ -285,7 +296,7 @@ function sense(choice) {
     extras,
     story,
     barrier,
-    targetZ: story === 'mill' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
+    targetZ: story === 'mill' || story === 'shoe' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
     start: time,
     hint: story === 'mill' && !barrier && (p === next || byMill) ? (millStage() ? 'Jdi po moučných stopách ke skulině v modré zdi.' : 'Najdi stavidla na břehu u mlýna.') : badges.find((b) => b[0] === id)?.[2],
     turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
@@ -302,6 +313,8 @@ function drawPaws(camera) {
   if (!climb && focus) {
     markers.place(camera, focus.p, 0.39, focus.label, true)
     for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
+  } else if (!climb && !upstairs && position.distanceTo(goals[stage()])<4.6) {
+    markers.place(camera,goals[stage()],.32,labels[stage()])
   } else if (!climb && !upstairs && millStage()<5 && position.distanceTo(millGoal())<5) {
     markers.place(camera,millGoal(),.43,millStage()?'Vchod do mlýna':'Stavidla')
   } else if (!climb && !upstairs && !book.current.album?.concert && position.distanceTo(feederPoint)<4.4) {
@@ -332,7 +345,7 @@ function drawPaws(camera) {
 function task() {
   if (upstairs || climb) return
   const q = world.rescue
-  const title = focus?.story==='mill' ? 'Starý mlýn' : helping()
+  const title = (focus?.story==='shoe'||(position.x>28 && stage()>0 && stage()<7)) ? 'Ztracená podkova' : focus?.story==='mill' ? 'Starý mlýn' : helping()
     ? 'Ježkův domeček'
     : position.x > 9.5
       ? 'Za zahradou'
@@ -409,13 +422,14 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function allDone() {
-  return completed() && millStage()===5 && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
+  return completed() && stage()===7 && millStage()===5 && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
 }
 function remainingStory() {
   if (book.current.album?.nuts !== 7) return 'Na ořešáku tě čeká veverka.'
   if (book.current.album?.nest !== 15) return 'Pomoz ježkovi připravit pelíšek pod jabloní.'
   if (book.current.album?.concert !== completeConcert) return 'U krmítka tě čeká Ptačí koncert.'
   if (millStage()<5)return 'Odhal tajemství starého mlýna.'
+  if(stage()<7)return trailLines[cues[stage()]]
 }
 function showPlayer() {
   const active = world && loadedPlayer === book.current
@@ -765,6 +779,54 @@ function roomFrame(dt) {
   }
 }
 
+let details, loadingDetails=false, dugAt=-Infinity, lastCue
+function stage() {
+  return shoeStep(book.current.album)
+}
+function advanceTrail(){
+  const n=stage()
+  if(n>=7)return
+  endSenses()
+  const album=book.current.album??={}
+  album.shoeStep=n+1
+  if(n===6){
+    world.greet()
+    discover('shoe')
+    if(!muted)effects.puzzleWin()
+  }
+  score()
+  saveProgress()
+  if(n!==1 && !miniGame) sayTrail(cues[n+1])
+}
+function sayTrail(id){
+  lastCue=id
+  if(!muted)millVoice.speak(id)
+}
+function updateTrail(){
+  const n=stage()
+  if(!details && !loadingDetails && position.x>19){
+    loadingDetails=true
+    import('./woodland.js?woodland1').then(m=>{
+      details=m.woodlandDetails(engine.scene,world.textures)
+    }).catch(error=>{console.warn(error);setTimeout(()=>{loadingDetails=false},5000)})
+  }
+  details?.(position,n,focus?.story==='shoe',time,Math.max(0,time-dugAt))
+  if(position.x<24||cinema.active||!floor)return
+  const d=position.distanceTo(goals[n])
+  const cue=n===2||n===3?'shoeFork':cues[n]
+  if(d<3 && n<7 && lastCue!==cue)sayTrail(cue)
+}
+function interactTrail(n){
+  if(n===1||n===2||n===3||n===7)return startActivity('shoe')
+  if(n===5)return meow()
+  if(n===4){
+    paws.catchMouse(goals[n])
+    dugAt=time+CONTACT_TIME
+    nextSwipe=time+.84
+    rustle()
+  }
+  advanceTrail()
+}
 function startActivity(id) {
   leavePortrait()
   endSenses()
@@ -798,6 +860,15 @@ function startActivity(id) {
     if (document.hasFocus()) captureMouse()
     transition()
     if (!alreadyDone && allDone()) companion.announce('finished')
+  }
+  if(id==='shoe'){
+    millVoice.stop()
+    const n=stage()
+    miniGame=playTracks(n,millVoice,()=>tone(760),advanceTrail,()=>{
+      leave()
+      if(stage()!==n && n!==1 && document.hasFocus())sayTrail('shoeRight')
+    })
+    return
   }
   const record = round => discover(id,round)
   function spot(i) {
@@ -876,6 +947,8 @@ function updateLoftTask() {
   endSenses()
 }
 function reset(saved) {
+  lastCue=null
+  dugAt=-Infinity
   if(inside){engine.scene.add(engine.camera);inside=null}
   hud.classList.remove('inMill')
   shadeEyes(0)
@@ -1077,6 +1150,7 @@ let callStart = -1,
   callDuration = 0.53
 function meow() {
   if (!running || view?.washAt != null) return
+  if(!inside && stage()===5 && trailAction(position,5))advanceTrail()
   const called = world.rescue.called
   if(!inside)world.rescue.call(position)
   if (world.rescue.called !== called) {
@@ -1451,7 +1525,7 @@ function currentAction() {
   if (climbTree.active)
     return reachableNut() >= 0 && !world.friend.busy ? 'nut' : 'branch'
   if (!floor || climb || catchTime !== null) return 'jump'
-  const choice = millAction(position,millStage()) ?? groundAction({
+  const choice = trailAction(position,stage()) ?? millAction(position,millStage()) ?? groundAction({
     ladder: atLadder(position) && (upstairs ? 'down' : 'up'),
     inHideaway: inHideaway(position),
     beam: position.y < 0.1 && beams.some(b =>
@@ -1704,6 +1778,7 @@ function swat() {
   leavePortrait()
   idle = 0
   if(inside)return actInMill()
+  if(floor && !swipe && trailAction(position,stage()))return interactTrail(stage())
   const millEvent=floor && millAction(position,millStage())
   if(millEvent)return interactMill(millEvent)
   if (climbTree.active) return strikeNut()
@@ -2022,6 +2097,7 @@ function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
   if(focus?.story==='mill')return millStage()?'Jdi po moučných stopách ke skulině v modré zdi.':'Stavidla jsou u mlýna na této straně potoka.'
+  if(focus?.story==='shoe' && !focus.barrier)return trailLines[cues[stage()]]
   if (focus?.story === 'concert' && !focus.barrier) return 'Zůstaň na zahradě. Krmítko je kousek za brankou u živého plotu.'
   if (focus?.story === 'nest') return localHint()
   if (focus?.story === 'walnut') return 'Ořešák roste za lávkou, naproti zvoničce.'
@@ -2336,6 +2412,7 @@ function frame(now) {
   )
     saveProgress()
   const { distance, leap } = moveMouse(dt)
+  updateTrail()
   world.update(time, dt, distance, leap, position, speed)
   const cut = cinema.frame(
     time,
@@ -2460,6 +2537,10 @@ function frame(now) {
     hint.hidden = false
     hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +
       ' · ' + label
+  }
+  if (!cut && !focus && position.x>28 && stage()>0 && stage()<7 && actionName==='jump'){
+    hint.hidden=false
+    hint.textContent=labels[stage()]+(matchMedia('(pointer:coarse)').matches?'':' · M – kočičí smysly')
   }
   if (actionName === 'enterMill' && floor && !cut)
     hint.textContent = 'Projdi skulinou nebo ' + (matchMedia('(pointer:coarse)').matches ? 'ťukni na tlapku.' : 'stiskni mezerník.')

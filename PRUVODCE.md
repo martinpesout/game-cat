@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 82 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 93 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -343,3 +343,49 @@ Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 ## millCarry.mp3
 
 [encouraging] Teď ho dones po bednách a přes lávku až nahoru k plchovi.
+
+# Ztracená podkova
+
+## shoe.mp3
+
+[warmly] Za lávkou u ohrady čeká koník. Přijď k němu blíž.
+
+## shoeMeet.mp3
+
+[concerned] Koník ztratil podkovu! Prohlédni si otisk kopyta na cestě.
+
+## shoePrint.mp3
+
+[curious] Vidíš ten oblouček? Sleduj takové stopy až k lesu. Pomůžou ti kočičí smysly.
+
+## shoeFork.mp3
+
+[curious] Tady se stopy kříží. Která patří koníkovi?
+
+## shoeRight.mp3
+
+[excited] To je ona! Podívej se, kam dál vedou otisky kopyt.
+
+## shoeDig.mp3
+
+[whispers] Něco se leskne v listí. Zkus ho rozhrábnout tlapkou.
+
+## shoeCall.mp3
+
+[excited] Podkova! Zamňoukej, ať ji hospodář najde.
+
+## shoeReturn.mp3
+
+[warmly] Teď se vrať ke koníkovi. Čeká u ohrady.
+
+## shoeHome.mp3
+
+[happily] Koník ti děkuje! U ohrady si teď můžeš hrát na poznávání stop.
+
+## shoeQuiz.mp3
+
+[curious] Čí je to stopa? Vyber obrázek zvířátka.
+
+## shoeRetry.mp3
+
+[reassuringly] Zkus to ještě jednou. Podívej se na tvar stopy.

@@ -1,13 +1,14 @@
+import { hayShelter,underRoof } from './hay-shelter.js'
 import { aviary } from './songbirds.js'
 import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
-import { countryside } from './mill.js?entry'
-import { terrain, puddles, shore, hideawayClearance } from './country.js?hideaways'
+import { countryside } from './mill.js?woodland1'
+import { terrain, puddles, shore, hideawayClearance } from './country.js?woodland1'
 import { buildHideaways } from './hideaways.js?hideaways'
 import { furnishings } from './play.js?hideaways'
-import { horse, hen } from './farm.js'
+import { horse, hen } from './farm.js?woodland1'
 import { playthings } from './playthings.js?hideaways'
 import { rescue } from './adventure.js?calls'
 import { firePit } from './fire.js?ember'
@@ -226,6 +227,7 @@ export async function garden(scene, voices = {}) {
   const toys = playthings(scene, mats, village.shapes)
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
+  hayShelter(add)
   const hog = hedgehog(scene, mats.leaf)
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
@@ -316,15 +318,15 @@ export async function garden(scene, voices = {}) {
     worker.terminate()
   }
   const lawn = new T.Mesh(
-    new T.PlaneGeometry(96, 96, 220, 192),
+    new T.PlaneGeometry(96, 96, 284, 192),
     surface(0xe2d48a, 0, 40, false, true)
   )
   lawn.geometry.rotateX(-pi / 2)
   const field = lawn.geometry.attributes.position
   // Reserve the finest grid for the stream and path, keeping distant fields coarse.
   for (let i = 0; i < field.count; i++) {
-    const u = i % 221,
-      v = Math.floor(i / 221)
+    const u = i % 285,
+      v = Math.floor(i / 285)
     const x =
       u <= 16
         ? -48 + 4 * u
@@ -332,9 +334,9 @@ export async function garden(scene, voices = {}) {
         ? 16 + (u - 16) * 0.2
         : u <= 60
         ? 17.6 + (u - 24) * 0.1
-        : u <= 212
+        : u <= 276
         ? 21.2 + (u - 60) * 0.25
-        : 59.2 + (u - 212) * 4
+        : 75.2 + (u - 276) * 4
     const z =
       v < 24
         ? -48 + v * 1.25
@@ -450,7 +452,7 @@ export async function garden(scene, voices = {}) {
     songbirds.update(t,dt,player,speed,view.show)
     hog.update(t,dt,player,view.show)
     friend.update(t,dt,player,view.show)
-    mare(t, player, view.show)
+    mare(t, player, view.show, dt)
     chicken(t, dt, player, view.show)
     animate(t, dt, distance, jump, view.pose(mouse, 1))
     if (player) brood.update(t, dt, player, speed, view.show)
@@ -461,6 +463,7 @@ export async function garden(scene, voices = {}) {
     flock.update(t, view.show)
   }
   return {
+    greet: mare.greet,
     hog,
     friend,
     songbirds, mill, textures,
@@ -509,7 +512,8 @@ export async function garden(scene, voices = {}) {
           // Recycle drops behind the player along the extended lane.
           const x =
             seedX + 18 * Math.round((Math.max(0, player.x - 1) - seedX) / 18)
-          const y = 5 - ((h + t * 4) % 5)
+          let y = 5 - ((h + t * 4) % 5)
+          if (y<2.66 && underRoof(x+y*.12,z)) y=-1
           drops.set(
             [x + y * 0.12, y, z, x + y * 0.12 + 0.011, y + 0.095, z],
             6 * i

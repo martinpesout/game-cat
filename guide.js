@@ -1,5 +1,6 @@
+import { trailLines } from './trail.js?woodland1'
 import { millTasks } from './mill-story.js?gift'
-import { badges } from './memories.js?hideaways'
+import { badges } from './memories.js?woodland1'
 
 import { species } from './species.js'
 const birdLines = Object.fromEntries(species.flatMap(b => [
@@ -9,6 +10,7 @@ const birdLines = Object.fromEntries(species.flatMap(b => [
 const millLines = Object.fromEntries(millTasks.map((v,i) => ['mill' + i, v]))
 export const lines = {
   ...millLines,
+  ...trailLines,
   millCarry: 'Teď ho dones po bednách a přes lávku až nahoru k plchovi.',
   millFound: 'To je plch! Ztratil poslední oříšek. Vrať se po lávce dolů a podívej se do obilí u kamenů.',
   millNut: 'Polož oříšek před plcha. Potom kousek couvni.',

@@ -838,3 +838,33 @@ footer svg {
   #workshop button {padding: 8px 7px;font-size:12px}
 }
 #stamps .hideArt,#badgeArt.hideArt {background:url(assets/hideaway.webp) center/contain no-repeat!important}
+
+/* Mínina stopovací knížka */
+#album [data-art=shoe] .picture,#stamps .shoeArt,#badgeArt.shoeArt,.trackPortrait {
+  background-image:url(assets/tracks.webp)!important;
+  background-size:300% 300%!important;
+  background-position:50% 100%;
+  mix-blend-mode:multiply;
+}
+#stamps .shoeArt,#badgeArt.shoeArt {background-position:100% 100%!important}
+.trackPortrait {display:inline-block;width:100%;aspect-ratio:1}
+#atlas .footPair {display:flex;align-items:center;justify-content:center;gap:1em}
+#atlas .footPair>* {width:min(12vh,38%);color:#674531}
+#tracks {width:min(92vw,640px);padding:2vmin 3vmin;border:4px double #b58b4c;border-radius:22px;text-align:center;background:radial-gradient(#fffaf0,#f6e5bb);color:#54361d;overflow:auto;box-shadow:0 12px 64px #21130366}
+#tracks::backdrop {background:#28180773;backdrop-filter:blur(4px)}
+#tracks header,#tracks section,#tracks .sample {display:flex;justify-content:center;align-items:center;gap:2vmin}
+#tracks h2 {flex:1;margin:.3em;font: bold clamp(18px,4vmin,30px) Georgia,serif}
+#tracks button {width:auto;height:auto;min-height:44px;backdrop-filter:none;background:#fff7e2;color:#583b24;padding:.3em;border:2px solid #bf985c;border-radius:16px;cursor:pointer;min-width:44px;font:bold 22px Georgia}
+#tracks button:hover,#tracks button:focus-visible {border-color:#855020;box-shadow:0 3px 8px #69340740}
+#tracks .sample>* {width:min(23vh,31vw,172px);margin:2vmin 0}
+#tracks section button {width:29%;position:relative;padding:1vmin 1vmin max(20px,3vmin)}
+#tracks section b {position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:clamp(12px,2.7vmin,18px)}
+#tracks section svg,#tracks section span {width:100%;max-width:23vh}
+#tracks footer {min-height:2em;margin:.6em 0;font: bold clamp(14px,2.6vmin,19px) Georgia}
+#tracks .retry {opacity:.55}
+#tracks .correct,#tracks .trackNext {border-color:#456b32;background:#dfedbe}
+#tracks .trackNext {background:#436e36;color:white;padding:.32em 1.5em}
+#tracks svg,#atlas .footPair svg {height:auto;aspect-ratio:1}
+#tracks footer {display:block;position:static;color:inherit}
+#tracks .trackNext {margin:auto}
+#tracks:focus {outline:none}

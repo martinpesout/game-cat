@@ -1,6 +1,7 @@
+import { tracks, portrait, printIcon } from './trail.js?woodland1'
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?hideaways'
-import { narrator, lines } from './guide.js?hideaways'
+import { badges, stories, count } from './memories.js?woodland1'
+import { narrator, lines } from './guide.js?woodland1'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -50,6 +51,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('shoeArt', badges[i][0] === 'shoe')
     element.classList.toggle('hideArt', badges[i][0] === 'hideaway')
     element.classList.toggle('millArt', ['flour','transmission','acrobat','dormouse','balance'].includes(badges[i][0]))
     element.classList.toggle('concertArt', badges[i][0] === 'concert')
@@ -151,7 +153,7 @@ export function album(muted, music) {
       if (tales.children.length % 2) {
         const link = document.createElement('article')
         link.innerHTML =
-          '<div class="picture atlasCover earned"></div><h3>Atlas zvířátek</h3><p>Prohlédni si peříčka zblízka a poslechni si hlasy ptáčků.</p><button>Otevřít atlas →</button>'
+          '<div class="picture atlasCover earned"></div><h3>Atlas zvířátek</h3><p>Poslechni si hlasy ptáčků a nauč se poznávat stopy.</p><button>Otevřít atlas →</button>'
         link.querySelector('button').onclick = () => page('atlas')
         tales.append(link)
       }
@@ -225,6 +227,11 @@ export function album(muted, music) {
         })
       )
       let earned = 0
+      tracks.forEach(([name,detail],i)=>{
+        const leaf=document.createElement('article')
+        leaf.innerHTML='<div class="footPair">'+portrait(i)+printIcon(i)+'</div><small>Atlas stop</small><h3>'+name+'</h3><p>'+detail+'</p>'
+        $('#atlas').append(leaf)
+      })
       $('#stamps').replaceChildren(
         ...badges.map((b, i) => {
           const btn = document.createElement('button')

@@ -627,7 +627,7 @@ import { profiles, progress } from './profiles.js'
     pose: [-6, 0, -19, 0, 0],
   })
   assert.ok(load().players[1].won)
-  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 6/)
+  assert.match(progress(load().players[1]), /Dobrodružství 2 \/ 7/)
   for(let i=0;i<3;i++)collect(second.current,'nuts',i)
   second.save(second.current.save)
   assert.doesNotMatch(progress(load().players[1]), /Dohráno/)
@@ -637,6 +637,9 @@ import { profiles, progress } from './profiles.js'
   for (let i = 0; i < 5; i++) collect(second.current, 'concert', i)
   second.save(second.current.save)
   assert.equal(load().players[1].album.birds, 37)
+  assert.match(progress(load().players[1]), /6 \/ 7/)
+  second.current.album.shoeStep=7
+  second.save(second.current.save)
   assert.match(progress(load().players[1]), /Dohráno/)
   let conflict = false
   const older = profiles(storage, () => {
@@ -710,6 +713,7 @@ assert.ok(clearSeconds > 20 && clearSeconds < 90)
 console.log(
   'Hive and brook sound falloff, splash recording and autumn weather passed'
 )
+import { underRoof } from './hay-shelter.js'
 import { hen, horse } from './farm.js'
 {
   const cat = new T.Vector3(7, 0, gateZ)
@@ -729,8 +733,14 @@ import { hen, horse } from './farm.js'
         cat.toArray()
     )
   }
-  for (let x = 8; x <= 53; x++) walkTo(x, lane(x))
-  for (let x = 52; x >= 45; x--) walkTo(x, lane(x))
+  for (let x = 8; x <= 70; x++) walkTo(x, lane(x))
+  for (let x = 69; x >= 57; x--) walkTo(x, lane(x))
+  walkTo(57.5, -1.5)
+  walkTo(57.5, -3.55)
+  assert.ok(underRoof(cat.x, cat.z))
+  walkTo(57.5, -1.5)
+  walkTo(57, lane(57))
+  for (let x = 56; x >= 45; x--) walkTo(x, lane(x))
   walkTo(45, 1.8)
   walkTo(45, lane(45))
   walkTo(44.25, -5.8)
@@ -862,6 +872,8 @@ import { hen, horse } from './farm.js'
       distance = d
       rushing = rush
     })
+  mare.greet()
+  mare(1,cat.set(30,.55,.44))
   chicken(0, 0, cat, () => false)
   assert.ok(distance > 7 && !rushing)
   chicken(0, 0, cat.set(13.27, 0, -0.98), () => false)
@@ -1224,6 +1236,7 @@ console.log(
 
 import { badges, collect, count, stories } from './memories.js'
 import { lines, nestCue } from './guide.js'
+import { shoeStep, goals, trailAction, optionsFor } from './trail.js'
 for (const id of Object.keys(lines)) {
   assert.ok(statSync(`assets/guide/${id}.mp3`).size > 4000, id)
 }
@@ -2167,10 +2180,10 @@ import {
   assert.ok(!walkingIntoMill(kitten.clone().setY(.3), forward, Math.PI))
   reach(10, -4)
   for (const [millStep,millErrand,cue] of [[3,'found','millFound'],[4,'carry','millCarry'],[4,'placed','millWait']]) {
-    assert.equal(stories({album:{millStep,millErrand}}).at(-1)[3],cue)
+    assert.equal(stories({album:{millStep,millErrand}}).find(t=>t[5]==='mill')[3],cue)
   }
   const album = { millStep: 3 }
-  assert.deepEqual(stories({ album }).at(-1).slice(1, 4), [3, 5, 'mill3'])
+  assert.deepEqual(stories({ album }).find(t=>t[5]==='mill').slice(1, 4), [3, 5, 'mill3'])
   const storage = new Map()
   const load = () =>
     profiles(
@@ -2218,3 +2231,19 @@ import { initialGates, sluiceFlow, sluiceHint, sluiceHit } from './sluices.js'
   assert.equal(sluiceHit(880,182),-1)
   console.log('All 243 sluice states, hints and touch targets passed')
 }
+
+for (let n=0;n<goals.length;n++){
+  const album={shoeStep:n}
+  assert.equal(shoeStep(album),n)
+  assert.equal(stories({album}).find(t=>t[5]==='shoe')[1],n)
+  assert.ok(trailAction(goals[n],n))
+  assert.equal(trailAction(new T.Vector3(),n),null)
+}
+for (const n of [undefined, -1, 1.1, 8])assert.equal(shoeStep({shoeStep:n}),0)
+for (let i=0;i<70;i++){
+  const choices=optionsFor(i%7)
+  assert.equal(new Set(choices).size,3)
+  assert.ok(choices.includes(i%7))
+  assert.ok(choices.filter(k=>[1,2,6].includes(k)).length<=1)
+}
+console.log('Horse greeting, forest path both ways, trail checkpoints and track quiz passed')

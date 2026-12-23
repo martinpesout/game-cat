@@ -1,10 +1,10 @@
 import { millEntry, trimMillGrass } from './mill-entry.js'
 import { hatch, sluice } from './mill-story.js'
-import { apiary } from './apiary.js'
+import { apiary } from './apiary.js?woodland1'
 import { stream } from './stream.js'
 import * as T from 'three'
 import { random } from './world.js'
-import { terrain, river, lane, groundAt, rope } from './country.js'
+import { terrain, river, lane, groundAt, rope } from './country.js?woodland1'
 const { sin, cos, PI } = Math
 export function turned(profile) {
   return new T.LatheGeometry(
@@ -70,18 +70,18 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
     loose.push({ pivot, s, velocity: 0 })
   }
   // Country lane. Repeat the path along its length with wandering edges.
-  const track = new T.PlaneGeometry(45.5, 2, 364, 16).rotateX(-PI / 2)
+  const track = new T.PlaneGeometry(68.5, 2, 548, 16).rotateX(-PI / 2)
   const edge = random(833)
   const p = track.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const jitter = i % 365 < 209 ? r() : edge() // preserve the original lane seed
-    const x = p.getX(i) + 31.25,
+    const jitter = i % 549 < 209 ? r() : edge() // preserve the original lane seed
+    const x = p.getX(i) + 42.75,
       z = lane(x) + p.getZ(i) * (0.94 + 0.09 * sin(x * 3) + jitter * 0.065)
     p.setXYZ(i, x, terrain(x, z) + 0.014, z)
   }
   track.computeVertexNormals()
   const dirt = textures[1].clone()
-  dirt.repeat.set(22.75, 1)
+  dirt.repeat.set(34.25, 1)
   mesh(
     scene,
     track,
@@ -422,10 +422,11 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
       const a = x + i * dx,
         b = z + i * dz,
         y = terrain(a, b)
-      add('post', a, y + 0.68, b, 0.16, 1.39, 0.16, 0, 0, r() * 0.04)
+      const greeting = z===1 && dx && a<=32
+      add('post', a, y + (greeting?.77:.68), b, .16, greeting?1.57:1.39, .16, 0, 0, r()*.04)
       if (i === n) break
       const dy = terrain(a + dx, b + dz) - y
-      for (const h of [0.48, 1.12])
+      for (const h of [0.48, greeting && !i ? 1.42 : 1.12])
         add(
           'rail',
           a + dx / 2,
@@ -446,7 +447,10 @@ export function countryside(scene, add, mats, shapes, textures, plants) {
   fence(22, -9.3, 2, 0, 7)
   fence(22, 11.1, 2, 0, 7)
   for (const z of [-9.3, 11.1]) fence(36, z, 2, 0, 9)
-  fence(54, -9.3, 0, 2.04, 10)
+  fence(54, -9.3, 0, 2.34, 4)
+  fence(54, 2.94, 0, 2.04, 4)
+  for(const z of [-9.3,11.1]) fence(54,z,2.125,0,8)
+  fence(71,-9.3,0,2.04,10)
   const fly = apiary(scene, add, mats, shapes, textures, plants)
   return {
     water,
