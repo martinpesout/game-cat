@@ -8,7 +8,7 @@ import { countryside } from './mill.js?woodland1'
 import { terrain, puddles, shore, hideawayClearance } from './country.js?woodland1'
 import { buildHideaways } from './hideaways.js?hideaways'
 import { furnishings } from './play.js?hideaways'
-import { horse, hen } from './farm.js?woodland1'
+import { horse, hen } from './farm.js?horse-audio'
 import { playthings } from './playthings.js?hideaways'
 import { rescue } from './adventure.js?calls'
 import { firePit } from './fire.js?ember'
@@ -237,7 +237,7 @@ export async function garden(scene, voices = {}) {
   const hides = buildHideaways(scene, add, view)
   const props = furnishings(scene, add, mats, mill)
   props.hides = hides
-  const mare = horse(scene),
+  const mare = horse(scene, voices.horseSound),
     chicken = hen(scene, voices.hen)
   const flock = butterflies(scene, textures[11])
   const chick = createChick()

@@ -682,10 +682,14 @@ import {
   resting,
 } from './country.js'
 import { furnishings, inPuddle } from './play.js'
-import { beeVolume, brookVolume, henVolume } from './foley.js'
+import { beeVolume, brookVolume, henVolume, windVolume } from './foley.js'
 import { rainAt, cloudMap, clearingAt } from './weather.js'
-for (const file of ['bees', 'brook', 'splash', 'hen'])
+for (const file of ['bees', 'brook', 'splash', 'hen', 'hoofsteps', 'horse-snort', 'spruce-wind'])
   assert.ok(statSync('assets/' + file + '.mp3').size > 0)
+assert.equal(windVolume({x:31,z:0}),0)
+assert.ok(windVolume({x:45,z:2.6}) > windVolume({x:45,z:-4}))
+assert.ok(windVolume({x:64,z:0}) > windVolume({x:53,z:0}))
+assert.ok(windVolume({x:57,z:-3.85}) < windVolume({x:57,z:0}))
 assert.equal(henVolume(1), 1)
 assert.ok(henVolume(2) > henVolume(5))
 assert.equal(henVolume(7), 0)
@@ -867,13 +871,21 @@ import { hen, horse } from './farm.js'
   assert.ok(resting(cat.set(bed.x, 0, bed.z)))
   assert.ok(!resting(cat.set(bed.x, 3.14, bed.z)))
   let distance, rushing
-  const mare = horse(scene),
+  const sounds = []
+  const mare = horse(scene, kind => sounds.push(kind)),
     chicken = hen(scene, (d, rush) => {
       distance = d
       rushing = rush
     })
+  cat.set(30,.55,.44)
+  for(let i=0;i<180;i++) mare(i/60,cat,()=>false,1/60)
+  assert.deepEqual(sounds,['hoof','hoof','hoof','hoof','snort'])
   mare.greet()
-  mare(1,cat.set(30,.55,.44))
+  for(let i=0;i<180;i++) mare(i/60,cat,null,1/60)
+  assert.deepEqual(sounds.slice(5),['snort'])
+  cat.set(27,.55,.44)
+  for(let i=0;i<90;i++) mare(i/30,cat,null,1/30)
+  assert.deepEqual(sounds.slice(6),['hoof','hoof','hoof','hoof'])
   chicken(0, 0, cat, () => false)
   assert.ok(distance > 7 && !rushing)
   chicken(0, 0, cat.set(13.27, 0, -0.98), () => false)

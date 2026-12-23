@@ -1,4 +1,5 @@
-import { hives, river } from './country.js'
+import { underRoof } from './hay-shelter.js'
+import { hives, river, spruce } from './country.js'
 export function beeVolume(p) {
   let distance = 6
   for (const [x, z] of hives)
@@ -16,6 +17,14 @@ export function brookVolume(p) {
 export function henVolume(distance) {
   const u = Math.max(0, Math.min(1, (7 - distance) / 5.5))
   return u * u * (3 - 2 * u)
+}
+
+export function windVolume(p) {
+  if (p.x < 38) return 0
+  const tree = Math.max(0, 1 - Math.hypot(p.x - spruce.x, p.z - spruce.z) / 7)
+  const forest = Math.min(1, Math.max(0, (p.x - 47) / 12))
+  return Math.max(0.52 * tree ** 2, forest * forest * (3 - 2 * forest)) *
+    (underRoof(p.x, p.z) ? 0.38 : 0.86)
 }
 
 export function foley(audio) {
@@ -68,6 +77,22 @@ export function foley(audio) {
   const purr = recording('purr.wav')
   const brook = recording('brook.mp3')
   const bees = recording('bees.mp3')
+  const wind = recording('spruce-wind.mp3')
+  let hooves, breath, nextSnort = 0, hoof = 0
+  load('hoofsteps.mp3').then(buffer => { hooves = buffer })
+  load('horse-snort.mp3').then(buffer => { breath = buffer })
+  const strikes = [3.55, 4.04, 5.15, 5.65, 6.25, 2.85, 6.89, 2.27]
+  function horseSound(kind, distance) {
+    if (!enabled || distance >= 8) return
+    const level = Math.min(1, (8 - distance) / 6) ** 2
+    if (kind === 'hoof') {
+      if (hooves) sample(hooves, strikes[hoof++ % strikes.length], 0.29, 0.94 + Math.random() * 0.08, level * 0.85)
+    } else if (breath && audio.currentTime >= nextSnort) {
+      // End before the incidental steps in the second half of the take.
+      sample(breath, 0.04, 1.29, 0.97 + Math.random() * 0.06, level * 0.53)
+      nextSnort = audio.currentTime + 12
+    }
+  }
   // Isolated contacts from the supplied take, in seconds.
   const contacts = [2.01, 4.86, 3.16, 5.37, 4.27, 6.96, 6.47, 9.67]
   let footsteps, contact = 0
@@ -278,6 +303,7 @@ export function foley(audio) {
     }
   }
   function update(p, purring) {
+    wind(windVolume(p), 0.65)
     brook(brookVolume(p))
     bees(beeVolume(p))
     purr(purring ? 0.72 : 0, purring ? 0.24 : 0.105)
@@ -290,7 +316,9 @@ export function foley(audio) {
     gearNote,
     runDrive,
     stopDrive,
+    horseSound,
     leaveGarden() {
+      wind(0)
       brook(0)
       bees(0)
       purr(0)
@@ -316,6 +344,7 @@ export function foley(audio) {
         stopDrive()
         stopGrain()
         purr(0)
+        wind(0)
         bees(0)
         brook(0)
       }

@@ -36,7 +36,7 @@ import {
   bridgeZ,
 } from './country.js?woodland1'
 import { inPuddle, puddleIndex } from './play.js?hideaways'
-import { foley } from './foley.js?gift'
+import { foley } from './foley.js?horse-audio'
 import { profileMenu, total, rescued, finished } from './profiles.js?woodland1'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
@@ -58,7 +58,7 @@ import { kitten } from './kitten.js?hideaways'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?woodland1'
-import { garden } from './garden.js?woodland1'
+import { garden } from './garden.js?horse-audio'
 import { advance } from './physics.js?woodland1'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
@@ -463,7 +463,9 @@ function discover(id, location) {
   if (focus && focus.story == null) endSenses()
   const n = count(player, badge),
     goal = badge[3] ?? 1
+  // The horse already thanks Mína in shoeHome, even for a first badge.
   if (
+    id !== 'shoe' &&
     n === goal &&
     !badges.some(
       (other) => other !== badge && count(player, other) === (other[3] ?? 1)

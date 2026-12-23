@@ -174,7 +174,7 @@ function bayCoat(node, sections, seed, count, pigment) {
   }
 }
 // A bay with dark points, a tapering blaze and two white socks.
-export function horse(scene) {
+export function horse(scene, sound) {
   const body = group(scene, 32.1, 0.55, 3.52)
   body.rotation.y = -2.73
   const bay = 0x6a301b,
@@ -382,7 +382,7 @@ export function horse(scene) {
       const z = (front ? 0.58 : -0.68) + s * (front ? 0.052 : 0.12),
         x = s * 0.192
       const leg = group(body, x, 0, z)
-      legs.push({leg,z,phase:(front?.25:0)+(s===1?.5:0)})
+      legs.push({leg,z,phase: 0.125 + (front ? 0.25 : 0) + (s === 1 ? 0.5 : 0)})
       // Scapula or thigh, knee or hock, cannon bone, fetlock and angled pastern.
       const sections = front
         ? [
@@ -468,12 +468,27 @@ export function horse(scene) {
   for (const node of [tail, head, neck]) batchDetail(node)
   let approach=0, thanks=0
   function pose(t,p,show,dt=.016){
-    const target=p && Math.hypot(p.x-31.05,p.z-.47)<3.2?1:0
+    const proximity = p ? Math.hypot(p.x - 31.05, p.z - .47) : Infinity
+    const target = proximity < (approach === 1 ? 3.65 : 3.2) ? 1 : 0
+    const previous = T.MathUtils.smoothstep(approach, 0, 1)
+    const nod = thanks > 2.05 && thanks - dt <= 2.05
     approach=T.MathUtils.clamp(approach+Math.sign(target-approach)*dt*.48,0,1)
     thanks=Math.max(0,thanks-dt)
     const walk=T.MathUtils.smoothstep(approach,0,1)
     body.position.x=32.1-.31*walk
     body.position.z=3.52-.69*walk
+    // Footfalls remain audible when the player looks away. The lifted half
+    // of each stride ends at phase .5 on approach and 0 when backing up.
+    if (p && sound && (previous !== walk || nod)) {
+      const d = Math.hypot(p.x - body.position.x, p.z - body.position.z)
+      for (const { phase } of legs) {
+        const contact = ((walk > previous ? 1.5 : 1) - phase) % 1
+        if (walk > previous ? previous < contact && walk >= contact
+                            : previous > contact && walk <= contact)
+          sound('hoof', d)
+      }
+      if (nod || (walk === 1 && previous < 1)) sound('snort', proximity)
+    }
     if (show && !show(body, 3.5)) return
     for(const {leg,z,phase} of legs){
       const u=(walk+phase)%1
