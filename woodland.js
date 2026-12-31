@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { pondRadius } from './pond-layout.js'
 import { underRoof } from './hay-shelter.js'
 import { random } from './world.js'
 import {
@@ -8,7 +9,7 @@ import {
   poolRadius,
   woodland,
   logs,
-} from './country.js?woodland1'
+} from './country.js?pond2'
 import { goals, prints } from './trail.js?woodland1'
 const { cos, sin, PI } = Math
 const up = new T.Vector3(0, 1, 0)
@@ -179,7 +180,7 @@ export function woodlandDetails(scene, textures) {
   batch(border, plane, leaves, 1650, () => {
     const x = 54 + r() * 19,
       z = lane(x) + (r() < 0.5 ? 1 : -1) * (0.72 + r() ** 2 * 5)
-    dummy.position.set(x, terrain(x, z) + 0.024, z)
+    dummy.position.set(x, pondRadius(x,z)<1.02 ? -1 : terrain(x, z) + .024, z)
     dummy.quaternion.setFromUnitVectors(up, normal(x, z))
     dummy.rotateY(6 * r())
     dummy.rotateX(0.25 * r())
@@ -209,7 +210,7 @@ export function woodlandDetails(scene, textures) {
         x = 54 + r() * 18
         z = lane(x) + (r() < 0.5 ? 1 : -1) * (1.2 + 6 * r())
       }
-      dummy.position.set(x, underRoof(x, z) ? -1 : terrain(x, z) - 0.014, z)
+      dummy.position.set(x, (underRoof(x, z) || pondRadius(x,z)<1.04) ? -1 : terrain(x, z) - 0.014, z)
       dummy.rotation.set(-0.6 * r(), i * 2.4, 0, 'YXZ')
       dummy.scale.setScalar(0.19 + r() * 0.38)
       return [0x756726, 0x687127, 0x9c762b][i % 3]
@@ -252,7 +253,7 @@ export function woodlandDetails(scene, textures) {
   for (const cap of [false, true])
     batch(border, ball, new T.MeshStandardMaterial(), fungi.length, (i) => {
       const [x, z, s] = fungi[i]
-      dummy.position.set(x, terrain(x, z) + (cap ? 0.106 : 0.04) * s, z)
+      dummy.position.set(x, (pondRadius(x,z)<1.04 ? -1 : terrain(x,z)) + (cap ? 0.106 : 0.04) * s, z)
       dummy.scale
         .set(...(cap ? [0.071, 0.043, 0.068] : [0.022, 0.068, 0.024]))
         .multiplyScalar(s)

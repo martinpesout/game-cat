@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { pondRadius, stations } from './pond-layout.js'
 import {barn, underRoof} from './hay-shelter.js'
 import { random } from './world.js'
-import { hives, spruce, lane, terrain, woodland } from './country.js?woodland1'
+import { hives, spruce, lane, terrain, woodland } from './country.js?pond2'
 
 const { PI, sin, cos, hypot } = Math
 
@@ -101,6 +102,8 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
       add('zinc', x, y + 1.126, z + s * 0.354, 0.68, 0.04, 0.01)
     }
   })
+  const clearPondPath = (x,z) => pondRadius(x,z)>1.026 &&
+    !stations.some(({approach,fly}) => Math.hypot(x-approach.x,z-approach.z)<.62 || Math.hypot(x-fly.x,z-fly.z)<.30)
   const grass = []
   for (let i = 0; i < 12400; i++) {
     const x = 38.6 + r() * 21,
@@ -110,7 +113,7 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
     const size =
       (0.11 + 0.17 * r() + 0.05 * sin(x * 3 + z)) * Math.min(1, gap - 0.48)
     const tuft = [x, z, size, 6 * r(), r(), terrain(x, z)]
-    if (!underRoof(x, z)) grass.push(tuft)
+    if (!underRoof(x, z) && clearPondPath(x,z)) grass.push(tuft)
   }
   plants.meadow(grass)
 
@@ -187,7 +190,7 @@ export function apiary(scene, add, mats, shapes, textures, plants) {
   const verge=[]
   for(let i=0;i<7100;i++){
     const x=59.6+r()*16,z=r()*27-12,gap=Math.abs(z-lane(x))
-    if(gap>1)verge.push([x,z,(.07+r()*.21)*Math.min(1,gap-.6),r()*6,r(),terrain(x,z)])
+    if(gap>1 && clearPondPath(x,z))verge.push([x,z,(.07+r()*.21)*Math.min(1,gap-.6),r()*6,r(),terrain(x,z)])
   }
   plants.meadow(verge)
   // Follow the slope with a continuous, uneven mat, sinking the edges into the soil.

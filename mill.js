@@ -1,10 +1,10 @@
 import { millEntry, trimMillGrass } from './mill-entry.js'
 import { hatch, sluice } from './mill-story.js'
-import { apiary } from './apiary.js?woodland1'
+import { apiary } from './apiary.js?pond2'
 import { stream } from './stream.js'
 import * as T from 'three'
 import { random } from './world.js'
-import { terrain, river, lane, groundAt, rope } from './country.js?woodland1'
+import { terrain, river, lane, groundAt, rope } from './country.js?pond2'
 const { sin, cos, PI } = Math
 export function turned(profile) {
   return new T.LatheGeometry(

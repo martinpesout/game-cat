@@ -93,6 +93,27 @@ export function foley(audio) {
       nextSnort = audio.currentTime + 12
     }
   }
+  // Individual croaks separated by the silences in the supplied take.
+  const croaks = [[.25,.36],[.83,.41],[1.89,.42],[2.43,.41],[2.88,.42],[3.48,.46]]
+  let frogClip, nextCroak = 0, croak = 0
+  let frogPan
+  load('frog-croak.mp3').then(buffer => { frogClip = buffer })
+  function frogCall(frog, player, yaw) {
+    const dx = frog.x - player.x, dz = frog.z - player.z
+    const distance = Math.hypot(dx, dz)
+    if (!enabled || !frogClip || distance >= 7 || audio.currentTime < nextCroak) return 0
+    const [offset, duration] = croaks[croak++ % croaks.length]
+    const rate = .96 + Math.random() * .08
+    if (!frogPan) {
+      frogPan = audio.createStereoPanner()
+      frogPan.connect(bus)
+    }
+    frogPan.pan.value = .80 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(1, distance)
+    const level = Math.min(1, (7 - distance) / 5.5) ** 2 * .33
+    sample(frogClip, offset, duration, rate, level, frogPan)
+    nextCroak = audio.currentTime + 8 + Math.random() * 6
+    return duration / rate
+  }
   // Isolated contacts from the supplied take, in seconds.
   const contacts = [2.01, 4.86, 3.16, 5.37, 4.27, 6.96, 6.47, 9.67]
   let footsteps, contact = 0
@@ -259,6 +280,14 @@ export function foley(audio) {
     const t = audio.currentTime
     if (water && (kind === 'water' || kind === 'splash'))
       return splash(kind === 'splash')
+    if (kind === 'flyCatch') {
+      const { source, gain, filter } = filtered(1300)
+      filter.frequency.exponentialRampToValueAtTime(360, t + .056)
+      gain.linearRampToValueAtTime(.14, t + .009)
+      gain.exponentialRampToValueAtTime(.0001, t + .09)
+      source.stop(t + .10)
+      return
+    }
     if (kind === 'sip') {
       const { source, gain, filter } = filtered(920 + Math.random() * 160)
       filter.Q.value = 3.4
@@ -317,6 +346,7 @@ export function foley(audio) {
     runDrive,
     stopDrive,
     horseSound,
+    frogCall,
     leaveGarden() {
       wind(0)
       brook(0)

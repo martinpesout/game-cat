@@ -1,6 +1,7 @@
 // The keyboard, touch button and prompts all use the same choice.
 const paw = label => ({ label, touch: 'Tlapka', paw: true })
 export const actions = {
+  swatFly: paw('Vyplašit mušky'),
   meetHorse: paw('Pozdravit koníka'),
   lookPrint: paw('Prohlédnout otisk'),
   pickPrint: paw('Poznat stopu'),

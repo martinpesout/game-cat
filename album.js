@@ -1,7 +1,7 @@
 import { tracks, portrait, printIcon } from './trail.js?woodland1'
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?woodland1'
-import { narrator, lines } from './guide.js?woodland1'
+import { badges, stories, count } from './memories.js?pond2'
+import { narrator, lines } from './guide.js?frog-voice'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')
@@ -51,6 +51,7 @@ export function album(muted, music) {
     element.classList.toggle('earned', n === goal)
   }
   function icon(element, i) {
+    element.classList.toggle('frogArt', badges[i][0] === 'frog')
     element.classList.toggle('shoeArt', badges[i][0] === 'shoe')
     element.classList.toggle('hideArt', badges[i][0] === 'hideaway')
     element.classList.toggle('millArt', ['flour','transmission','acrobat','dormouse','balance'].includes(badges[i][0]))
@@ -188,6 +189,11 @@ export function album(muted, music) {
           info: 'Večer se vydávám za oříšky. Když šplhám po trámech, pomáhá mi huňatý ocas.',
         },
       ]
+      animals.push({
+        id: 'frog',
+        name: 'Skokan',
+        info: 'Odrazím se dlouhýma zadníma nohama. Když kolem proletí muška, lapím ji lepkavým jazykem.',
+      })
       $('#atlas').replaceChildren(
         ...animals.map((a, i) => {
           const leaf = document.createElement('article')
@@ -205,7 +211,7 @@ export function album(muted, music) {
             ? seen
               ? '✓ ' + a.latin
               : 'Objev u krmítka'
-            : a.id === 'mill' ? 'Ze mlýna' : 'Ze zahrady'
+            : a.id === 'mill' ? 'Ze mlýna' : a.id === 'frog' ? 'Od jezírka' : 'Ze zahrady'
           leaf.querySelector('h3').textContent = a.name
           leaf.querySelector('p').textContent = a.info
           if (a.src) {

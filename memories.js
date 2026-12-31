@@ -1,3 +1,4 @@
+import { frogCount, frogStory } from './pond-layout.js'
 import { shoeStep, cues, trailLines } from './trail.js?woodland1'
 import { millStep, millCue } from './mill-story.js?gift'
 import { rounds } from './species.js'
@@ -85,6 +86,7 @@ export const badges = [
   ['transmission', 'Malá mlynářka', 'Sestav převod, který spustí lávku ve mlýně.'],
   ['acrobat', 'Kočičí akrobatka', 'Vyskákej po bednách až do podkroví mlýna.'],
   ['dormouse', 'Kamarádka ze mlýna', 'Dones plchovi ztracený oříšek a nech mu trochu místa.'],
+  ['frog', 'Žabí svačina', frogStory.frog],
   ['shoe', 'Malá stopařka', trailLines.shoe],
   ['balance', 'Mlynářovy váhy', 'Vyvaž pytlík mouky na vahách v přízemí mlýna.'],
 ]
@@ -158,6 +160,9 @@ export function stories(save) {
     ],
     ['Tajemství starého mlýna', mill, 5, millCue(save?.album), 'Kroky', 'mill'],
     ['Ztracená podkova', shoe, 7, cues[shoe], 'Kroky', 'shoe'],
+    ['Žabí svačina', frogCount(save?.album), 5,
+      frogCount(save?.album) === 5 ? 'frogHome' : frogCount(save?.album) ? 'frogHelp' : 'frog',
+      'Mušky', 'frog'],
   ]
 }
 // A location counts only once, even after replaying a story.

@@ -1,3 +1,4 @@
+import { pond, pondRadius } from './pond-layout.js'
 import { hayShelter,barn } from './hay-shelter.js'
 import { coop, inCoop } from './coop.js'
 import { sluice, hatch } from './mill-story.js'
@@ -64,6 +65,7 @@ export function accessible(x, z) {
   if (x <= 8.62) return true
   if (x < 9.5) return abs(z - gateZ) < 0.235
   if (abs(x-54)<.2 && (z<.24 || z>2.76)) return false
+  if (x > 56 && pondRadius(x, z) < .96) return false
   if (x > meadowEnd || z < -9 || z > 10.9) return false
   if (z > 0.64 && z < 5.4 && x > 18.04 && x < 19.29) return false
   if (abs(x - river(z)) < 1.32 && !bridge(x, z)) return false
@@ -133,6 +135,15 @@ export function poolRadius(pool, x, z) {
 }
 export function terrain(x, z) {
   const y = naturalGround(x, z)
+  if (x > 56 && z > 3) {
+    const radius = pondRadius(x, z)
+    if (radius < 1.27) {
+      const bank = pond.y + (radius < 1
+        ? -.56 * ease((1 - radius) / .48)
+        : .29 * ease((radius - 1) / .22))
+      return bank + (y - bank) * ease((radius - 1.11) / .16)
+    }
+  }
   if (x > 54 && x < 60 && z < -1.5) {
     const d=max(abs(x-barn.x)-1.6,abs(z-barn.z)-1.2)
     if(d<.9)return barn.y+(y-barn.y)*ease(d/.9)
@@ -167,12 +178,12 @@ block(spruce.x, terrain(spruce.x, spruce.z) - 0.2, spruce.z, 0.52, 12, 0.52)
 // Same trunk centres for the renderer and collisions, including the distant bend.
 hayShelter(null,block)
 block(barn.x,barn.y,barn.z-1.15,2.88,1.84,.05)
-export const logs=[[59,5.8,2.4],[62.6,-4.4,2.8],[67,4.7,2.1]]
+export const logs=[[55.6,8.75,2.4],[62.6,-4.4,2.8],[66.7,-6.8,2.1]]
 for(const [x,z,len] of logs) block(x,terrain(x,z)-.1,z,len,.44,.38)
 export const woodland = [
- [55.8,-7,1],[57,4.7,.86],[60,-4.5,.86],[59,8,1.08],[61,3,1.12],
- [62,-6.7,1],[63.2,6.6,.81],[65,3.8,.92],[66,-4.2,1.05],
- [68,7,1.15],[68,-1.7,.96],[69,-8,1.08],[70,5.1,.84],[70.3,-4.3,.77],
+ [55.8,-7,1],[55.6,6.2,.83],[60,-4.5,.86],[58,10.35,1.08],[61,-3.18,1.12],
+ [62,-6.7,1],[63.2,11.3,.81],[65.45,-2.16,.92],[66,-4.2,1.05],
+ [69,8.6,1.15],[68,-1.7,.96],[69,-8,1.08],[70,5.1,.84],[70.3,-4.3,.77],
  [72.4,.1,.84],[73,6.2,1],[74,-5,1.18],[76,2.1,1.12],[77,-2.8,.95]
 ]
 for(const [x,z,s] of woodland)block(x,terrain(x,z)-.35,z,.63*s,12*s,.63*s)

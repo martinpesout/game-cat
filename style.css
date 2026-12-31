@@ -868,3 +868,7 @@ footer svg {
 #tracks footer {display:block;position:static;color:inherit}
 #tracks .trackNext {margin:auto}
 #tracks:focus {outline:none}
+
+#album [data-art=frog] .picture,#stamps .frogArt,#badgeArt.frogArt {
+  background: url(assets/frog.webp) center / contain no-repeat !important;
+}

@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 93 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 96 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -389,3 +389,17 @@ Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 ## shoeRetry.mp3
 
 [reassuringly] Zkus to ještě jednou. Podívej se na tvar stopy.
+
+# Žabí svačina
+
+## frog.mp3
+
+[curious] Za úly je lesní jezírko. Najdi žabku na kameni.
+
+## frogHelp.mp3
+
+[warmly] Obejdi mušky a hrábni po nich směrem k žabce. Odletí od tvé tlapky.
+
+## frogHome.mp3
+
+[happily] Žabka si pochutnala na pěti muškách. U jezírka si spolu můžete hrát dál.

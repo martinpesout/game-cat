@@ -1,11 +1,13 @@
 import { hayShelter,underRoof } from './hay-shelter.js'
+import { buildPond } from './pond.js?neon-croak'
+import { pond, pondShore } from './pond-layout.js?fly-aim2'
 import { aviary } from './songbirds.js'
 import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
-import { countryside } from './mill.js?woodland1'
-import { terrain, puddles, shore, hideawayClearance } from './country.js?woodland1'
+import { countryside } from './mill.js?pond2'
+import { terrain, puddles, shore, hideawayClearance } from './country.js?pond2'
 import { buildHideaways } from './hideaways.js?hideaways'
 import { furnishings } from './play.js?hideaways'
 import { horse, hen } from './farm.js?horse-audio'
@@ -228,6 +230,7 @@ export async function garden(scene, voices = {}) {
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
   hayShelter(add)
+  const frogs = buildPond(scene, add, view, textures)
   const hog = hedgehog(scene, mats.leaf)
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)
@@ -383,6 +386,19 @@ export async function garden(scene, voices = {}) {
     scene.add(patch)
     return patch
   })
+  const pondShape = new T.CircleGeometry(1, 128)
+  const edge = pondShape.attributes.position
+  for (let i = 1; i < edge.count; i++) {
+    const x = edge.getX(i), y = edge.getY(i)
+    const r = pondShore(Math.atan2(-y, x))
+    edge.setXY(i, r * x, r * y)
+  }
+  const forestWater = new T.Mesh(pondShape, sheen)
+  forestWater.position.set(pond.x, pond.y + .002, pond.z)
+  forestWater.scale.set(pond.rx, pond.rz, 1)
+  forestWater.rotation.x = -pi / 2
+  scene.add(forestWater)
+  pools.push(forestWater)
   const pool = new Reflector(surfaceShape, {
     textureWidth: 384,
     textureHeight: 256,
@@ -394,6 +410,15 @@ export async function garden(scene, voices = {}) {
   pool.material.fragmentShader = pool.material.fragmentShader.replace(
     'vec4( blendOverlay( base.rgb, color ), 1.0 )',
     'vec4( mix(blendOverlay(base.rgb,color), vec3(.12,.15,.16), .19), .62 )'
+  )
+  pool.material.uniforms.pondTime = {value:0}
+  pool.material.uniforms.pondActive = {value:0}
+  pool.material.fragmentShader = pool.material.fragmentShader.replace(
+    'uniform vec3 color;',
+    'uniform vec3 color; uniform float pondTime; uniform float pondActive;'
+  ).replace(
+    'texture2DProj( tDiffuse, vUv )',
+    'texture2DProj(tDiffuse, vUv + vec4(pondActive * vUv.w * vec2(.0028*sin(vUv.y*71.+pondTime*1.9), .0015*cos(vUv.x*87.-pondTime*2.2)), 0., 0.))'
   )
   scene.add(pool)
   const leaves = new T.InstancedMesh(plane, mats.leaf, 165)
@@ -448,6 +473,7 @@ export async function garden(scene, voices = {}) {
     const { t, dt, distance, jump, player, speed } = frame
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
+    frogs.draw(t, player)
     view.show(bells.root, 0.75)
     songbirds.update(t,dt,player,speed,view.show)
     hog.update(t,dt,player,view.show)
@@ -464,6 +490,7 @@ export async function garden(scene, voices = {}) {
   }
   return {
     greet: mare.greet,
+    frogs,
     hog,
     friend,
     songbirds, mill, textures,
@@ -491,6 +518,9 @@ export async function garden(scene, voices = {}) {
       pool.visible = !!nearest
       if (nearest) {
         nearest.visible = false
+        pool.geometry = nearest.geometry
+        pool.material.uniforms.pondTime.value = t
+        pool.material.uniforms.pondActive.value = Number(nearest === forestWater)
         pool.position.copy(nearest.position)
         pool.scale.copy(nearest.scale)
       }

@@ -1,11 +1,13 @@
+import { frogCount, frogStory } from './pond-layout.js?fly-aim2'
+import { pondEntry, pondTurn } from './pond.js?neon-croak'
 import { goals, cues, labels, shoeStep, trailAction, trailPoint, trailLines } from './trail.js?woodland1'
 import { playTracks } from './tracking-game.js?woodland1'
 import { hidingPose } from './hideaways.js?hideaways'
 import { millCue, millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?gift'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
-import { feeder, byFeeder } from './country.js?woodland1'
-import { actions, groundAction } from './action.js?woodland1'
+import { feeder, byFeeder } from './country.js?pond2'
+import { actions, groundAction } from './action.js?pond2'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
 import {
@@ -21,10 +23,10 @@ import {
   wrap,
 } from './walnut.js'
 import { discoveries, waypoint, turnTo, pawMarkers } from './senses.js?hideaways'
-import { gameGuide, nestCue, narrator } from './guide.js?woodland1'
-import { album } from './album.js?woodland1'
-import { badges, collect, count, stories } from './memories.js?woodland1'
-import { moments, farewellDuration } from './moments.js?hideaways'
+import { gameGuide, nestCue, narrator } from './guide.js?frog-voice'
+import { album } from './album.js?frog-voice'
+import { badges, collect, count, stories } from './memories.js?pond2'
+import { moments, farewellDuration } from './moments.js?fly-aim2'
 import { idleRoutine } from './idle.js'
 import {
   bed,
@@ -34,10 +36,10 @@ import {
   nearbyHideaway,
   gateZ,
   bridgeZ,
-} from './country.js?woodland1'
+} from './country.js?pond2'
 import { inPuddle, puddleIndex } from './play.js?hideaways'
-import { foley } from './foley.js?horse-audio'
-import { profileMenu, total, rescued, finished } from './profiles.js?woodland1'
+import { foley } from './foley.js?neon-croak'
+import { profileMenu, total, rescued, finished } from './profiles.js?pond2'
 import { mouseMind, mouseFarewell, houseMouse } from './adventure.js?calls'
 import { gardenLoft, atLadder, climbPose, loftAt } from './loft.js?hay'
 import {
@@ -57,9 +59,9 @@ import {
 import { kitten } from './kitten.js?hideaways'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
-import { renderer } from './render.js?woodland1'
-import { garden } from './garden.js?horse-audio'
-import { advance } from './physics.js?woodland1'
+import { renderer } from './render.js?fly-aim2'
+import { garden } from './garden.js?neon-croak'
+import { advance } from './physics.js?pond2'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false
@@ -193,6 +195,11 @@ function sense(choice) {
   if (upstairs) {
     p = upstairs.landing
     label = 'Žebřík dolů'
+  } else if (choice === 'frog' || (choice == null && position.x > 56 && position.z > 2.7)) {
+    story = 'frog'
+    p = position.x < 54.2 ? pondEntry : position.x < 56.4 ? pondTurn : world.frogs.goal()
+    label = p === pondEntry || p === pondTurn ? 'Cesta k jezírku' : 'Mušky u jezírka'
+    id = 'frog'
   } else if (choice==='shoe' || (choice==null && position.x>27 && stage()<7 && !climbTree.active && !nearTree(position))) {
     story='shoe'
     const n=stage()
@@ -272,9 +279,9 @@ function sense(choice) {
       id = mind.hidden ? 'leaves' : mind.mode === 'shy' ? 'sneak' : 'follow'
     }
   }
-  if ((story === 'nest' || story === 'concert' || story === 'shoe' || story === 'mill') && position.x < 9 && position.z > -16) {
+  if ((story === 'nest' || story === 'concert' || story === 'shoe' || story === 'mill' || story === 'frog') && position.x < 9 && position.z > -16) {
       // The hedges cannot be crossed away from the logs.
-      barrier = beams.find(b => (position.z - b.z) * ((story === 'mill' || story === 'shoe' ? gateZ : p.z) - b.z) < 0 &&
+      barrier = beams.find(b => (position.z - b.z) * ((story === 'mill' || story === 'shoe' || story === 'frog' ? gateZ : p.z) - b.z) < 0 &&
         !beams.some(other => (position.z - other.z) * (b.z - other.z) < 0))
       if (barrier) {
         p = new T.Vector3(barrier.x, barrier.h, barrier.z)
@@ -296,7 +303,7 @@ function sense(choice) {
     extras,
     story,
     barrier,
-    targetZ: story === 'mill' || story === 'shoe' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
+    targetZ: story === 'mill' || story === 'shoe' || story === 'frog' ? gateZ : story === 'concert' ? feeder.z : world.hog.goal(position).z,
     start: time,
     hint: story === 'mill' && !barrier && (p === next || byMill) ? (millStage() ? 'Jdi po moučných stopách ke skulině v modré zdi.' : 'Najdi stavidla na břehu u mlýna.') : badges.find((b) => b[0] === id)?.[2],
     turn: reducedMotion.matches ? null : turnTo(position, yaw, pitch, next),
@@ -306,13 +313,15 @@ function sense(choice) {
     ambience.listen()
     if (p === next && story === 'chick') effects.peep(1)
     if (p === next && story === 'mouse') squeak.play()
-    if(id)companion.suggest(id)
+    if(id && id!=='frog')companion.suggest(id)
   }
 }
 function drawPaws(camera) {
   if (!climb && focus) {
     markers.place(camera, focus.p, 0.39, focus.label, true)
     for (const extra of focus.extras) markers.place(camera, extra.p, 0.33)
+  } else if (!climb && !upstairs && !world.frogs.busy && position.distanceTo(world.frogs.goal()) < 4.3) {
+    markers.place(camera, world.frogs.goal(), .08, 'Mušky')
   } else if (!climb && !upstairs && position.distanceTo(goals[stage()])<4.6) {
     markers.place(camera,goals[stage()],.32,labels[stage()])
   } else if (!climb && !upstairs && millStage()<5 && position.distanceTo(millGoal())<5) {
@@ -345,7 +354,9 @@ function drawPaws(camera) {
 function task() {
   if (upstairs || climb) return
   const q = world.rescue
-  const title = (focus?.story==='shoe'||(position.x>28 && stage()>0 && stage()<7)) ? 'Ztracená podkova' : focus?.story==='mill' ? 'Starý mlýn' : helping()
+  const title = (focus?.story === 'frog' || (position.x > 56 && position.z > 2.7))
+    ? 'Žabí svačina · ' + frogCount(book.current.album) + ' / 5'
+    : (focus?.story==='shoe'||(position.x>28 && stage()>0 && stage()<7)) ? 'Ztracená podkova' : focus?.story==='mill' ? 'Starý mlýn' : helping()
     ? 'Ježkův domeček'
     : position.x > 9.5
       ? 'Za zahradou'
@@ -422,7 +433,7 @@ function completed() {
   return index === route.length && !world.rescue.active
 }
 function allDone() {
-  return completed() && stage()===7 && millStage()===5 && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
+  return completed() && frogCount(book.current.album)===5 && stage()===7 && millStage()===5 && book.current.album?.nuts === 7 && world.hog.done && book.current.album?.concert === completeConcert
 }
 function remainingStory() {
   if (book.current.album?.nuts !== 7) return 'Na ořešáku tě čeká veverka.'
@@ -430,6 +441,7 @@ function remainingStory() {
   if (book.current.album?.concert !== completeConcert) return 'U krmítka tě čeká Ptačí koncert.'
   if (millStage()<5)return 'Odhal tajemství starého mlýna.'
   if(stage()<7)return trailLines[cues[stage()]]
+  if(frogCount(book.current.album)<5)return frogStory.frog
 }
 function showPlayer() {
   const active = world && loadedPlayer === book.current
@@ -465,7 +477,7 @@ function discover(id, location) {
     goal = badge[3] ?? 1
   // The horse already thanks Mína in shoeHome, even for a first badge.
   if (
-    id !== 'shoe' &&
+    id !== 'shoe' && id !== 'frog' &&
     n === goal &&
     !badges.some(
       (other) => other !== badge && count(player, other) === (other[3] ?? 1)
@@ -808,7 +820,7 @@ function updateTrail(){
   const n=stage()
   if(!details && !loadingDetails && position.x>19){
     loadingDetails=true
-    import('./woodland.js?woodland1').then(m=>{
+    import('./woodland.js?pond2').then(m=>{
       details=m.woodlandDetails(engine.scene,world.textures)
     }).catch(error=>{console.warn(error);setTimeout(()=>{loadingDetails=false},5000)})
   }
@@ -949,6 +961,9 @@ function updateLoftTask() {
   endSenses()
 }
 function reset(saved) {
+  heardFrog = false
+  frogVoiceUntil = 0
+  world.frogs.reset(frogCount(book.current.album))
   lastCue=null
   dugAt=-Infinity
   if(inside){engine.scene.add(engine.camera);inside=null}
@@ -1523,10 +1538,48 @@ function mouseInReach() {
 function nearestItem() {
   return world.hog.nearest(position, yaw) ?? world.props.nearest(position, yaw) ?? world.toys.nearest(position, yaw)
 }
+let heardFrog = false, frogVoiceUntil = 0
+function updatePond() {
+  const count = frogCount(book.current.album)
+  const frogs = world.frogs
+  if (position.x < 49 && !frogs.busy) return
+  if (!heardFrog && count < 5 && !muted && position.distanceTo(frogs.goal()) < 2.6) {
+    heardFrog = true
+    millVoice.speak('frogHelp')
+    frogVoiceUntil = time + 6
+  }
+  if (!muted && !cinema.active && time >= frogVoiceUntil)
+    frogs.listen(time, perch => effects.frogCall(perch, position, yaw))
+  frogs.update(time, () => {
+    if (!muted) effects.effect('flyCatch')
+    if (count === 5) return
+    const album = book.current.album ??= {}
+    album.frogCount = count + 1
+    endSenses()
+    score()
+    task()
+    saveProgress()
+    if (album.frogCount === 5) {
+      discover('frog')
+      if (!muted) {
+        millVoice.speak('frogHome')
+        frogVoiceUntil = time + 6
+      }
+    }
+  }, (perch, insect) => {
+    if (count !== 0 || reducedMotion.matches || !cinema.frog(time, engine.camera, perch, insect))
+      return false
+    endSenses()
+    drag = null
+    velocity.setScalar(0)
+    return true
+  })
+}
 function currentAction() {
   if (climbTree.active)
     return reachableNut() >= 0 && !world.friend.busy ? 'nut' : 'branch'
   if (!floor || climb || catchTime !== null) return 'jump'
+  if (world.frogs.ready(position, yaw)) return 'swatFly'
   const choice = trailAction(position,stage()) ?? millAction(position,millStage()) ?? groundAction({
     ladder: atLadder(position) && (upstairs ? 'down' : 'up'),
     inHideaway: inHideaway(position),
@@ -1780,6 +1833,11 @@ function swat() {
   leavePortrait()
   idle = 0
   if(inside)return actInMill()
+  if (floor && !swipe && !climbTree.active && world.frogs.ready(position, yaw)) {
+    paws.catchMouse(world.frogs.swat(position, time + CONTACT_TIME, frogCount(book.current.album)))
+    nextSwipe = time + .48
+    return
+  }
   if(floor && !swipe && trailAction(position,stage()))return interactTrail(stage())
   const millEvent=floor && millAction(position,millStage())
   if(millEvent)return interactMill(millEvent)
@@ -2099,6 +2157,7 @@ function storyHint() {
   const q = world.rescue
   const touch = matchMedia('(pointer:coarse)').matches
   if(focus?.story==='mill')return millStage()?'Jdi po moučných stopách ke skulině v modré zdi.':'Stavidla jsou u mlýna na této straně potoka.'
+  if(focus?.story==='frog' && !focus.barrier) return position.x<56 ? frogStory.frog : frogStory.frogHelp
   if(focus?.story==='shoe' && !focus.barrier)return trailLines[cues[stage()]]
   if (focus?.story === 'concert' && !focus.barrier) return 'Zůstaň na zahradě. Krmítko je kousek za brankou u živého plotu.'
   if (focus?.story === 'nest') return localHint()
@@ -2159,7 +2218,8 @@ function localHint() {
   if (x > 9.5) {
     if (Math.hypot(x - 26, z + 6) < 3.3)
       return 'Uvnitř zvoničky najdeš provaz. Z boku visí zvonečky.'
-    if (x > 29) return 'Potichu… u ohrady se pase kůň.'
+    if (x > 54 && z > 2.7) return 'Jezírko'
+    if (x > 29 && x < 40) return 'Potichu… u ohrady se pase kůň.'
     if (x > 21.8) return 'Z cesty odboč ke zvoničce, nebo pokračuj za koníkem.'
     if (x > 16) return 'Od lávky uvidíš mlýnské kolo.'
     return 'Za lávkou najdeš zvoničku a koníka.'
@@ -2227,6 +2287,7 @@ function frame(now) {
     !climb &&
     floor &&
     velocity.lengthSq() < 0.001 &&
+    !(position.x > 56 && position.z > 2.7 && position.distanceTo(world.frogs.goal()) < 4) &&
     !swipe &&
     catchTime === null &&
     !keys.size &&
@@ -2286,6 +2347,7 @@ function frame(now) {
       position,
       (view.sleeping && view.washAt == null) || gesture?.sleep >= 0.98
     )
+    world.frogs.aim(position, yaw, false)
     view.pose(view.elapsed, jawOpening(), wash, view.orbitTime, gesture)
     time += dt
     const { distance, leap } = moveMouse(dt)
@@ -2318,6 +2380,16 @@ function frame(now) {
       focus.label = 'Vchod do mlýna'
       focus.turn = null
     }
+    if (focus.story === 'frog' && !focus.barrier) {
+      const next = focus.p === pondEntry && position.x >= 54.2 ? pondTurn :
+        focus.p === pondTurn && position.x >= 56.4 ? world.frogs.goal() : null
+      if (next) {
+        focus.p = next
+        focus.turn = null
+        focus.start = time
+        focus.label = next === pondTurn ? 'Cesta k jezírku' : 'Mušky u jezírka'
+      }
+    }
     const age = time - focus.start
     if (
       age >= (focus.barrier || focus.p === entrance || focus.p === flourPoint ? 20 : 6) ||
@@ -2335,7 +2407,7 @@ function frame(now) {
   const ox = position.x,
     oz = position.z
   if (climb) climbStep(dt)
-  else {
+  else if (!cinema.watchingFrog) {
     const onBoards = upstairs && floor && position.y === upstairs.deck
     for (let i = 0; i < 5; i++) move(dt / 5)
     if (!muted && onBoards && floor && position.y === upstairs.deck)
@@ -2415,6 +2487,7 @@ function frame(now) {
     saveProgress()
   const { distance, leap } = moveMouse(dt)
   updateTrail()
+  updatePond()
   world.update(time, dt, distance, leap, position, speed)
   const cut = cinema.frame(
     time,
@@ -2430,7 +2503,9 @@ function frame(now) {
   if (cut) {
     hud.hidden = true
     paws.rig.visible = false
+    if (cinema.watchingFrog) controls.hidden = true
   }
+  world.frogs.aim(position, yaw, !cut && floor && !climb && !swipe && catchTime === null)
   engine.render(cut || distance > 0 || catchTime !== null, time)
   drawPaws(camera)
   const barrier =
@@ -2540,7 +2615,14 @@ function frame(now) {
     hint.textContent = (matchMedia('(pointer:coarse)').matches ? touch : 'Mezerník') +
       ' · ' + label
   }
-  if (!cut && !focus && position.x>28 && stage()>0 && stage()<7 && actionName==='jump'){
+  if (!cut && !focus && position.distanceTo(world.frogs.goal()) < 2.3 && !world.frogs.busy) {
+    const advice = world.frogs.hint()
+    if (advice || actionName === 'jump') {
+      hint.hidden = false
+      hint.textContent = advice || 'Obejdi mušky a hrábni směrem k žabce.'
+    }
+  }
+  if (!cut && !focus && position.z < 3 && position.x>28 && stage()>0 && stage()<7 && actionName==='jump'){
     hint.hidden=false
     hint.textContent=labels[stage()]+(matchMedia('(pointer:coarse)').matches?'':' · M – kočičí smysly')
   }

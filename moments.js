@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three'
 import { bowl, groundAt, inHideaway } from './country.js?hideaways'
 import { gardenBlocks } from './orbit.js?moments'
 import { mouseHole } from './world.js?story'
+import { pondRadius } from './pond-layout.js'
 import { CONTACT_TIME } from './paws.js'
 
 const { sin, cos, PI, abs } = Math
@@ -12,6 +13,7 @@ const lengths = {
   mouse: 0.54,
   farewell: farewellDuration,
   drink: 2.45,
+  frog: 1.24,
   yarn: 0.62,
   door: 1.04,
   jump: 1.36,
@@ -80,10 +82,51 @@ export function moments() {
   function drink(time, sip) {
     shot = { kind: 'drink', time, sip, count: 0, held: new Set() }
   }
+  function frog(time, camera, perch, insect) {
+    if (shot) return false
+    const direction = insect.clone().sub(perch).setY(0).normalize()
+    const center = perch.clone().lerp(insect, .37)
+    center.y = perch.y + .10
+    const side = new Vector3(direction.z, 0, -direction.x)
+    const back = center.clone().addScaledVector(direction, -.075)
+    const left = back.clone().addScaledVector(side, .45)
+    const right = back.clone().addScaledVector(side, -.45)
+    if (pondRadius(left.x, left.z) > pondRadius(right.x, right.z)) side.negate()
+    shot = {
+      kind: 'frog',
+      time,
+      center,
+      side,
+      direction,
+      held: new Set(),
+      returnPosition: camera.position.clone(),
+      returnQuaternion: camera.quaternion.clone(),
+    }
+    return true
+  }
   function frame(time, camera, cat, p, speed, step, call, grounded, vy) {
     if (!shot) return false
     const { kind, facing, nearby, target, origin } = shot
     const t = time - shot.time
+    if (kind === 'frog') {
+      if (t >= lengths.frog) {
+        camera.position.copy(shot.returnPosition)
+        camera.quaternion.copy(shot.returnQuaternion)
+        camera.updateMatrixWorld()
+        cancel()
+        return false
+      }
+      const dolly = smoothstep(t, 0, lengths.frog)
+      const width = Math.max(1, .94 / camera.aspect)
+      camera.position
+        .copy(shot.center)
+        .addScaledVector(shot.side, (.52 - .045 * dolly) * width)
+        .addScaledVector(shot.direction, -.075 + .03 * dolly)
+      camera.position.y += .065
+      camera.lookAt(shot.center)
+      camera.updateMatrixWorld()
+      return true
+    }
     const jumping = kind === 'jump'
     // A short jump can touch the beam before dropping to the path.
     if (jumping) {
@@ -223,6 +266,10 @@ export function moments() {
   return {
     start,
     farewell,
+    frog,
+    get watchingFrog() {
+      return shot?.kind === 'frog'
+    },
     drink,
     get drinking() {
       return shot?.kind === 'drink'
@@ -247,7 +294,8 @@ export function moments() {
         !shot ||
         shot.kind === 'door' ||
         shot.kind === 'farewell' ||
-        shot.kind === 'drink'
+        shot.kind === 'drink' ||
+        shot.kind === 'frog'
       )
         return 1
       return shot.kind === 'jump' ? 0.84 : 0.58
