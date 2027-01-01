@@ -1,4 +1,5 @@
 import { hayShelter,underRoof } from './hay-shelter.js'
+import { previewWillows } from './willows.js'
 import { buildPond } from './pond.js?frog-leaves'
 import { pond, pondShore } from './pond-layout.js?frog-leaves'
 import { aviary } from './songbirds.js'
@@ -7,7 +8,7 @@ import { squirrel } from './squirrel.js?calls'
 import { visibility, horizons } from './visibility.js'
 import { rainAt } from './weather.js'
 import { countryside } from './mill.js?pond2'
-import { terrain, puddles, shore, hideawayClearance } from './country.js?pond2'
+import { terrain, puddles, shore, hideawayClearance } from './country.js?willows'
 import { buildHideaways } from './hideaways.js?hideaways'
 import { furnishings } from './play.js?hideaways'
 import { horse, hen } from './farm.js?horse-audio'
@@ -173,6 +174,7 @@ export async function garden(scene, voices = {}) {
     plane = new T.PlaneGeometry(),
     ball = new T.SphereGeometry(1, 12, 9)
   const view = visibility(boxes)
+  const showWillows = previewWillows(scene, view, textures[6])
   const groups = new Map(),
     obj = new T.Object3D()
   function add(k, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0, tint = 1) {
@@ -473,6 +475,7 @@ export async function garden(scene, voices = {}) {
     const { t, dt, distance, jump, player, speed } = frame
     frame = null
     view.prepare(camera, first, pool, mill.water, hidden)
+    showWillows(player)
     frogs.draw(t, player)
     view.show(bells.root, 0.75)
     songbirds.update(t,dt,player,speed,view.show)

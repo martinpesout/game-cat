@@ -1,3 +1,4 @@
+import { willowSites } from './willow-sites.js'
 import { pond, pondRadius } from './pond-layout.js'
 import { hayShelter,barn } from './hay-shelter.js'
 import { coop, inCoop } from './coop.js'
@@ -186,6 +187,7 @@ export const woodland = [
  [69,8.6,1.15],[68,-1.7,.96],[69,-8,1.08],[70,5.1,.84],[70.3,-4.3,.77],
  [72.4,.1,.84],[73,6.2,1],[74,-5,1.18],[76,2.1,1.12],[77,-2.8,.95]
 ]
+for (const { x, z, trunk } of willowSites) block(x, terrain(x,z)-.15, z, trunk, 3.4, trunk)
 for(const [x,z,s] of woodland)block(x,terrain(x,z)-.35,z,.63*s,12*s,.63*s)
 for (const [x, z] of hives) block(x, terrain(x, z) - 0.14, z, 0.66, 1.33, 0.78)
 for (const [x, y, z, w, d, h, kind] of hideaways) {

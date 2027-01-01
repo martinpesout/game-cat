@@ -6,7 +6,7 @@ import { hidingPose } from './hideaways.js?hideaways'
 import { millCue, millAction, millStep, hatch, sluice, flourBend, walkingIntoMill } from './mill-story.js?gift'
 import { playConcert } from './concert.js?cues'
 import { completeConcert } from './species.js'
-import { feeder, byFeeder } from './country.js?pond2'
+import { feeder, byFeeder } from './country.js?willows'
 import { actions, groundAction } from './action.js?pond2'
 import { byBells, playBells } from './bells.js?encore'
 import { coop, byCoop, inCoop } from './coop.js'
@@ -36,7 +36,7 @@ import {
   nearbyHideaway,
   gateZ,
   bridgeZ,
-} from './country.js?pond2'
+} from './country.js?willows'
 import { inPuddle, puddleIndex } from './play.js?hideaways'
 import { foley } from './foley.js?neon-croak'
 import { profileMenu, total, rescued, finished } from './profiles.js?frog-dialogue'
@@ -60,8 +60,8 @@ import { kitten } from './kitten.js?hideaways'
 import { attachPaws, CONTACT_TIME } from './paws.js'
 import * as T from 'three'
 import { renderer } from './render.js?frog-leaves'
-import { garden } from './garden.js?frog-leaves'
-import { advance } from './physics.js?pond2'
+import { garden } from './garden.js?willows'
+import { advance } from './physics.js?willows'
 import { boxes, route, cottageRoute } from './world.js?story'
 let effects,
   squeezing = false

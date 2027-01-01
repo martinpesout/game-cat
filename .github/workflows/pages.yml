@@ -34,7 +34,8 @@ jobs:
           cp --parents LICENSE build/three.{module,core}.js \
             examples/jsm/objects/Reflector.js \
             examples/jsm/geometries/RoundedBoxGeometry.js \
-            examples/jsm/utils/BufferGeometryUtils.js ../../site/vendor/three/
+            examples/jsm/loaders/GLTFLoader.js \
+            examples/jsm/utils/{BufferGeometryUtils,SkeletonUtils}.js ../../site/vendor/three/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
