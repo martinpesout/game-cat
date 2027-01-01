@@ -193,13 +193,12 @@ function toys(scene, mats, shapes) {
   return { balls, wool, reset, update }
 }
 
-function leafPiles(scene, material) {
+export function leafPiles(scene, material, sites = leafSites, height = () => 0, count = 240) {
   const r = random(982)
-  const count = 240
   const leaves = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1, 2, 2),
     material,
-    count * leafSites.length
+    count * sites.length
   )
   const pos = leaves.geometry.attributes.position
   for (let i = 0; i < pos.count; i++)
@@ -209,9 +208,9 @@ function leafPiles(scene, material) {
   leaves.frustumCulled = false
   scene.add(leaves)
   const o = new T.Object3D()
-  const piles = leafSites.map(([x, z], k) => {
+  const piles = sites.map(([x, z], k) => {
     const pile = {
-      p: new T.Vector3(x, 0.02, z),
+      p: new T.Vector3(x, height(x,z) + 0.02, z),
       age: 0,
       opened: false,
       leaves: [],
@@ -226,12 +225,14 @@ function leafPiles(scene, material) {
         0.036 + (0.33 - 0.24 * r()) * (1 - (d * d) / 0.38),
         z + Math.sin(a) * d
       )
+      start.y += height(start.x,start.z)
       const spread = 0.4 + r() * 0.97
       const end = new T.Vector3(
         x + Math.cos(a) * spread,
         0.024 + r() * 0.016,
         z + Math.sin(a) * spread
       )
+      end.y += height(end.x,end.z)
       const color = new T.Color().setHSL(
         0.04 + r() * 0.085,
         0.44 + r() * 0.43,
@@ -273,12 +274,13 @@ function leafPiles(scene, material) {
     }
     leaves.instanceMatrix.needsUpdate = true
   }
+  function resetPile(pile) {
+    pile.age = pile.stir = pile.lastStir = 0
+    pile.opened = false
+    draw(pile)
+  }
   function reset() {
-    for (const pile of piles) {
-      pile.age = pile.stir = pile.lastStir = 0
-      pile.opened = false
-      draw(pile)
-    }
+    piles.forEach(resetPile)
   }
   function update(dt) {
     for (const pile of piles) {
@@ -288,7 +290,7 @@ function leafPiles(scene, material) {
       draw(pile)
     }
   }
-  return { piles, reset, update }
+  return { piles, reset, resetPile, update, show: visible => { leaves.visible = visible } }
 }
 
 export function playthings(scene, mats, shapes) {

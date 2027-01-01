@@ -1253,7 +1253,7 @@ console.log(
 import { badges, collect, count, stories } from './memories.js'
 import { lines, nestCue } from './guide.js'
 import { shoeStep, goals, trailAction, optionsFor } from './trail.js'
-import { stations, flyRoute, flyHeading, inSwatReach } from './pond-layout.js'
+import { stations } from './pond-layout.js'
 import { accessible } from './country.js'
 for (const id of Object.keys(lines)) {
   assert.ok(statSync(`assets/guide/${id}.mp3`).size > 4000, id)
@@ -2266,20 +2266,6 @@ for (let i=0;i<70;i++){
 }
 console.log('Horse greeting, forest path both ways, trail checkpoints and track quiz passed')
 
-for (const {approach, fly, frog} of stations) {
-  assert.ok(accessible(approach.x, approach.z))
-  assert.ok(inSwatReach(approach, fly))
-  const heading = flyHeading(approach, fly)
-  const dx = frog.x - fly.x, dz = frog.z - fly.z
-  const forward = dx * heading.x + dz * heading.z
-  assert.ok(forward > 0 && forward < 1.57 * 1.14)
-  assert.ok(Math.abs(dx * heading.z - dz * heading.x) < .36)
-  const wrong = flyHeading({x:fly.x + heading.x, z:fly.z + heading.z}, fly)
-  assert.ok(dx * wrong.x + dz * wrong.z < 0)
-}
-assert.equal(stories({album:{frogCount:5}}).find(t=>t[5]==='frog')[1],5)
-console.log('Five reachable pond swats, directional flight and journal progress passed')
-
 {
   const { buildPond } = await import('./pond.js')
   const documentBefore = globalThis.document
@@ -2290,86 +2276,58 @@ console.log('Five reachable pond swats, directional flight and journal progress 
     const scene = new T.Scene()
     const pondLife = buildPond(scene, () => {}, {
       track() {}, show: () => true, pose: () => true,
-    }, [new T.Texture(), null, null, null, null, new T.Texture()])
-    let time = 0, wins = 0, strikes = 0
-    let calls = 0
+    }, [new T.Texture(), null, null, null, null, new T.Texture()], new T.MeshBasicMaterial())
+    let time = 0, wins = 0, strikes = 0, calls = 0
     const playCall = () => { calls++; return .36 }
     pondLife.listen(time, playCall)
     pondLife.listen(.18, playCall)
     assert.equal(calls,1)
-    const tick = () => {
-      for (let i=0;i<400 && pondLife.busy;i++) {
-        pondLife.update(time += 1/60, () => wins++, () => {
-          strikes++
-          return wins === 0
-        })
-      }
+    function tick() {
+      for (let i=0;i<400 && pondLife.busy;i++)
+        pondLife.update(time += 1/60, () => wins++, () => { strikes++; return wins === 0 })
       assert.equal(pondLife.busy,false)
     }
     const first = stations[0]
-    const direction = flyHeading(first.approach, first.fly)
-    const facing = Math.atan2(-direction.x,-direction.z)
-    const line = scene.getObjectByName('fly-route')
-    pondLife.aim(first.approach, facing, true)
-    assert.ok(line.parent.visible)
-    assert.equal(line.material.uniforms.tint.value.getHex(),0x24e4f7)
-    assert.equal(scene.getObjectByName('fly-route-stop').visible,false)
-    assert.equal(scene.getObjectByName('fly-chevron-left').visible,true)
-    const route = flyRoute(first.approach, first.fly, first, false)
-    const points = line.geometry.attributes.position
-    assert.ok(Math.abs((points.getX(points.count-1) + points.getX(points.count-2))/2 - first.fly.x - direction.x*route.distance) < 1e-5)
-    assert.ok(Math.abs((points.getZ(points.count-1) + points.getZ(points.count-2))/2 - first.fly.z - direction.z*route.distance) < 1e-5)
-    pondLife.aim(first.approach, facing+Math.PI, true)
-    assert.ok(!line.parent.visible)
-    pondLife.swat({x:first.fly.x + .6*direction.x,z:first.fly.z + .6*direction.z}, time, 0)
+    assert.ok(pondLife.ready(first.approach))
+    assert.ok(pondLife.ready({x:first.fly.x, z:first.fly.z-.3}))
+    assert.equal(pondLife.land(first.approach,time,0),false)
+    assert.ok(pondLife.swat(first.approach,time,0))
+    assert.equal(pondLife.swat(first.approach,time,0),null)
     pondLife.listen(1,playCall)
     assert.equal(calls,1)
     tick()
-    assert.equal(wins,0)
-    function swingFrom(origin,destination,progress){
-      const aim = flyHeading(origin,destination)
-      const player = {x:origin.x-aim.x*.47,z:origin.z-aim.z*.47}
-      assert.ok(accessible(player.x,player.z) && inSwatReach(player, origin))
-      pondLife.swat(player,time,progress)
-      tick()
-    }
-    function routeTo(origin, destination, station, moved) {
-      const direction = flyHeading(origin,destination)
-      const player = {x:origin.x-direction.x*.47,z:origin.z-direction.z*.47}
-      return flyRoute(player, origin, station, moved)
-    }
-    function feed(station, i, expect) {
-      if (station.rest) {
-        const aim = flyHeading(station.fly,station.frog)
-        const player = {x:station.fly.x-aim.x*.55,z:station.fly.z-aim.z*.55}
-        pondLife.aim(player,Math.atan2(-aim.x,-aim.z),true)
-        assert.ok(line.parent.visible)
-        assert.equal(line.material.uniforms.tint.value.getHex(),0xff5443)
-        assert.ok(scene.getObjectByName('fly-route-stop').visible)
-        assert.ok(!scene.getObjectByName('fly-chevron-left').visible)
-        assert.equal(routeTo(station.fly,station.frog,station,false).outcome,'reeds')
-        assert.equal(routeTo(station.fly,station.rest,station,false).outcome,'land')
-        assert.equal(routeTo(station.rest,station.frog,station,true).outcome,'catch')
-        swingFrom(station.fly,station.frog,i)
-        assert.equal(wins,expect-1)
-        swingFrom(station.fly,station.rest,i)
-        assert.equal(wins,expect-1)
-        assert.ok(Math.hypot(pondLife.goal().x-station.rest.x,pondLife.goal().z-station.rest.z)<.001)
-        swingFrom(station.rest,station.frog,i)
-      } else {
-        swingFrom(station.fly,station.frog,i)
+    assert.equal(wins,1)
+    for (let i=1;i<stations.length;i++) {
+      const spot = stations[i].pile
+      assert.equal(pondLife.marker(),'Skoč do listí')
+      assert.ok(accessible(spot.x,spot.z))
+      assert.equal(pondLife.land({x:spot.x+1,z:spot.z},time,i),false)
+      assert.equal(pondLife.swat(spot,time,i),null)
+      const player = new T.Vector3(spot.x,terrain(spot.x,spot.z),spot.z)
+      let vy=4.05
+      let landed=false
+      for(let frame=0;frame<170;frame++) {
+        const next=advance(player,new T.Vector3(),vy,1/120)
+        vy=next.vy
+        if(next.landed){landed=true;break}
       }
-      assert.equal(wins,expect)
+      assert.ok(landed && pondLife.land(player,time,i))
+      assert.equal(pondLife.land(player,time,i),false)
+      tick()
+      assert.equal(wins,i+1)
     }
-    for (const [i, station] of stations.entries()) feed(station,i,i+1)
     pondLife.reset(5)
-    feed(stations[4],5,6)
+    assert.ok(pondLife.land(stations[4].pile,time,5))
+    tick()
     assert.equal(wins,6)
     assert.equal(strikes,6)
+    const visitor={album:{}}
+    assert.equal(collect(visitor,'frog')[1],'Setkání se žabkou')
+    assert.equal(stories({album:visitor.album}).find(t=>t[5]==='frog')[1],0)
   } finally {
     globalThis.document = documentBefore
   }
-  console.log('Pond plays from first swipe through five catches, misses and replay')
+  console.log('Pond: discovery badge, first swipe, all four leaf jumps, catch film and replay passed')
 }
 
 {

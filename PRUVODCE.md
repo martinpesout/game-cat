@@ -1,6 +1,6 @@
 # Míniny vzpomínky · scénář pro Eleven v4
 
-Všech 96 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
+Všech 98 českých replik v `assets/guide/` je namluveno modelem `eleven_v4` s hlasem `JOb88RZuHj4JIzQfw00Z` a jazykem `cs`.
 
 Průvodce mluví jako dědeček, který s dítětem listuje obrázkovou knížkou. Při honičce mu v hlase zazní radost, při hledání skrýše sdílí s dítětem malé tajemství. I když Mína kuřátko vyplaší, dědeček zůstává klidný. Po otázce nechá dítěti chvilku na rozhlédnutí.
 
@@ -398,7 +398,15 @@ Při nahrávání `dormouse.mp3` použij fonetické „Do-nes pl-chovi“.
 
 ## frogHelp.mp3
 
-[warmly] Obejdi mušky a hrábni po nich směrem k žabce. Odletí od tvé tlapky.
+[warmly] U prvních mušek zkus hrábnout tlapkou. Další najdeš pod listím. Skoč do hromádky a mušky vyletí k žabce.
+
+## frogLeaves.mp3
+
+[warmly] Vidíš tu tlapku nad listím? Vlez do hromádky a vyskoč.
+
+## frogLast.mp3
+
+[encouraging] Už zbývá poslední muška! Zkus proskočit ještě tuhle hromádku.
 
 ## frogHome.mp3
 

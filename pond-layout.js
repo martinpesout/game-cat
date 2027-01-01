@@ -2,7 +2,9 @@ export const pond = { x: 63.1, z: 7.1, rx: 5.2, rz: 2.85, y: 0.34 }
 export const frogStory = {
   frog: 'Za úly je lesní jezírko. Najdi žabku na kameni.',
   frogHelp:
-    'Obejdi mušky a hrábni po nich směrem k žabce. Odletí od tvé tlapky.',
+    'U prvních mušek zkus hrábnout tlapkou. Další najdeš pod listím. Skoč do hromádky a mušky vyletí k žabce.',
+  frogLeaves: 'Vidíš tu tlapku nad listím? Vlez do hromádky a vyskoč.',
+  frogLast: 'Už zbývá poslední muška! Zkus proskočit ještě tuhle hromádku.',
   frogHome:
     'Žabka si pochutnala na pěti muškách. U jezírka si spolu můžete hrát dál.',
 }
@@ -33,32 +35,7 @@ export const stations = [-2.64, -2.12, -1.6, -1.08, -0.57].map((angle, i) => {
   }
   const frog = { x, z }
   const approach = { x: fly.x + 0.55 * nx, z: fly.z + 0.55 * nz }
-  // The last three swarms need two pushes around a thick clump of reeds.
-  const side = i === 3 ? -1 : 1
-  const rest =
-    i < 2
-      ? null
-      : {
-          x: fly.x + 0.02 * nx - 0.68 * side * nz,
-          z: fly.z + 0.02 * nz + 0.68 * side * nx,
-        }
-  const cover =
-    i < 2
-      ? null
-      : {
-          x: fly.x + (frog.x - fly.x) * 0.5 + 0.045 * side * nz,
-          z: fly.z + (frog.z - fly.z) * 0.5 - 0.045 * side * nx,
-          radius: 0.23,
-        }
-  return {
-    angle,
-    frog,
-    fly,
-    approach,
-    rest,
-    cover,
-    reach: i === 0 ? 0.36 : i === 1 ? 0.23 : 0.27,
-  }
+  return { angle, frog, fly, approach, pile: i > 0 ? approach : null }
 })
 export const frogCount = (album) =>
   Math.min(
@@ -66,57 +43,12 @@ export const frogCount = (album) =>
     Math.max(0, Number.isInteger(album?.frogCount) ? album.frogCount : 0)
   )
 
-export function inSwatReach(p, fly) {
-  const gap = Math.hypot(p.x - fly.x, p.z - fly.z)
-  return gap >= 0.16 && gap < 0.98
-}
-export function flyHeading(p, fly) {
-  const dx = fly.x - p.x
-  const dz = fly.z - p.z
-  const distance = Math.hypot(dx, dz) || 1
-  return { x: dx / distance, z: dz / distance }
+export function nearSwarm(player, fly) {
+  return Math.hypot(player.x - fly.x, player.z - fly.z) < 1.12
 }
 
-export const flySpeed = 1.57
-const maxFlight = 1.14 * flySpeed
-
-// Find the first place the flight ray enters a circle on the horizontal plane.
-function entryDistance(origin, direction, target, radius) {
-  const x = target.x - origin.x,
-    z = target.z - origin.z
-  const forward = x * direction.x + z * direction.z
-  const offset = x * direction.z - z * direction.x
-  const chord = radius * radius - offset * offset
-  if (chord <= 0 || forward + Math.sqrt(chord) < 0) return Infinity
-  return Math.max(0, forward - Math.sqrt(chord))
-}
-
-export function flyRoute(player, origin, station, moved) {
-  const direction = flyHeading(player, origin)
-  let distance = maxFlight
-  let outcome = 'miss'
-  if (station.cover) {
-    const reeds = entryDistance(
-      origin,
-      direction,
-      station.cover,
-      station.cover.radius
-    )
-    if (reeds < distance) {
-      distance = reeds
-      outcome = 'reeds'
-    }
-  }
-  const landing = station.rest && !moved
-  const goal = entryDistance(
-    origin,
-    direction,
-    landing ? station.rest : station.frog,
-    landing ? 0.21 : station.reach
+export function landsInLeaves(player, pile) {
+  return (
+    pile != null && Math.hypot(player.x - pile.x, player.z - pile.z) <= 0.74
   )
-  if (goal < distance) {
-    distance = goal
-    outcome = landing ? 'land' : 'catch'
-  }
-  return { direction, distance, outcome }
 }

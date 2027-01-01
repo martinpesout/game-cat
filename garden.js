@@ -1,6 +1,6 @@
 import { hayShelter,underRoof } from './hay-shelter.js'
-import { buildPond } from './pond.js?neon-croak'
-import { pond, pondShore } from './pond-layout.js?fly-aim2'
+import { buildPond } from './pond.js?frog-leaves'
+import { pond, pondShore } from './pond-layout.js?frog-leaves'
 import { aviary } from './songbirds.js'
 import { instrument } from './bells.js'
 import { squirrel } from './squirrel.js?calls'
@@ -230,7 +230,7 @@ export async function garden(scene, voices = {}) {
   const chickQuest = rescue(scene, add)
   const dust = attic(scene, add, mats, village.shapes)
   hayShelter(add)
-  const frogs = buildPond(scene, add, view, textures)
+  const frogs = buildPond(scene, add, view, textures, mats.leaf)
   const hog = hedgehog(scene, mats.leaf)
   const friend = squirrel(scene, voices.chitter)
   const plants = plantGarden(scene, surface, view)

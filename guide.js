@@ -1,7 +1,7 @@
-import { frogStory } from './pond-layout.js'
+import { frogStory } from './pond-layout.js?frog-dialogue'
 import { trailLines } from './trail.js?woodland1'
 import { millTasks } from './mill-story.js?gift'
-import { badges } from './memories.js?pond2'
+import { badges } from './memories.js?frog-dialogue'
 
 import { species } from './species.js'
 const birdLines = Object.fromEntries(species.flatMap(b => [
@@ -86,7 +86,7 @@ export const recording = (id) =>
   'assets/guide/' +
   id +
   '.mp3?v=JOb88R-v4' +
-  ({ mill3: '-gift', mill4: '-gift', millNut: '-gift', millGrain: '-gift', dormouse: '-gift', keys: '-action', touch: '-action', ladder: '-action', leaves: '-action', nuts: '-cs3', yarn: '-cs3', finished: '-walnut', melody: '-cs4', badges: '-cs2' }[id] || '')
+  ({ frogHelp: '-leaves', mill3: '-gift', mill4: '-gift', millNut: '-gift', millGrain: '-gift', dormouse: '-gift', keys: '-action', touch: '-action', ladder: '-action', leaves: '-action', nuts: '-cs3', yarn: '-cs3', finished: '-walnut', melody: '-cs4', badges: '-cs2' }[id] || '')
 
 export function narrator(status, muted, music) {
   let clip, utterance

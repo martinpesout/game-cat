@@ -1,7 +1,7 @@
 import { tracks, portrait, printIcon } from './trail.js?woodland1'
 import { species } from './species.js'
-import { badges, stories, count } from './memories.js?pond2'
-import { narrator, lines } from './guide.js?frog-voice'
+import { badges, stories, count } from './memories.js?frog-dialogue'
+import { narrator, lines } from './guide.js?frog-dialogue'
 
 export function album(muted, music) {
   const dialog = document.querySelector('#album')

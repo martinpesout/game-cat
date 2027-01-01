@@ -100,7 +100,6 @@ export function renderer() {
   document.body.prepend(gpu.domElement)
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(67, 1, 0.035, 80)
-  camera.layers.enable(2) // First-person indicators stay out of planar reflections.
   const sun = new T.DirectionalLight(0xffd49a, 4.4)
   sun.position.set(12, 9.5, -25)
   sun.position.multiplyScalar(1.3)

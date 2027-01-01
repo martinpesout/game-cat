@@ -1,7 +1,7 @@
 import { route } from './world.js?story'
 
-import { stories, total, finished } from './memories.js?pond2'
-export { total, rescued, finished } from './memories.js?pond2'
+import { stories, total, finished } from './memories.js?frog-dialogue'
+export { total, rescued, finished } from './memories.js?frog-dialogue'
 const key = 'game-cat.players.v1'
 function validSave(save) {
   if (save == null) return true

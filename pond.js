@@ -1,15 +1,15 @@
 import * as T from 'three'
 import { terrain } from './country.js?pond2'
 import { random } from './world.js'
+import { leafPiles } from './playthings.js?frog-leaves'
 import { frogModel } from './frog.js?neon-croak'
 import {
-  flyRoute,
-  flySpeed,
-  inSwatReach,
+  nearSwarm,
+  landsInLeaves,
   pond,
   pondPoint,
   stations,
-} from './pond-layout.js?fly-aim'
+} from './pond-layout.js?frog-leaves'
 
 const { sin, cos, PI } = Math
 const mix = T.MathUtils.lerp
@@ -31,15 +31,15 @@ for (let i = 1; i < stations.length; i++) {
     rockPath.push(stoneAt(mix(begin, end, j / hops)))
   seats.push(rockPath.length - 1)
 }
-export const frogGoal = (n, moved = false) => {
+export const frogGoal = (n) => {
   const station = stations[Math.min(n, stations.length - 1)]
-  const { x, z } = moved && station.rest ? station.rest : station.fly
-  return v(x, terrain(x, z) + 0.21, z)
+  const { x, z } = station.pile ?? station.fly
+  return v(x, terrain(x, z) + (station.pile ? 0.045 : 0.21), z)
 }
 export const pondEntry = v(54.65, terrain(54.65, 1.5), 1.5)
 export const pondTurn = v(56.7, terrain(56.7, 2.85), 2.85)
 
-export function buildPond(scene, add, view, textures) {
+export function buildPond(scene, add, view, textures, leavesMaterial) {
   const r = random(61795)
   const pose = new T.Object3D()
   function batch(geometry, material, count, place, shadows = true) {
@@ -161,22 +161,6 @@ export function buildPond(scene, add, view, textures) {
       lean: (r() - 0.5) * 0.38,
     }
   })
-  for (const { cover } of stations) {
-    if (!cover) continue
-    for (let i = 0; i < 34; i++) {
-      const a = i * 2.39996,
-        d = 0.198 * Math.sqrt(i / 34)
-      const x = cover.x + cos(a) * d,
-        z = cover.z + sin(a) * d
-      rushes.push({
-        x,
-        z,
-        y: terrain(x, z),
-        h: 0.38 + r() * 0.49,
-        lean: (r() - 0.5) * 0.24,
-      })
-    }
-  }
   for (const [geometry, head] of [
     [reed, false],
     [seed, true],
@@ -228,147 +212,24 @@ export function buildPond(scene, add, view, textures) {
       0.32 + r() * 0.58
     )
   }
-  for (const { rest } of stations) {
-    if (!rest) continue
-    for (let i = 0; i < 19; i++) {
-      const a = i * 2.39996,
-        d = 0.29 * Math.sqrt(i / 19)
-      const x = rest.x + cos(a) * d,
-        z = rest.z + sin(a) * d
-      const size = 0.07 + r() * 0.084
-      add(
-        'leaf',
-        x,
-        terrain(x, z) + 0.024,
-        z,
-        size,
-        size,
-        1,
-        a,
-        -PI / 2,
-        0,
-        0.65 + r() * 0.35
-      )
-    }
-  }
-  return pondLife(scene, view, textures)
+  return pondLife(scene, view, textures, leavesMaterial)
 }
 
-// The same height profile is used for the real swarm and the aiming guide.
-function flightPoint(origin, direction, distance, point) {
-  const x = origin.x + direction.x * distance
-  const z = origin.z + direction.z * distance
-  const glide = mix(origin.y, pond.y + 0.22, ease(distance / (flySpeed * 0.81)))
-  return point.set(x, Math.max(glide, terrain(x, z) + 0.09), z)
+function flightPoint(origin, target, progress, point) {
+  point.copy(origin).lerp(target, progress)
+  const lift = sin(PI * progress) * 0.19
+  point.y = Math.max(point.y + lift, terrain(point.x, point.z) + 0.09)
 }
 
-function trajectoryPreview(scene) {
-  const material = new T.ShaderMaterial({
-    uniforms: { tint: { value: new T.Color() } },
-    vertexShader: `
-      varying vec2 strokeUV;
-      void main() {
-        strokeUV = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 tint;
-      varying vec2 strokeUV;
-      void main() {
-        float edge = abs(strokeUV.y * 2. - 1.);
-        float core = 1. - smoothstep(.055, .15, edge);
-        float halo = exp(-4.5 * edge * edge) * (1. - smoothstep(.76, 1., edge));
-        float cap = smoothstep(0., .045, strokeUV.x) *
-                    (1. - smoothstep(.95, 1., strokeUV.x));
-        gl_FragColor = vec4(mix(tint, vec3(.83, 1., 1.), .69 * core),
-                            max(.94 * core, .58 * halo) * cap);
-        #include <colorspace_fragment>
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    toneMapped: false,
-  })
-  const root = new T.Group()
-  scene.add(root)
-  root.visible = false
-  function strip(name, samples) {
-    const geometry = new T.BufferGeometry()
-    const points = new T.BufferAttribute(new Float32Array(samples * 6), 3)
-    points.setUsage(T.DynamicDrawUsage)
-    geometry.setAttribute('position', points)
-    const uv = [],
-      indices = []
-    for (let i = 0; i < samples; i++) {
-      const t = i / (samples - 1),
-        j = 2 * i
-      uv.push(t, 0, t, 1)
-      if (i > 0) indices.push(j - 2, j - 1, j, j, j - 1, j + 1)
-    }
-    geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    geometry.setIndex(indices)
-    const mesh = new T.Mesh(geometry, material)
-    mesh.name = name
-    mesh.frustumCulled = false
-    mesh.renderOrder = 20
-    // Keep virtual indicators out of water's reflected camera.
-    mesh.layers.set(2)
-    root.add(mesh)
-    return {
-      mesh,
-      update(x, z, endX, endZ, width) {
-        const dx = endX - x,
-          dz = endZ - z
-        const norm = width / (Math.hypot(dx, dz) || 1)
-        for (let i = 0; i < samples; i++) {
-          const t = i / (samples - 1)
-          for (let j = 0; j < 2; j++) {
-            const side = j ? 1 : -1
-            const px = x + t * dx + side * dz * norm
-            const pz = z + t * dz - side * dx * norm
-            const py = Math.max(pond.y, terrain(px, pz)) + 0.072
-            points.setXYZ(2 * i + j, px, py, pz)
-          }
-        }
-        points.needsUpdate = true
-      },
-    }
-  }
-  const beam = strip('fly-route', 25)
-  const left = strip('fly-chevron-left', 5)
-  const right = strip('fly-chevron-right', 5)
-  const halt = strip('fly-route-stop', 9)
-  return (origin, route) => {
-    root.visible = Boolean(route)
-    if (!route) return
-    const blocked = route.outcome === 'reeds'
-    material.uniforms.tint.value.setHex(blocked ? 0xff5443 : 0x24e4f7)
-    const { x: dx, z: dz } = route.direction
-    const endX = origin.x + dx * route.distance
-    const endZ = origin.z + dz * route.distance
-    beam.update(origin.x, origin.z, endX, endZ, 0.055)
-    left.mesh.visible = right.mesh.visible = !blocked
-    halt.mesh.visible = blocked
-    if (blocked) {
-      halt.update(
-        endX - dz * 0.086,
-        endZ + dx * 0.086,
-        endX + dz * 0.086,
-        endZ - dx * 0.086,
-        0.045
-      )
-    } else {
-      const tailX = endX - dx * 0.13,
-        tailZ = endZ - dz * 0.13
-      left.update(tailX - dz * 0.074, tailZ + dx * 0.074, endX, endZ, 0.038)
-      right.update(tailX + dz * 0.074, tailZ - dx * 0.074, endX, endZ, 0.038)
-    }
-  }
-}
-
-function pondLife(scene, view, textures) {
+function pondLife(scene, view, textures, leavesMaterial) {
+  const leaves = leafPiles(
+    scene,
+    leavesMaterial,
+    stations.slice(1).map(({ pile }) => [pile.x, pile.z]),
+    terrain,
+    74
+  )
+  leaves.show(false)
   const frog = frogModel()
   scene.add(frog.root)
   const r = random(9904)
@@ -433,7 +294,6 @@ function pondLife(scene, view, textures) {
     scene.add(ring)
     return ring
   })
-  const preview = trajectoryPreview(scene)
   let station,
     flight,
     hop,
@@ -442,16 +302,13 @@ function pondLife(scene, view, textures) {
     rippleTime,
     replayDirection,
     callStart = 0,
-    callLength = 0,
-    moved,
-    missed
+    callLength = 0
   const center = v(0, 0, 0),
     prey = v(0, 0, 0)
   function reset(progress) {
     station = Math.min(progress, 4)
     flight = hop = null
-    moved = missed = false
-    preview(null, null)
+    leaves.reset()
     index = seats[station]
     motion = 0
     callLength = 0
@@ -460,55 +317,53 @@ function pondLife(scene, view, textures) {
     frog.root.position.copy(rockPath[index])
   }
   reset(0)
-  function ready(p, yaw) {
-    const layout = stations[station]
-    const f = moved ? layout.rest : layout.fly
-    if (flight || hop || !inSwatReach(p, f)) return false
-    return (p.x - f.x) * sin(yaw) + (p.z - f.z) * cos(yaw) > 0.1
+  function ready(p) {
+    return (
+      station === 0 && !flight && !hop && nearSwarm(p, stations[station].fly)
+    )
   }
-  function swat(p, t) {
-    const origin = frogGoal(station, moved)
-    flight = {
-      origin,
-      route: flyRoute(p, origin, stations[station], moved),
-      start: t,
+  function launch(t, progress) {
+    const spot = stations[station]
+    const origin = frogGoal(station)
+    if (spot.pile) {
+      const pile = leaves.piles[station - 1]
+      // Restore the pile for free play or after a profile is resumed.
+      pile.opened = true
+      pile.age = 0
+      origin.y += 0.1
     }
+    const perch = frog.root.position
+    const target = v(
+      perch.x + (origin.x - perch.x) * 0.18,
+      perch.y + 0.14,
+      perch.z + (origin.z - perch.z) * 0.18
+    )
+    flight = { origin, target, start: t, replay: progress >= 5 }
+    if (station === 0 || station === 4) replayDirection = station === 0 ? 1 : -1
     return origin
   }
   function update(t, won, onStrike) {
+    leaves.update(Math.max(0, t - motion))
     motion = t
-    const origin = frogGoal(station, moved)
+    const origin = frogGoal(station)
     center.copy(origin)
     let target = null,
       reach = 0,
       eating = false,
       leap = 0
     if (flight && t >= flight.start) {
-      const { origin, route, start } = flight
+      const { origin, target: destination, start } = flight
       const age = t - start
-      if (flight.catch == null && flight.miss == null && flight.land == null) {
-        const travelled = age * flySpeed
-        flightPoint(
-          origin,
-          route.direction,
-          Math.min(travelled, route.distance),
-          center
-        )
-        if (travelled >= route.distance) {
+      if (flight.catch == null) {
+        const progress = Math.min(1, age / 0.72)
+        flightPoint(origin, destination, progress, center)
+        if (progress === 1) {
           flight.contact = center.clone()
-          if (route.outcome === 'catch') {
-            const filmed =
-              onStrike?.(frog.root.position, flight.contact) === true
-            flight.catch = t + (filmed ? 0.22 : 0)
-            flight.rest = filmed ? 1.06 : 0.57
-            flight.near = center.clone().lerp(frog.root.position, 0.25)
-            flight.near.y = center.y - 0.015
-          } else if (route.outcome === 'land') {
-            flight.land = t
-          } else {
-            flight.miss = t
-            missed = true
-          }
+          const filmed = onStrike?.(frog.root.position, flight.contact) === true
+          flight.catch = t + (filmed ? 0.22 : 0)
+          flight.rest = filmed ? 1.06 : 0.57
+          flight.near = destination.clone().lerp(frog.root.position, 0.16)
+          flight.near.y = destination.y - 0.012
         }
       }
       if (flight.catch != null) {
@@ -532,19 +387,6 @@ function pondLife(scene, view, textures) {
           hop = { start: t, next, direction: Math.sign(seats[next] - index) }
           flight = null
         }
-      } else if (flight.land != null) {
-        const settle = ease((t - flight.land) / 0.34)
-        center.copy(flight.contact).lerp(frogGoal(station, true), settle)
-        if (settle === 1) {
-          moved = true
-          missed = false
-          flight = null
-        }
-      } else if (flight.miss != null) {
-        const back = ease((t - flight.miss - 0.2) / 1.2)
-        center.copy(flight.contact).lerp(origin, back)
-        center.y += sin(back * PI) * 0.18
-        if (back === 1) flight = null
       }
     }
     if (hop) {
@@ -563,9 +405,9 @@ function pondLife(scene, view, textures) {
         rippleTime = t
         if (index === seats[hop.next]) {
           station = hop.next
-          moved = missed = false
+          if (station > 0) leaves.resetPile(leaves.piles[station - 1])
           hop = null
-          center.copy(frogGoal(station, moved))
+          center.copy(frogGoal(station))
         } else hop.start = t + 0.09
       }
     }
@@ -592,7 +434,10 @@ function pondLife(scene, view, textures) {
     flies.position.copy(center)
     for (let i = 0; i < swarm.length; i++) {
       const { node, wings, phase, radius } = swarm[i]
-      node.visible = !hop && (!eating || i > 0 || Boolean(tip))
+      node.visible =
+        !hop &&
+        (station === 0 || Boolean(flight)) &&
+        (!eating || i > 0 || Boolean(tip))
       const a = t * (6 + i * 0.21) + phase
       node.position.copy(eating && i === 0 ? prey : center)
       node.position.x += radius * sin(a)
@@ -608,14 +453,18 @@ function pondLife(scene, view, textures) {
     reset,
     ready,
     swat(p, t, progress) {
-      const point = swat(p, t)
-      // When the journal is complete, the frog can revisit the stones in reverse.
-      if (station === 0 || station === 4)
-        replayDirection = station === 0 ? 1 : -1
-      flight.replay = progress >= 5
-      return point
+      if (!ready(p)) return null
+      return launch(t, progress)
     },
-    goal: () => frogGoal(station, moved),
+    land(p, t, progress) {
+      if (flight || hop || !landsInLeaves(p, stations[station].pile))
+        return false
+      launch(t, progress)
+      return true
+    },
+    goal: () => frogGoal(station),
+    perch: () => frog.root.position,
+    marker: () => (station === 0 ? 'Mušky' : 'Skoč do listí'),
     listen(t, play) {
       if (flight || hop || t < callStart + callLength) return
       const length = play(frog.root.position)
@@ -623,26 +472,13 @@ function pondLife(scene, view, textures) {
       callStart = t
       callLength = length
     },
-    aim(player, yaw, enabled) {
-      if (!enabled || !ready(player, yaw)) return preview(null, null)
-      const origin = frogGoal(station, moved)
-      preview(origin, flyRoute(player, origin, stations[station], moved))
-    },
-    hint() {
-      if (hop || flight) return ''
-      if (stations[station].cover && !moved)
-        return missed
-          ? 'Mušky se vrátily. Zkus je vyplašit podél břehu k listí.'
-          : 'Vyplaš mušky podél břehu k hromádce listí.'
-      if (moved) return 'Teď obejdi mušky a pošli je k žabce.'
-      return missed ? 'Mušky se vrátily. Zkus hrábnout víc směrem k žabce.' : ''
-    },
     get busy() {
       return Boolean(hop || flight)
     },
     update,
     draw(t, player) {
       const near = player.x > 49
+      leaves.show(near)
       view.show(frog.root, 0.67)
       frog.root.visible &&= near
       // Actual bounds are tested in world space before the reflection pass.

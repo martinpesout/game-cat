@@ -1,4 +1,4 @@
-import { frogCount, frogStory } from './pond-layout.js'
+import { frogCount, frogStory } from './pond-layout.js?frog-dialogue'
 import { shoeStep, cues, trailLines } from './trail.js?woodland1'
 import { millStep, millCue } from './mill-story.js?gift'
 import { rounds } from './species.js'
@@ -86,11 +86,12 @@ export const badges = [
   ['transmission', 'Malá mlynářka', 'Sestav převod, který spustí lávku ve mlýně.'],
   ['acrobat', 'Kočičí akrobatka', 'Vyskákej po bednách až do podkroví mlýna.'],
   ['dormouse', 'Kamarádka ze mlýna', 'Dones plchovi ztracený oříšek a nech mu trochu místa.'],
-  ['frog', 'Žabí svačina', frogStory.frog],
+  ['frog', 'Setkání se žabkou', frogStory.frog],
   ['shoe', 'Malá stopařka', trailLines.shoe],
   ['balance', 'Mlynářovy váhy', 'Vyvaž pytlík mouky na vahách v přízemí mlýna.'],
 ]
 export function stories(save) {
+  const frog = frogCount(save?.album)
   const shoe = shoeStep(save?.album)
   const mill = millStep(save?.album)
   const n = save?.index ?? 0
@@ -160,8 +161,8 @@ export function stories(save) {
     ],
     ['Tajemství starého mlýna', mill, 5, millCue(save?.album), 'Kroky', 'mill'],
     ['Ztracená podkova', shoe, 7, cues[shoe], 'Kroky', 'shoe'],
-    ['Žabí svačina', frogCount(save?.album), 5,
-      frogCount(save?.album) === 5 ? 'frogHome' : frogCount(save?.album) ? 'frogHelp' : 'frog',
+    ['Žabí svačina', frog, 5,
+      frog === 5 ? 'frogHome' : frog === 4 ? 'frogLast' : frog ? 'frogLeaves' : 'frog',
       'Mušky', 'frog'],
   ]
 }
